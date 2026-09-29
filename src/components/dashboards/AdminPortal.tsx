@@ -66,50 +66,54 @@ export function AdminPortal() {
   )
 
   return (
-    <div className="p-4 space-y-4 animate-in fade-in duration-200">
-      <div className="rounded-3xl bg-slate-900 border border-slate-700 p-4 text-white shadow-xl">
-        <div className="flex items-center justify-between mb-2">
-          <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px]">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-8">
+      {/* Super-Admin Header Banner - Clean Light Mode */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-card p-4 text-foreground shadow-2xs border border-amber-500/30 space-y-2.5">
+        <div className="flex items-center justify-between mb-0.5">
+          <Badge className="bg-amber-600 text-white font-bold text-[10px] px-2.5 py-0.5 shadow-2xs">
             APP SUPER-ADMIN CONSOLE
           </Badge>
-          <span className="text-xs text-slate-400 font-mono">Reliable Risk System</span>
+          <span className="text-[10.5px] text-muted-foreground font-mono font-semibold">Reliable Risk System</span>
         </div>
-        <h2 className="text-base font-bold text-white">Client Company & Library Master Control</h2>
-        <p className="text-xs text-slate-300 mt-1">
+        <h2 className="text-base font-black tracking-tight text-foreground leading-snug">Client Company & Library Master Control</h2>
+        <p className="text-xs text-muted-foreground font-medium leading-relaxed">
           Onboard customer companies, assign 20+ trade libraries, and route insurance requests.
         </p>
       </div>
 
-      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-semibold">
+      <div className="flex items-stretch gap-1 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-semibold">
         <button
+          type="button"
           onClick={() => setActiveAdminTab("companies")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 min-h-[38px] py-1.5 px-2 rounded-xl text-center flex items-center justify-center transition-all cursor-pointer ${
             activeAdminTab === "companies"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          Companies ({companies.length})
+          <span>Companies ({companies.length})</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveAdminTab("trades")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 min-h-[38px] py-1.5 px-2 rounded-xl text-center flex items-center justify-center transition-all cursor-pointer ${
             activeAdminTab === "trades"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          20+ Trade Libraries
+          <span>Trade Libraries</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveAdminTab("requests")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 min-h-[38px] py-1.5 px-2 rounded-xl text-center flex items-center justify-center transition-all cursor-pointer ${
             activeAdminTab === "requests"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          COI / Claim Queue ({coiAndClaimRequests.length})
+          <span>COI Queue ({coiAndClaimRequests.length})</span>
         </button>
       </div>
 
@@ -134,42 +138,41 @@ export function AdminPortal() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-muted-foreground font-semibold block mb-1">
-                    Assigned Primary Trade:
-                  </label>
-                  <select
-                    value={newCompanyTrade}
-                    onChange={(e) => setNewCompanyTrade(e.target.value)}
-                    className="w-full h-9 rounded-xl border border-input bg-background px-2 text-xs"
-                  >
-                    {TRADES_LIST.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-muted-foreground font-semibold block mb-1">
-                    Boss Notification Routing Email:
-                  </label>
-                  <Input
-                    type="email"
-                    value={newCompanyEmail}
-                    onChange={(e) => setNewCompanyEmail(e.target.value)}
-                    className="text-xs h-9"
-                    placeholder="safety@company.com"
-                  />
-                </div>
+              <div>
+                <label className="text-muted-foreground font-semibold block mb-1">
+                  Assigned Primary Trade:
+                </label>
+                <select
+                  value={newCompanyTrade}
+                  onChange={(e) => setNewCompanyTrade(e.target.value)}
+                  className="w-full h-9 rounded-xl border border-input bg-background px-3 text-xs"
+                >
+                  {TRADES_LIST.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-muted-foreground font-semibold block mb-1">
+                  Boss Notification Routing Email:
+                </label>
+                <Input
+                  type="email"
+                  value={newCompanyEmail}
+                  onChange={(e) => setNewCompanyEmail(e.target.value)}
+                  className="text-xs h-9"
+                  placeholder="safety@company.com"
+                />
               </div>
 
               <Button
                 type="button"
                 onClick={handleAddCompany}
                 disabled={!newCompanyName}
-                className="w-full text-xs font-bold gap-1 mt-1"
+                className="w-full text-xs font-bold gap-1 mt-1 cursor-pointer"
               >
                 <Plus className="size-3.5" />
                 Create Company & Initialize 26 Trade Topics

@@ -26,68 +26,73 @@ export function BossDashboard() {
   })
 
   return (
-    <div className="p-4 space-y-4 animate-in fade-in duration-200">
-      {/* Boss Portal Header Card */}
-      <div className="rounded-3xl bg-gradient-to-r from-slate-900 to-slate-800 p-4 text-white shadow-xl border border-slate-700">
-        <div className="flex items-center justify-between mb-2">
-          <Badge className="bg-primary/20 text-primary border border-primary/30 text-[10px]">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-8">
+      {/* Boss Portal Header Card - Clean Light Mode */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <Badge className="bg-primary/15 text-primary border border-primary/30 text-[10px] font-bold px-2.5 py-0.5">
             MANAGEMENT COMPLIANCE CONSOLE
           </Badge>
-          <span className="text-xs text-slate-400 font-mono">Real-time Feed</span>
+          <span className="text-[10.5px] text-muted-foreground font-mono font-semibold">Real-time Feed</span>
         </div>
-        <h2 className="text-base font-bold tracking-tight text-white">{companyName}</h2>
-        <p className="text-xs text-slate-300 mt-1">
-          Field Safety Logs, Foreman Signed PDFs & Compliance Audits
-        </p>
+        <div>
+          <h2 className="text-base font-black tracking-tight text-foreground leading-snug">{companyName}</h2>
+          <p className="text-xs text-muted-foreground mt-0.5 font-medium leading-relaxed">
+            Field Safety Logs, Foreman Signed PDFs & Compliance Audits
+          </p>
+        </div>
 
         {/* High-Level Metrics */}
-        <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-700/80 text-center">
-          <div>
-            <span className="text-lg font-black text-emerald-400">98.5%</span>
-            <p className="text-[10px] text-slate-400">Safety Score</p>
+        <div className="grid grid-cols-3 gap-2 pt-3 border-t border-border/60 text-center">
+          <div className="p-2 rounded-2xl bg-card/90 border border-border/60 shadow-2xs">
+            <span className="text-lg font-black text-emerald-700">98.5%</span>
+            <p className="text-[10px] text-muted-foreground font-bold">Safety Score</p>
           </div>
-          <div>
-            <span className="text-lg font-black text-white">{jobsites.length}</span>
-            <p className="text-[10px] text-slate-400">Active Jobsites</p>
+          <div className="p-2 rounded-2xl bg-card/90 border border-border/60 shadow-2xs">
+            <span className="text-lg font-black text-foreground">{jobsites.length}</span>
+            <p className="text-[10px] text-muted-foreground font-bold">Active Jobsites</p>
           </div>
-          <div>
-            <span className="text-lg font-black text-amber-400">2</span>
-            <p className="text-[10px] text-slate-400">Cert Expirations</p>
+          <div className="p-2 rounded-2xl bg-card/90 border border-border/60 shadow-2xs">
+            <span className="text-lg font-black text-amber-700">2</span>
+            <p className="text-[10px] text-muted-foreground font-bold">Cert Expirations</p>
           </div>
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-semibold">
+      <div className="flex items-stretch gap-1 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-semibold">
         <button
+          type="button"
           onClick={() => setFilterType("all")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 min-h-[38px] py-1.5 px-2 rounded-xl text-center flex items-center justify-center transition-all cursor-pointer ${
             filterType === "all"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          All Feeds ({submissions.length})
+          <span>All Feeds ({submissions.length})</span>
         </button>
         <button
+          type="button"
           onClick={() => setFilterType("checklist")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 min-h-[38px] py-1.5 px-2 rounded-xl text-center flex items-center justify-center transition-all cursor-pointer ${
             filterType === "checklist"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          Checklists
+          <span>Checklists</span>
         </button>
         <button
+          type="button"
           onClick={() => setFilterType("toolbox")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 min-h-[38px] py-1.5 px-2 rounded-xl text-center flex items-center justify-center transition-all cursor-pointer ${
             filterType === "toolbox"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          Toolbox Logs
+          <span>Toolbox Logs</span>
         </button>
       </div>
 

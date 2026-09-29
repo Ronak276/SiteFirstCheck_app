@@ -292,7 +292,7 @@ export function DailyChecklistModule() {
                     onClick={() => handleStatusChange(item.id, "na")}
                     className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                       item.status === "na"
-                        ? "bg-slate-700 text-white shadow-xs"
+                        ? "bg-slate-600 text-white shadow-xs"
                         : "bg-muted/40 text-muted-foreground hover:bg-muted"
                     }`}
                   >

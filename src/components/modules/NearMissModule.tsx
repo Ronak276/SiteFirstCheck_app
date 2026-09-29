@@ -168,8 +168,8 @@ export function NearMissModule() {
                 <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
                   Hazard (Before)
                 </span>
-                <div className="h-24 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400 overflow-hidden relative">
-                  <span className="text-[10px] font-semibold text-white bg-black/60 px-2 py-1 rounded-full">
+                <div className="h-24 rounded-xl bg-muted/80 border border-rose-200 flex items-center justify-center text-foreground overflow-hidden relative">
+                  <span className="text-[10px] font-semibold text-rose-800 bg-rose-100/90 border border-rose-300 px-2 py-1 rounded-full shadow-2xs">
                     Unsecured Deck Hole
                   </span>
                 </div>
@@ -183,8 +183,8 @@ export function NearMissModule() {
                 <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                   Fixed (After)
                 </span>
-                <div className="h-24 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400 overflow-hidden relative">
-                  <span className="text-[10px] font-semibold text-white bg-black/60 px-2 py-1 rounded-full">
+                <div className="h-24 rounded-xl bg-muted/80 border border-emerald-200 flex items-center justify-center text-foreground overflow-hidden relative">
+                  <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100/90 border border-emerald-300 px-2 py-1 rounded-full shadow-2xs">
                     Screwed & Marked HOLE
                   </span>
                 </div>
