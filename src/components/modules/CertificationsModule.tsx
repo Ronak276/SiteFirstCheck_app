@@ -167,7 +167,7 @@ export function CertificationsModule() {
                   </div>
 
                   {isExpired ? (
-                    <Badge variant="destructive" className="text-[10px]">
+                    <Badge className="bg-rose-500/15 text-rose-800 border border-rose-500/30 text-[10px] font-bold">
                       Expired
                     </Badge>
                   ) : isExpiring ? (

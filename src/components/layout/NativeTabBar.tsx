@@ -1,9 +1,9 @@
 import { useApp } from "@/context/AppContext"
 import {
-  ClipboardCheck,
-  AlertOctagon,
+  Shield,
+  MessageSquare,
   FileSpreadsheet,
-  Building,
+  LayoutGrid,
   RefreshCw,
   LayoutDashboard,
 } from "lucide-react"
@@ -13,24 +13,24 @@ export function NativeTabBar() {
 
   const tabs = [
     {
-      id: "today",
-      label: t.navToday,
-      icon: ClipboardCheck,
+      id: "safety",
+      label: t.navSafety,
+      icon: Shield,
     },
     {
-      id: "report",
-      label: t.navReport,
-      icon: AlertOctagon,
+      id: "talks",
+      label: t.navTalks,
+      icon: MessageSquare,
     },
     {
-      id: "request",
-      label: t.navRequest,
+      id: "requests",
+      label: t.navRequests,
       icon: FileSpreadsheet,
     },
     {
-      id: "company",
-      label: t.navCompany,
-      icon: Building,
+      id: "operations",
+      label: t.navOperations,
+      icon: LayoutGrid,
     },
     {
       id: "sync",
@@ -51,8 +51,8 @@ export function NativeTabBar() {
   }
 
   return (
-    <nav className="shrink-0 z-30 w-full border-t border-border/70 bg-background/95 backdrop-blur-md px-1.5 py-1.5 shadow-lg safe-area-bottom">
-      <div className="flex items-center justify-around gap-0.5 w-full max-w-lg mx-auto">
+    <nav className="shrink-0 z-30 w-full border-t border-border/60 bg-background/95 backdrop-blur-md px-2 pt-2 pb-2.5 shadow-lg safe-area-bottom">
+      <div className="flex items-center justify-around gap-1 w-full max-w-lg mx-auto">
         {tabs.map((tab) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.id
@@ -62,30 +62,27 @@ export function NativeTabBar() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`relative flex flex-1 min-w-0 flex-col items-center justify-center py-1 px-0.5 transition-all rounded-xl active:scale-95 ${
+              className={`relative flex flex-1 min-w-0 flex-col items-center justify-center py-1.5 px-1 transition-all rounded-2xl active:scale-95 ${
                 isActive
-                  ? "text-primary font-bold"
+                  ? "text-primary font-bold bg-primary/8"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
               }`}
             >
               <div className="relative shrink-0">
                 <Icon
-                  className={`size-4.5 transition-transform duration-200 ${
-                    isActive ? "scale-110 stroke-[2.4]" : "stroke-[1.7]"
+                  className={`size-5 transition-transform duration-200 ${
+                    isActive ? "scale-105 stroke-[2.4]" : "stroke-[1.8]"
                   }`}
                 />
                 {tab.badge && (
-                  <span className="absolute -top-1 -right-2 flex size-3.5 items-center justify-center rounded-full bg-primary text-[8px] font-bold text-primary-foreground shadow-xs animate-pulse">
+                  <span className="absolute -top-1 -right-2 flex size-4 items-center justify-center rounded-full bg-primary text-[8.5px] font-bold text-primary-foreground shadow-xs animate-pulse">
                     {tab.badge}
                   </span>
                 )}
               </div>
-              <span className="mt-0.5 text-[9.5px] tracking-tight leading-none truncate w-full text-center">
+              <span className="mt-1 text-[10px] tracking-tight leading-none truncate w-full text-center">
                 {tab.label}
               </span>
-              {isActive && (
-                <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-primary animate-in zoom-in-75 duration-200" />
-              )}
             </button>
           )
         })}

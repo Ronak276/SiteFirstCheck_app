@@ -1,22 +1,21 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
 import {
   ArrowLeft,
-  Truck,
   Camera,
-  Sparkles,
-  Send,
-  Save,
   CheckCircle2,
   DollarSign,
-  FileSpreadsheet,
-  AlertCircle,
-  ScanLine,
+  ShieldCheck,
+  Building,
+  Calendar,
+  Lock,
+  RefreshCw,
+  Sparkles,
+  Check,
+  Send,
 } from "lucide-react"
 
 export function AddEquipmentModule() {
@@ -30,62 +29,50 @@ export function AddEquipmentModule() {
     t,
   } = useApp()
 
-  const [unitNumber, setUnitNumber] = React.useState("PUMP-08")
-  const [vinSerial, setVinSerial] = React.useState("PZ202688410X")
-  const [year, setYear] = React.useState("2026")
-  const [make, setMake] = React.useState("Schwing America")
-  const [model, setModel] = React.useState("SP-500 Stationary Concrete Pump")
-  const [type, setType] = React.useState("High-Pressure Concrete Line Pump")
-  const [estimatedValue, setEstimatedValue] = React.useState("148000")
-  const [hasScannedPhoto, setHasScannedPhoto] = React.useState(true)
+  const [classification, setClassification] = React.useState("Earthmoving / Skid Steer")
+  const [makeModel, setMakeModel] = React.useState("2023 Caterpillar 289D3 Compact Track Loader")
+  const [vinSerial, setVinSerial] = React.useState("CAT0289DJ830219")
+  const [estimatedValue, setEstimatedValue] = React.useState("85000")
+  const [ownership, setOwnership] = React.useState<"owned" | "rented" | "sub">("rented")
   const [isScanning, setIsScanning] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   const handleSimulateOCR = () => {
     setIsScanning(true)
     setTimeout(() => {
-      setVinSerial("1FD0X5HT8REA90422")
-      setYear("2025")
-      setMake("Caterpillar")
-      setModel("289D3 Compact Track Loader")
-      setType("Heavy Skid Steer / Loader")
-      setEstimatedValue("92500")
-      setUnitNumber("SKID-05")
-      setHasScannedPhoto(true)
+      setVinSerial("CAT0289DJ830219")
+      setMakeModel("2023 Caterpillar 289D3 Compact Track Loader")
+      setEstimatedValue("85000")
       setIsScanning(false)
-    }, 1500)
+    }, 1000)
   }
 
   const handleSubmit = async () => {
     setIsSubmitting(true)
-    const valNumber = parseInt(estimatedValue, 10) || 0
+    const valNumber = parseInt(estimatedValue, 10) || 85000
 
-    // Add to active fleet
     addEquipmentFleetItem({
-      unitNumber,
-      year,
-      make,
-      model,
-      type,
+      unitNumber: "SKID-CAT-289",
+      year: "2023",
+      make: "Caterpillar",
+      model: "289D3 Compact Track",
+      type: classification,
       vinOrSerial: vinSerial,
       estimatedValue: valNumber,
       status: "active",
-      photoUri: "https://images.unsplash.com/photo-1579487785973-74d2ca7abdd5?auto=format&fit=crop&w=400&q=80",
     })
 
-    // Transmit submission
     await addSubmission({
       moduleType: "add_equipment",
-      title: `Equipment Policy Addition: Unit #${unitNumber} (${year} ${make} ${model})`,
+      title: `Equipment Policy Addition: ${makeModel} (VIN: ${vinSerial})`,
       data: {
-        unitNumber,
-        vinOrSerial: vinSerial,
-        year,
-        make,
-        model,
-        type,
+        classification,
+        makeModel,
+        vinSerial,
         estimatedValue: valNumber,
-        jobSiteAllocated: activeJob.name,
+        ownership,
+        location: `${activeJob.name} (Deck B North Concrete Staging Yard)`,
+        floaterCertNumber: "#FL-8841-CAT",
       },
       recipients: [brokerEmail],
     })
@@ -104,215 +91,254 @@ export function AddEquipmentModule() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="size-4" />
-          {language === "es" ? "Volver" : "Back"}
+          {language === "es" ? "Volver" : "Operations Hub"}
         </button>
 
-        <div className="text-center">
-          <h2 className="text-sm font-bold text-foreground">
-            {language === "es" ? "Agregar Nuevo Equipo / Vehículo" : "Add Equipment / Vehicle"}
-          </h2>
-          <p className="text-[10px] text-muted-foreground font-medium">
-            VIN OCR Scan & Policy Addition
-          </p>
-        </div>
-
-        <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20">
-          Module 5/14
+        <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-[10px] font-bold">
+          • Instant Binder
         </Badge>
       </div>
 
-      <div className="p-4 space-y-4 flex-1 pb-20">
-        {/* VIN / Serial Photo OCR Scanner Card */}
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-xs space-y-3">
+      <div className="p-3.5 space-y-4 flex-1 pb-20">
+        <div>
+          <h2 className="text-lg font-black text-foreground tracking-tight leading-tight">
+            Add Equipment to Policy
+          </h2>
+          <p className="text-[11px] text-emerald-600 font-bold mt-0.5">
+            • APEX CONCRETE • FLOATER #EQ-9041
+          </p>
+        </div>
+
+        {/* Smart Plate & VIN Capture Card */}
+        <div className="rounded-3xl border border-border bg-card p-4 shadow-md space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                <ScanLine className="size-5" />
+            <h4 className="text-xs font-black uppercase tracking-wider text-foreground">
+              Smart Plate & VIN Capture
+            </h4>
+            <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-0 text-[9.5px] font-bold gap-1">
+              <Sparkles className="size-3" />
+              Vision AI 2.4
+            </Badge>
+          </div>
+
+          {/* Camera Viewfinder Mock */}
+          <div
+            onClick={handleSimulateOCR}
+            className="relative rounded-2xl border-2 border-dashed border-amber-500/50 bg-amber-500/5 hover:bg-amber-500/10 p-6 flex flex-col items-center justify-center text-center cursor-pointer shadow-xs group transition-colors"
+          >
+            <div className="size-12 rounded-2xl bg-amber-600 flex items-center justify-center text-white mb-2 shadow-md group-hover:scale-105 transition-transform">
+              <Camera className="size-6" />
+            </div>
+            <h5 className="text-sm font-bold text-foreground leading-snug">
+              Snap VIN or Serial Plate Photo
+            </h5>
+            <p className="text-[10.5px] text-muted-foreground mt-1 max-w-xs">
+              AI automatically extracts Year, Make, Model & Serial Number in daylight conditions.
+            </p>
+          </div>
+
+          {/* Extracted Check Checkpoint */}
+          <div className="flex items-center justify-between p-2.5 rounded-2xl bg-muted/40 border border-border/60 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-10 rounded-xl bg-emerald-500/15 text-emerald-700 shrink-0 flex items-center justify-center text-[10px]">
+                <CheckCircle2 className="size-5 text-emerald-600" />
               </div>
-              <div>
-                <h4 className="text-xs font-bold text-foreground">
-                  VIN Plate / Serial Number Photo OCR
-                </h4>
-                <p className="text-[11px] text-muted-foreground">
-                  Snap photo of machine data plate for instant auto-fill
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-foreground truncate text-xs">Caterpillar 289D3...</span>
+                  <Badge className="bg-emerald-500/15 text-emerald-700 border-0 text-[8.5px] h-3.5 px-1 font-bold">
+                    99.4% OCR
+                  </Badge>
+                </div>
+                <p className="text-[10px] text-muted-foreground font-mono truncate">PLATE #CAT0289DP38 • PIN...</p>
+                <p className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                  <Check className="size-3" /> Data extracted and verified
                 </p>
               </div>
             </div>
-            {hasScannedPhoto && (
-              <InvisibleAIPill label="OCR Extracted (Editable)" confidence="99%" />
-            )}
-          </div>
-
-          <div className="relative rounded-2xl border-2 border-dashed border-border bg-muted/30 p-4 flex flex-col items-center justify-center text-center gap-2.5 overflow-hidden">
-            {isScanning ? (
-              <div className="py-4 space-y-2">
-                <div className="size-10 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto" />
-                <p className="text-xs font-semibold text-primary animate-pulse">
-                  Scanning VIN Data Plate & Decoding Specs...
-                </p>
-              </div>
-            ) : hasScannedPhoto ? (
-              <div className="w-full space-y-2">
-                <div className="flex items-center justify-between bg-background/80 p-2.5 rounded-xl border border-border/60 text-xs">
-                  <div className="flex items-center gap-2 text-emerald-600 font-semibold">
-                    <CheckCircle2 className="size-4" />
-                    <span>VIN Plate Scanned: {vinSerial}</span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={handleSimulateOCR}
-                    className="text-[11px] text-primary h-6"
-                  >
-                    Rescan
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="py-2 space-y-2">
-                <Camera className="size-8 text-muted-foreground mx-auto" />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleSimulateOCR}
-                  className="text-xs gap-1.5"
-                >
-                  <Camera className="size-3.5" />
-                  Take VIN / Serial Photo
-                </Button>
-              </div>
-            )}
+            <Button variant="ghost" size="xs" onClick={handleSimulateOCR} className="h-7 px-2">
+              <RefreshCw className={`size-3.5 ${isScanning ? "animate-spin" : ""}`} />
+            </Button>
           </div>
         </div>
 
-        {/* Equipment Specs Form (Fully Reviewable & Editable) */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              Equipment Details & Valuation
-            </CardTitle>
-            <CardDescription>
-              Verify the extracted data before sending to the insurance underwriter:
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0 text-xs">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Unit / Fleet Tag #:
-                </label>
-                <Input
-                  value={unitNumber}
-                  onChange={(e) => setUnitNumber(e.target.value)}
-                  className="text-xs font-mono font-bold"
-                  placeholder="e.g. TRUCK-08"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Model Year:
-                </label>
-                <Input
-                  value={year}
-                  onChange={(e) => setYear(e.target.value)}
-                  className="text-xs"
-                  placeholder="2026"
-                />
-              </div>
-            </div>
+        {/* Equipment Specifications Form */}
+        <div className="rounded-3xl border border-border bg-card p-4 shadow-md space-y-3.5">
+          <div className="flex items-center justify-between border-b border-border/60 pb-2">
+            <h4 className="text-xs font-black uppercase tracking-wider text-foreground">
+              Equipment Specifications
+            </h4>
+            <Badge variant="outline" className="text-[9px] text-amber-700 dark:text-amber-400 border-amber-500/30">
+              EDITABLE FIELDS
+            </Badge>
+          </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Manufacturer / Make:
-                </label>
-                <Input
-                  value={make}
-                  onChange={(e) => setMake(e.target.value)}
-                  className="text-xs"
-                  placeholder="e.g. Putzmeister, CAT, Ford"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Model:
-                </label>
-                <Input
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  className="text-xs"
-                  placeholder="e.g. TK-40, F-550"
-                />
-              </div>
-            </div>
+          {/* Classification */}
+          <div className="space-y-1">
+            <label className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+              Equipment Classification
+            </label>
+            <Input
+              value={classification}
+              onChange={(e) => setClassification(e.target.value)}
+              className="text-xs font-medium h-10"
+            />
+          </div>
 
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                VIN / Full Serial Number:
-              </label>
+          {/* Year Make Model */}
+          <div className="space-y-1">
+            <label className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+              Year, Make & Model
+            </label>
+            <div className="relative">
+              <Input
+                value={makeModel}
+                onChange={(e) => setMakeModel(e.target.value)}
+                className="text-xs font-medium h-10 pr-8"
+              />
+              <CheckCircle2 className="absolute right-2.5 top-3 size-4 text-emerald-600" />
+            </div>
+          </div>
+
+          {/* Serial / VIN Code */}
+          <div className="space-y-1">
+            <label className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+              Serial / VIN Code
+            </label>
+            <div className="relative">
               <Input
                 value={vinSerial}
                 onChange={(e) => setVinSerial(e.target.value)}
-                className="text-xs font-mono uppercase tracking-wider"
-                placeholder="17-Digit VIN or Serial #"
+                className="text-xs font-mono font-bold uppercase tracking-wider h-10 pr-8 bg-muted/20"
               />
+              <Lock className="absolute right-2.5 top-3 size-3.5 text-muted-foreground" />
             </div>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Equipment Category / Type:
-                </label>
-                <Input
-                  value={type}
-                  onChange={(e) => setType(e.target.value)}
-                  className="text-xs"
-                  placeholder="e.g. Trailer Pump, Telehandler"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Estimated Insurable Value ($ USD):
-                </label>
-                <div className="relative">
-                  <DollarSign className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-                  <Input
-                    type="number"
-                    value={estimatedValue}
-                    onChange={(e) => setEstimatedValue(e.target.value)}
-                    className="text-xs pl-8 font-semibold"
-                    placeholder="125000"
-                  />
-                </div>
-              </div>
+          {/* Estimated Value */}
+          <div className="space-y-1">
+            <label className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+              Estimated Replacement Value
+            </label>
+            <div className="relative">
+              <span className="absolute left-3 top-2.5 text-xs font-bold text-muted-foreground">$</span>
+              <Input
+                value={estimatedValue}
+                onChange={(e) => setEstimatedValue(e.target.value)}
+                className="text-xs font-bold pl-7 pr-12 h-10"
+              />
+              <span className="absolute right-3 top-3 text-[10px] font-mono text-muted-foreground">USD</span>
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        {/* Insurance Routing Notice */}
-        <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 text-xs space-y-1">
-          <p className="font-bold text-foreground flex items-center gap-1.5">
-            <Sparkles className="size-3.5 text-primary" />
-            Underwriting Policy Transmission
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            Upon submission, this machine is added to your active inventory and transmitted to Reliable Risk Management to be scheduled on your Commercial Inland Marine / Auto policy.
+          {/* Ownership Pills */}
+          <div className="space-y-1.5">
+            <label className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+              Ownership & Responsibility
+            </label>
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-muted/60 text-xs">
+              <button
+                type="button"
+                onClick={() => setOwnership("owned")}
+                className={`py-2 rounded-xl text-center font-bold transition-all ${
+                  ownership === "owned"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground"
+                }`}
+              >
+                Company Owned
+              </button>
+              <button
+                type="button"
+                onClick={() => setOwnership("rented")}
+                className={`py-2 rounded-xl text-center font-bold transition-all ${
+                  ownership === "rented"
+                    ? "bg-background text-foreground shadow-xs border border-border"
+                    : "text-muted-foreground"
+                }`}
+              >
+                Rented / Leased
+              </button>
+              <button
+                type="button"
+                onClick={() => setOwnership("sub")}
+                className={`py-2 rounded-xl text-center font-bold transition-all ${
+                  ownership === "sub"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground"
+                }`}
+              >
+                Subcontractor
+              </button>
+            </div>
+          </div>
+
+          {/* Active Staging Location */}
+          <div className="p-3 rounded-2xl bg-muted/30 border border-border/60 text-xs space-y-1">
+            <p className="text-[10px] uppercase font-bold text-muted-foreground">Active Staging Location</p>
+            <p className="font-bold text-foreground">Skyline Tower - Job #8841</p>
+            <p className="text-[11px] text-muted-foreground">Deck B North Concrete Staging Yard</p>
+          </div>
+
+          {/* Policy Effective Date */}
+          <div className="flex items-center justify-between p-3 rounded-2xl bg-muted/30 border border-border/60 text-xs">
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Calendar className="size-4 text-primary" />
+              <span className="font-bold uppercase text-[10px]">Policy Effective Date:</span>
+            </div>
+            <span className="font-bold text-foreground text-[11px]">Today (Immediate Floater Attachment)</span>
+          </div>
+
+          {/* Delivery Condition Photo */}
+          <div className="flex items-center justify-between p-3 rounded-2xl bg-muted/30 border border-border/60 text-xs">
+            <div className="min-w-0 pr-2">
+              <p className="font-bold text-foreground truncate text-xs">Delivery_Condition_CAT...</p>
+              <p className="text-[10px] text-muted-foreground">Logged at gate delivery • 3.2 MB</p>
+            </div>
+            <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-0 text-[9px] font-bold">
+              Attached
+            </Badge>
+          </div>
+        </div>
+
+        {/* Immediate Binder Confirmation Card */}
+        <div className="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-950 shadow-xs space-y-2">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-700">
+              <ShieldCheck className="size-5" />
+            </div>
+            <h4 className="text-xs font-bold leading-tight text-amber-950">Immediate Binder Confirmation</h4>
+          </div>
+          <p className="text-[11px] text-amber-900 leading-relaxed">
+            Upon submission, the SiteShield insurance dispatch desk attaches an inland marine floater certificate <span className="font-mono text-amber-800 font-bold">#FL-8841-CAT</span> and automatically transmits signed proof of coverage to Foreman Dave Miller and project risk management.
           </p>
         </div>
 
-        {/* Submit */}
-        <div className="pt-2">
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting || !unitNumber || !make}
-            className="w-full text-xs font-bold gap-2 shadow-lg h-11"
-          >
-            <Send className="size-4" />
-            Transmit Equipment Addition to Back-Office
-          </Button>
+        {/* Submit Button */}
+        <Button
+          type="button"
+          onClick={handleSubmit}
+          disabled={isSubmitting}
+          className="w-full h-12 text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-md gap-2"
+        >
+          <CheckCircle2 className="size-4" />
+          SUBMIT & BIND COVERAGE NOW
+        </Button>
+
+        <p className="text-center text-[10px] text-muted-foreground flex items-center justify-center gap-1">
+          <Lock className="size-3 text-emerald-600" />
+          Sends verified equipment package to insurance dispatch desk
+        </p>
+
+        {/* Pre-operation checklist status */}
+        <div className="flex items-center justify-between p-3 rounded-2xl bg-primary/10 border border-primary/20 text-xs">
+          <span className="font-bold text-foreground text-xs flex items-center gap-1.5">
+            <CheckCircle2 className="size-4 text-primary" />
+            Pre-Operation Checklist Status
+          </span>
+          <Badge className="bg-emerald-600 text-white text-[9.5px] font-bold">
+            Ready for Inspection
+          </Badge>
         </div>
       </div>
     </div>

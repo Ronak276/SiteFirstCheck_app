@@ -81,7 +81,7 @@ export function SignaturePad({
         )}
       </div>
 
-      <div className="relative rounded-xl border border-border/70 bg-white dark:bg-slate-900/90 shadow-inner overflow-hidden">
+      <div className="relative rounded-xl border border-border bg-white shadow-inner overflow-hidden">
         <canvas
           ref={canvasRef}
           width={380}

@@ -1,0 +1,268 @@
+import * as React from "react"
+import { useApp } from "@/context/AppContext"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import {
+  Building2,
+  Users,
+  Camera,
+  Calendar,
+  Gift,
+  PhoneCall,
+  ChevronRight,
+  Shield,
+  PlusCircle,
+  Clock,
+  Sparkles,
+  CheckCircle2,
+  Share2,
+} from "lucide-react"
+
+export function OperationsView() {
+  const { openModule, language, t } = useApp()
+  const [copiedCode, setCopiedCode] = React.useState(false)
+
+  const handleCopyReferral = () => {
+    navigator.clipboard?.writeText("DAVE-CREW4")
+    setCopiedCode(true)
+    setTimeout(() => setCopiedCode(false), 2000)
+  }
+
+  return (
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-8">
+      {/* Header */}
+      <div className="flex items-center justify-between pb-0.5">
+        <div>
+          <h2 className="text-xs font-black uppercase tracking-wider text-muted-foreground">
+            Field Operations & Compliance
+          </h2>
+          <p className="text-xs text-foreground font-bold mt-0.5">
+            Operational insurance connectors, audits & crew tools
+          </p>
+        </div>
+        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5">
+          8 Modules Online
+        </Badge>
+      </div>
+
+      {/* Module 1: Incoming Subcontractor COI */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600">
+              <Shield className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground">Incoming Subcontractor COI</h4>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                Audit lower-tier subs (rebar tier, pump company) insurance coverage limits before deck access.
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" className="text-[9.5px] text-indigo-700 border-indigo-500/30 shrink-0 font-bold bg-indigo-500/5 px-1.5 py-0.5">
+            3 Subs on-Site
+          </Badge>
+        </div>
+
+        <div className="flex items-center justify-between pt-1 border-t border-border/40">
+          {/* Sub Avatar Stack */}
+          <div className="flex -space-x-2">
+            <span className="flex size-7.5 items-center justify-center rounded-full bg-slate-800 text-[10px] font-bold text-white border-2 border-background shadow-xs">
+              AP
+            </span>
+            <span className="flex size-7.5 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white border-2 border-background shadow-xs">
+              TC
+            </span>
+            <span className="flex size-7.5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white border-2 border-background shadow-xs">
+              PS
+            </span>
+          </div>
+
+          <Button
+            size="sm"
+            onClick={() => openModule("subcontractor_coi")}
+            className="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-700 text-xs font-bold gap-1.5 rounded-xl shadow-none h-9 px-3"
+          >
+            <span>Verify Sub COI</span>
+            <ChevronRight className="size-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Module 2: Add New Equipment */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-700">
+              <PlusCircle className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground">Add New Equipment</h4>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                Quick VIN or Serial OCR camera scan to bind excavators, power buggies, or rented pumps to inland marine policy.
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" className="text-[9.5px] text-amber-700 border-amber-500/30 shrink-0 font-bold bg-amber-500/5 px-1.5 py-0.5">
+            Instant Add
+          </Badge>
+        </div>
+
+        <div className="flex items-center justify-between pt-1 border-t border-border/40">
+          <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+            VIN OCR: Enabled
+          </span>
+
+          <Button
+            size="sm"
+            onClick={() => openModule("add_equipment")}
+            className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs h-9 px-3.5"
+          >
+            <Camera className="size-3.5" />
+            <span>Launch Scan</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Module 3: Loss Control Visit Request */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-teal-500/10 text-teal-700">
+              <Shield className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground">Loss Control Visit Request</h4>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                Book certified carrier risk engineer on-site audit for upcoming high-angle pour and crane pick safety plan.
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" className="text-[9.5px] text-teal-700 border-teal-500/30 shrink-0 font-bold bg-teal-500/5 px-1.5 py-0.5">
+            Audit Tier
+          </Badge>
+        </div>
+
+        <div className="flex items-center justify-between pt-1 border-t border-border/40">
+          <span className="text-xs text-muted-foreground font-medium">
+            Next: Nov 14, 09:00 AM
+          </span>
+
+          <Button
+            size="sm"
+            onClick={() => openModule("loss_control")}
+            className="bg-teal-500/15 hover:bg-teal-500/25 text-teal-700 text-xs font-bold gap-1.5 rounded-xl shadow-none h-9 px-3"
+          >
+            <Calendar className="size-3.5" />
+            <span>Book Visit</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Module 4: Schedule General Meeting */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-700">
+              <Calendar className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground">Schedule General Meeting</h4>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                Submit synchronized site progress, rebar clash reviews, or safety debriefs directly to general contractor.
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" className="text-[9.5px] text-sky-700 border-sky-500/30 shrink-0 font-bold bg-sky-500/5 px-1.5 py-0.5">
+            Trailer #200
+          </Badge>
+        </div>
+
+        <div className="flex items-center justify-between pt-1 border-t border-border/40">
+          <span className="text-xs text-muted-foreground font-medium truncate max-w-[170px]">
+            Lead GC: Turner
+          </span>
+
+          <Button
+            size="sm"
+            onClick={() => openModule("schedule_meeting")}
+            className="bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 text-xs font-bold gap-1.5 rounded-xl shadow-none h-9 px-3"
+          >
+            <Clock className="size-3.5" />
+            <span>Request Time</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Module 5: Crew Referral Program */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-700">
+              <Gift className="size-5" />
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-foreground">Crew Referral Program</h4>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                Refer a journeyman finisher, pump hand, or insured sub. Receive Apex heavy-duty swag pack + $100 preloaded gear card.
+              </p>
+            </div>
+          </div>
+          <Badge className="bg-amber-600 text-white font-bold text-[9.5px] shrink-0 px-2 py-0.5">
+            $100 Field Reward
+          </Badge>
+        </div>
+
+        <Button
+          onClick={() => openModule("referral")}
+          className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs gap-1.5 h-11 rounded-2xl shadow-xs active:scale-98 transition-transform"
+        >
+          <Share2 className="size-4" />
+          SEND INVITE LINK
+        </Button>
+
+        <div
+          onClick={handleCopyReferral}
+          className="flex items-center justify-between p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs cursor-pointer hover:bg-muted/70 transition-colors"
+        >
+          <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+            <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+            <span className="truncate text-[11px] font-medium">Dave's Referral Total: 3 Placed</span>
+          </div>
+          <span className="font-mono font-bold text-primary shrink-0 ml-2">
+            {copiedCode ? "COPIED!" : "Code: DAVE-CREW4"}
+          </span>
+        </div>
+      </div>
+
+      {/* Module 6: 24/7 Safety & Claim Hotline */}
+      <div className="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-4 shadow-xs space-y-3">
+        <div className="flex items-center gap-2 text-rose-700">
+          <PhoneCall className="size-4.5 text-rose-600 animate-pulse" />
+          <h4 className="text-xs font-bold leading-tight">24/7 Safety & Claim Hotline</h4>
+          <span className="size-2 rounded-full bg-rose-600 ml-auto animate-ping" />
+        </div>
+        <p className="text-xs text-muted-foreground leading-tight">
+          Instant telephonic claim registration & emergency escalation.
+        </p>
+
+        <a
+          href="tel:18005557475"
+          className="w-full flex items-center justify-center gap-2 p-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-mono font-bold text-sm tracking-wider shadow-md transition-transform active:scale-98"
+        >
+          <PhoneCall className="size-4 text-white" />
+          1-800-555-RISK
+        </a>
+      </div>
+    </div>
+  )
+}

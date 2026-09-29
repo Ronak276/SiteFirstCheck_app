@@ -27,11 +27,15 @@ export const TRANSLATIONS = {
     qrParticipation: "QR Crew Sign-In / Signature",
     
     // Bottom Navigation
-    navToday: "Today",
-    navReport: "Report",
-    navRequest: "Request",
-    navCompany: "My Company",
-    navSync: "Sync Queue",
+    navSafety: "Safety",
+    navTalks: "Talks",
+    navRequests: "Requests",
+    navOperations: "Operations",
+    navToday: "Safety",
+    navReport: "Talks",
+    navRequest: "Requests",
+    navCompany: "Operations",
+    navSync: "Sync",
     navAdmin: "Admin",
 
     // Category Groups
@@ -113,11 +117,15 @@ export const TRANSLATIONS = {
     qrParticipation: "Firma / Registro por Código QR",
 
     // Bottom Navigation
-    navToday: "Hoy",
-    navReport: "Reportar",
-    navRequest: "Solicitar",
-    navCompany: "Mi Empresa",
-    navSync: "Cola Sync",
+    navSafety: "Seguridad",
+    navTalks: "Pláticas",
+    navRequests: "Solicitudes",
+    navOperations: "Operaciones",
+    navToday: "Seguridad",
+    navReport: "Pláticas",
+    navRequest: "Solicitudes",
+    navCompany: "Operaciones",
+    navSync: "Sync",
     navAdmin: "Admin",
 
     // Category Groups
