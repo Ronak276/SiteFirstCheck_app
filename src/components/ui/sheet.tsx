@@ -24,8 +24,8 @@ function Sheet({ open, onOpenChange, children, side = "bottom" }: SheetProps) {
   if (!open) return null
 
   const sideClasses = {
-    bottom: "inset-x-0 bottom-0 max-h-[88vh] rounded-t-3xl border-t animate-in slide-in-from-bottom duration-300",
-    top: "inset-x-0 top-0 max-h-[85vh] rounded-b-3xl border-b animate-in slide-in-from-top duration-300",
+    bottom: "inset-x-0 bottom-0 max-w-2xl mx-auto max-h-[92vh] rounded-t-3xl border-t border-border/80 shadow-2xl animate-in slide-in-from-bottom duration-300 safe-area-bottom",
+    top: "inset-x-0 top-0 max-w-2xl mx-auto max-h-[85vh] rounded-b-3xl border-b animate-in slide-in-from-top duration-300",
     left: "inset-y-0 left-0 max-w-xs w-full rounded-r-3xl border-r animate-in slide-in-from-left duration-300",
     right: "inset-y-0 right-0 max-w-sm w-full rounded-l-3xl border-l animate-in slide-in-from-right duration-300",
   }

@@ -1,8 +1,8 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
-import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
+import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
-import { Mic, MicOff, Sparkles, Check, Volume2 } from "lucide-react"
+import { Mic, MicOff, Sparkles, Check } from "lucide-react"
 
 export function VoiceInputModal() {
   const {
@@ -78,24 +78,28 @@ export function VoiceInputModal() {
   }
 
   return (
-    <Dialog open={isVoiceModalOpen} onOpenChange={closeVoiceModal}>
-      <DialogHeader>
-        <DialogTitle className="flex items-center gap-2">
-          <div className="p-2 rounded-xl bg-primary/10 text-primary">
+    <Sheet open={isVoiceModalOpen} onOpenChange={closeVoiceModal} side="bottom">
+      <SheetHeader>
+        <div className="flex items-center gap-3 pr-6">
+          <div className="p-2 rounded-2xl bg-primary/10 text-primary shrink-0">
             <Mic className="size-5" />
           </div>
-          {language === "es" ? "Dictado por Voz en Campo" : "Field Voice-to-Text Entry"}
-        </DialogTitle>
-        <DialogDescription>
-          {language === "es"
-            ? `Habla con naturalidad para: ${voiceContextField || "Campo de texto"}`
-            : `Speak naturally for: ${voiceContextField || "Text field"}`}
-        </DialogDescription>
-      </DialogHeader>
+          <div>
+            <SheetTitle className="text-base font-black leading-tight">
+              {language === "es" ? "Dictado por Voz en Campo" : "Field Voice-to-Text Entry"}
+            </SheetTitle>
+            <SheetDescription className="text-xs mt-0.5">
+              {language === "es"
+                ? `Habla con naturalidad para: ${voiceContextField || "Campo de texto"}`
+                : `Speak naturally for: ${voiceContextField || "Text field"}`}
+            </SheetDescription>
+          </div>
+        </div>
+      </SheetHeader>
 
-      <div className="py-6 flex flex-col items-center justify-center gap-4">
+      <div className="py-4 flex flex-col items-center justify-center gap-3.5">
         {/* Animated Mic Ring */}
-        <div className="relative flex items-center justify-center">
+        <div className="relative flex items-center justify-center my-2">
           {isRecording && (
             <>
               <div className="absolute size-24 rounded-full bg-primary/20 animate-ping opacity-60" />
@@ -115,28 +119,28 @@ export function VoiceInputModal() {
 
         {/* Audio Waveform visualization */}
         {isRecording ? (
-          <div className="flex items-center gap-1.5 h-8">
-            <span className="w-1.5 h-4 bg-primary rounded-full animate-bounce delay-75" />
-            <span className="w-1.5 h-7 bg-primary rounded-full animate-bounce delay-150" />
-            <span className="w-1.5 h-5 bg-primary rounded-full animate-bounce delay-100" />
-            <span className="w-1.5 h-8 bg-primary rounded-full animate-bounce delay-200" />
-            <span className="w-1.5 h-6 bg-primary rounded-full animate-bounce delay-75" />
+          <div className="flex items-center gap-1.5 h-6">
+            <span className="w-1.5 h-3 bg-primary rounded-full animate-bounce delay-75" />
+            <span className="w-1.5 h-6 bg-primary rounded-full animate-bounce delay-150" />
+            <span className="w-1.5 h-4 bg-primary rounded-full animate-bounce delay-100" />
+            <span className="w-1.5 h-7 bg-primary rounded-full animate-bounce delay-200" />
+            <span className="w-1.5 h-5 bg-primary rounded-full animate-bounce delay-75" />
             <span className="w-1.5 h-3 bg-primary rounded-full animate-bounce delay-150" />
             <span className="text-xs font-mono text-muted-foreground ml-2">00:0{timerSeconds}</span>
           </div>
         ) : (
-          <div className="inline-flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+          <div className="inline-flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
             <Sparkles className="size-3.5" />
             {language === "es" ? "Transcripción y limpieza completadas" : "Speech transcribed & cleaned"}
           </div>
         )}
 
         {/* Transcribed Text Box */}
-        <div className="w-full rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground min-h-[90px] shadow-inner">
+        <div className="w-full rounded-2xl border border-border bg-muted/40 p-3.5 text-xs leading-relaxed text-foreground min-h-[85px] shadow-inner">
           {transcript ? (
-            <p className="font-normal">{transcript}</p>
+            <p className="font-medium text-foreground">{transcript}</p>
           ) : (
-            <p className="text-muted-foreground italic text-center text-xs mt-4">
+            <p className="text-muted-foreground italic text-center text-xs mt-3">
               {language === "es"
                 ? "Escuchando su voz en español..."
                 : "Listening to your voice audio..."}
@@ -145,15 +149,15 @@ export function VoiceInputModal() {
         </div>
       </div>
 
-      <DialogFooter>
-        <Button variant="outline" onClick={closeVoiceModal}>
+      <SheetFooter className="grid grid-cols-2 gap-2 mt-2">
+        <Button variant="outline" onClick={closeVoiceModal} className="h-11">
           {language === "es" ? "Cancelar" : "Cancel"}
         </Button>
-        <Button onClick={handleConfirm} disabled={!transcript} className="gap-1.5">
+        <Button onClick={handleConfirm} disabled={!transcript} className="gap-1.5 h-11 font-bold shadow-md">
           <Check className="size-4" />
-          {language === "es" ? "Insertar en el Formulario" : "Apply to Field"}
+          {language === "es" ? "Insertar" : "Apply"}
         </Button>
-      </DialogFooter>
-    </Dialog>
+      </SheetFooter>
+    </Sheet>
   )
 }
