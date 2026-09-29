@@ -73,6 +73,10 @@ interface AppContextType {
   openModule: (mod: string) => void
   closeModule: () => void
 
+  // Settings & Profile Drawer
+  isSettingsOpen: boolean
+  setIsSettingsOpen: (open: boolean) => void
+
   // Voice Input Helper
   isVoiceModalOpen: boolean
   voiceContextField: string
@@ -96,6 +100,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [role, setRoleState] = useState<UserRole>("foreman")
   const [language, setLanguage] = useState<Language>("en")
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
   const [companyName] = useState("Titan Concrete & Masonry Contractors LLC")
   const [foremanName] = useState("Carlos Vance (Lead Foreman)")
   const [foremanEmail] = useState("cvance@titanconcrete-ca.com")
@@ -439,6 +444,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setActiveTab,
         openModule,
         closeModule,
+        isSettingsOpen,
+        setIsSettingsOpen,
         isVoiceModalOpen,
         voiceContextField,
         openVoiceModal,

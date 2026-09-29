@@ -6,6 +6,7 @@ import { HomeScreen } from "@/components/dashboards/HomeScreen"
 import { BossDashboard } from "@/components/dashboards/BossDashboard"
 import { AdminPortal } from "@/components/dashboards/AdminPortal"
 import { SyncQueueScreen } from "@/components/dashboards/SyncQueueScreen"
+import { ProfileSettingsScreen } from "@/components/dashboards/ProfileSettingsScreen"
 
 // 14 Functional Modules
 import { ToolboxTalkModule } from "@/components/modules/ToolboxTalkModule"
@@ -34,6 +35,9 @@ export function App() {
 
             {/* Offline Sync Queue */}
             <Route path="/sync" element={<SyncQueueScreen />} />
+
+            {/* Profile & Settings Screen */}
+            <Route path="/settings" element={<ProfileSettingsScreen />} />
 
             {/* Management & Admin Portals */}
             <Route path="/boss-portal" element={<BossDashboard />} />
