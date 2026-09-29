@@ -1,20 +1,66 @@
-import { Button } from "@/components/ui/button"
+import * as React from "react"
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
+import { AppProvider } from "@/context/AppContext"
+import { MobileFrame } from "@/components/layout/MobileFrame"
+import { HomeScreen } from "@/components/dashboards/HomeScreen"
+import { BossDashboard } from "@/components/dashboards/BossDashboard"
+import { AdminPortal } from "@/components/dashboards/AdminPortal"
+import { SyncQueueScreen } from "@/components/dashboards/SyncQueueScreen"
+
+// 14 Functional Modules
+import { ToolboxTalkModule } from "@/components/modules/ToolboxTalkModule"
+import { DailyChecklistModule } from "@/components/modules/DailyChecklistModule"
+import { CustomerCOIModule } from "@/components/modules/CustomerCOIModule"
+import { SubcontractorCOIModule } from "@/components/modules/SubcontractorCOIModule"
+import { AddEquipmentModule } from "@/components/modules/AddEquipmentModule"
+import { ClaimAlertModule } from "@/components/modules/ClaimAlertModule"
+import { LossControlModule } from "@/components/modules/LossControlModule"
+import { ScheduleMeetingModule } from "@/components/modules/ScheduleMeetingModule"
+import { ReferralModule } from "@/components/modules/ReferralModule"
+import { NearMissModule } from "@/components/modules/NearMissModule"
+import { JHAModule } from "@/components/modules/JHAModule"
+import { CertificationsModule } from "@/components/modules/CertificationsModule"
+import { EquipmentInspectionModule } from "@/components/modules/EquipmentInspectionModule"
+import { EmergencyInfoModule } from "@/components/modules/EmergencyInfoModule"
 
 export function App() {
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <BrowserRouter>
+      <AppProvider>
+        <MobileFrame>
+          <Routes>
+            {/* Main App Dashboard */}
+            <Route path="/" element={<HomeScreen />} />
+
+            {/* Offline Sync Queue */}
+            <Route path="/sync" element={<SyncQueueScreen />} />
+
+            {/* Management & Admin Portals */}
+            <Route path="/boss-portal" element={<BossDashboard />} />
+            <Route path="/admin-portal" element={<AdminPortal />} />
+
+            {/* 14 Core Functional Modules with Clean URLs */}
+            <Route path="/modules/toolbox-talk" element={<ToolboxTalkModule />} />
+            <Route path="/modules/daily-checklist" element={<DailyChecklistModule />} />
+            <Route path="/modules/customer-coi" element={<CustomerCOIModule />} />
+            <Route path="/modules/subcontractor-coi" element={<SubcontractorCOIModule />} />
+            <Route path="/modules/add-equipment" element={<AddEquipmentModule />} />
+            <Route path="/modules/claim-alert" element={<ClaimAlertModule />} />
+            <Route path="/modules/loss-control" element={<LossControlModule />} />
+            <Route path="/modules/schedule-meeting" element={<ScheduleMeetingModule />} />
+            <Route path="/modules/referral" element={<ReferralModule />} />
+            <Route path="/modules/near-miss" element={<NearMissModule />} />
+            <Route path="/modules/jha" element={<JHAModule />} />
+            <Route path="/modules/certifications" element={<CertificationsModule />} />
+            <Route path="/modules/equipment-inspection" element={<EquipmentInspectionModule />} />
+            <Route path="/modules/emergency-info" element={<EmergencyInfoModule />} />
+
+            {/* Fallback Redirect */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </MobileFrame>
+      </AppProvider>
+    </BrowserRouter>
   )
 }
 

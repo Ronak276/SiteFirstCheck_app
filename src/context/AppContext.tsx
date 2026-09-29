@@ -1,0 +1,465 @@
+import React, { createContext, useContext, useState } from "react"
+import { useNavigate, useLocation } from "react-router-dom"
+import type {
+  JobSite,
+  Worker,
+  SubmissionRecord,
+  SyncStatus,
+  UserRole,
+  Language,
+  EmailDispatchLog,
+  EquipmentFleetItem,
+  CertificationRecord,
+} from "@/types"
+import {
+  MOCK_JOBSITES,
+  MOCK_CREW,
+  MOCK_EQUIPMENT_FLEET,
+} from "@/data/mockData"
+import { TRANSLATIONS } from "@/locales/translations"
+
+interface AppContextType {
+  role: UserRole
+  setRole: (role: UserRole) => void
+  language: Language
+  setLanguage: (lang: Language) => void
+  t: typeof TRANSLATIONS.en
+
+  // Company and User Context
+  companyName: string
+  foremanName: string
+  foremanEmail: string
+  bossEmail: string
+  brokerEmail: string
+
+  // Jobsites
+  jobsites: JobSite[]
+  activeJob: JobSite
+  setActiveJobId: (id: string) => void
+  isJobSheetOpen: boolean
+  setIsJobSheetOpen: (open: boolean) => void
+
+  // Crew Management
+  crew: Worker[]
+  activeCrewIds: string[]
+  toggleWorkerActive: (workerId: string) => void
+  repeatLastCrew: () => void
+  addWorkerToCrew: (name: string, role: string, phone: string) => void
+
+  // Offline & Submissions
+  isOnline: boolean
+  toggleOnlineStatus: () => void
+  submissions: SubmissionRecord[]
+  addSubmission: (
+    record: Omit<
+      SubmissionRecord,
+      "id" | "timestamp" | "companyName" | "foremanName" | "foremanEmail" | "jobSiteId" | "jobSiteName" | "syncStatus"
+    >,
+    isDraft?: boolean
+  ) => Promise<SubmissionRecord>
+  syncSingleItem: (id: string) => void
+  syncAllPending: () => void
+  pendingCount: number
+
+  // Equipment & Certs
+  equipmentFleet: EquipmentFleetItem[]
+  addEquipmentFleetItem: (item: Omit<EquipmentFleetItem, "id" | "dateAdded" | "insuranceStatus">) => void
+  certifications: CertificationRecord[]
+  addCertificationRecord: (cert: Omit<CertificationRecord, "id">) => void
+
+  // Navigation & Router Helpers
+  activeTab: string
+  setActiveTab: (tab: string) => void
+  openModule: (mod: string) => void
+  closeModule: () => void
+
+  // Voice Input Helper
+  isVoiceModalOpen: boolean
+  voiceContextField: string
+  openVoiceModal: (fieldName: string, onSpeechResult: (text: string) => void) => void
+  closeVoiceModal: () => void
+  onSpeechResultCallback: ((text: string) => void) | null
+
+  // Email & Alert Preview modal
+  isEmailModalOpen: boolean
+  latestDispatchedEmail: EmailDispatchLog | null
+  emailLogs: EmailDispatchLog[]
+  closeEmailModal: () => void
+  showEmailDispatch: (email: EmailDispatchLog) => void
+}
+
+const AppContext = createContext<AppContextType | null>(null)
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const [role, setRoleState] = useState<UserRole>("foreman")
+  const [language, setLanguage] = useState<Language>("en")
+  const [companyName] = useState("Titan Concrete & Masonry Contractors LLC")
+  const [foremanName] = useState("Carlos Vance (Lead Foreman)")
+  const [foremanEmail] = useState("cvance@titanconcrete-ca.com")
+  const [bossEmail] = useState("mvance.boss@titanconcrete-ca.com")
+  const [brokerEmail] = useState("service@reliableriskmgmt.com")
+
+  const [jobsites] = useState<JobSite[]>(MOCK_JOBSITES)
+  const [activeJobId, setActiveJobId] = useState<string>("job-101")
+  const [isJobSheetOpen, setIsJobSheetOpen] = useState<boolean>(false)
+
+  const [crew, setCrew] = useState<Worker[]>(MOCK_CREW)
+  const [activeCrewIds, setActiveCrewIds] = useState<string[]>([
+    "w-01",
+    "w-02",
+    "w-03",
+    "w-04",
+    "w-05",
+    "w-06",
+  ])
+
+  const [isOnline, setIsOnline] = useState<boolean>(true)
+  const [submissions, setSubmissions] = useState<SubmissionRecord[]>([
+    {
+      id: "sub-901",
+      moduleType: "toolbox_talk",
+      title: "Toolbox Talk: Safe Concrete Pump Line Handling",
+      companyName: "Titan Concrete & Masonry Contractors LLC",
+      foremanName: "Carlos Vance",
+      foremanEmail: "cvance@titanconcrete-ca.com",
+      jobSiteId: "job-101",
+      jobSiteName: "Apex Tower Phase 2 - Downtown High-Rise",
+      timestamp: "Yesterday at 6:45 AM",
+      syncStatus: "synced",
+      data: {
+        topicTitle: "Safe Concrete Pump Line Handling & Blowout Hazards",
+        attendees: ["Carlos Mendez", "Jose Luis Ramirez", "Mateo Gutierrez", "Alejandro Silva", "Diego Santos"],
+      },
+      recipients: ["mvance.boss@titanconcrete-ca.com", "safety@titanconcrete-ca.com"],
+      pdfGenerated: true,
+    },
+    {
+      id: "sub-902",
+      moduleType: "daily_checklist",
+      title: "Daily Safety Checklist - Level 3 Pour Area",
+      companyName: "Titan Concrete & Masonry Contractors LLC",
+      foremanName: "Carlos Vance",
+      foremanEmail: "cvance@titanconcrete-ca.com",
+      jobSiteId: "job-101",
+      jobSiteName: "Apex Tower Phase 2 - Downtown High-Rise",
+      timestamp: "Yesterday at 7:15 AM",
+      syncStatus: "synced",
+      data: {
+        passedCount: 19,
+        failedCount: 1,
+        resolvedNotes: "Nails removed from stripping zone.",
+      },
+      recipients: ["mvance.boss@titanconcrete-ca.com"],
+      pdfGenerated: true,
+    },
+  ])
+
+  const [equipmentFleet, setEquipmentFleet] = useState<EquipmentFleetItem[]>(MOCK_EQUIPMENT_FLEET)
+  const [certifications, setCertifications] = useState<CertificationRecord[]>([
+    {
+      id: "cert-01",
+      workerId: "w-01",
+      workerName: "Carlos Mendez",
+      certType: "Rough Terrain Forklift (Telehandler)",
+      certNumber: "FL-99214-CA",
+      issueDate: "2023-10-20",
+      expirationDate: "2026-10-20",
+      issuer: "Safety Training Associates",
+      status: "expiring_soon",
+    },
+    {
+      id: "cert-02",
+      workerId: "w-03",
+      workerName: "Mateo Gutierrez",
+      certType: "Competent Person: Fall Protection",
+      certNumber: "CP-FP-4410",
+      issueDate: "2024-06-01",
+      expirationDate: "2026-06-01",
+      issuer: "National Safety Council",
+      status: "expiring_soon",
+    },
+    {
+      id: "cert-03",
+      workerId: "w-08",
+      workerName: "Javier Ortiz",
+      certType: "First Aid / CPR / AED",
+      certNumber: "CPR-RED-8821",
+      issueDate: "2023-09-15",
+      expirationDate: "2025-09-15",
+      issuer: "American Red Cross",
+      status: "expired",
+    },
+    {
+      id: "cert-04",
+      workerId: "w-02",
+      workerName: "Jose Luis Ramirez",
+      certType: "Concrete Pump Safety Certified (ACPA)",
+      certNumber: "ACPA-901844",
+      issueDate: "2024-01-18",
+      expirationDate: "2027-01-18",
+      issuer: "American Concrete Pumping Association",
+      status: "valid",
+    },
+  ])
+
+  // Voice Modal State
+  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false)
+  const [voiceContextField, setVoiceContextField] = useState("")
+  const [onSpeechResultCallback, setOnSpeechResultCallback] = useState<((text: string) => void) | null>(null)
+
+  // Email Preview Modal State
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false)
+  const [latestDispatchedEmail, setLatestDispatchedEmail] = useState<EmailDispatchLog | null>(null)
+  const [emailLogs, setEmailLogs] = useState<EmailDispatchLog[]>([])
+
+  const activeJob = jobsites.find((j) => j.id === activeJobId) || jobsites[0]
+  const t = TRANSLATIONS[language]
+  const pendingCount = submissions.filter((s) => s.syncStatus === "pending" || s.syncStatus === "draft").length
+
+  // Determine activeTab from route pathname or query
+  const getActiveTab = () => {
+    if (location.pathname === "/sync") return "sync"
+    if (location.pathname === "/boss-portal" || location.pathname === "/admin-portal") return "admin_portal"
+    if (location.pathname.startsWith("/modules/")) return "modules"
+    const params = new URLSearchParams(location.search)
+    return params.get("tab") || "today"
+  }
+  const activeTab = getActiveTab()
+
+  const setRole = (newRole: UserRole) => {
+    setRoleState(newRole)
+    if (newRole === "boss") {
+      navigate("/boss-portal")
+    } else if (newRole === "super_admin") {
+      navigate("/admin-portal")
+    } else {
+      navigate("/")
+    }
+  }
+
+  const setActiveTab = (tab: string) => {
+    if (tab === "sync") {
+      navigate("/sync")
+    } else if (tab === "admin_portal") {
+      if (role === "boss") navigate("/boss-portal")
+      else navigate("/admin-portal")
+    } else {
+      navigate(`/?tab=${tab}`)
+    }
+  }
+
+  const openModule = (modName: string) => {
+    const slug = modName.replace(/_/g, "-")
+    navigate(`/modules/${slug}`)
+  }
+
+  const closeModule = () => {
+    navigate("/")
+  }
+
+  const toggleWorkerActive = (workerId: string) => {
+    setActiveCrewIds((prev) =>
+      prev.includes(workerId) ? prev.filter((id) => id !== workerId) : [...prev, workerId]
+    )
+  }
+
+  const repeatLastCrew = () => {
+    setActiveCrewIds(["w-01", "w-02", "w-03", "w-04", "w-05", "w-06"])
+  }
+
+  const addWorkerToCrew = (name: string, workerRole: string, phone: string) => {
+    const newWorker: Worker = {
+      id: `w-${Date.now()}`,
+      name,
+      role: workerRole || "Craft Laborer",
+      phone: phone || "(555) 000-0000",
+      trade: activeJob.trade,
+      active: true,
+      certifications: [
+        {
+          name: "OSHA 10 Construction",
+          issuedDate: new Date().toISOString().split("T")[0],
+          expiresDate: "2031-01-01",
+          status: "valid",
+        },
+      ],
+    }
+    setCrew((prev) => [...prev, newWorker])
+    setActiveCrewIds((prev) => [...prev, newWorker.id])
+  }
+
+  const toggleOnlineStatus = () => {
+    setIsOnline((prev) => {
+      const next = !prev
+      if (next) {
+        setTimeout(() => syncAllPending(), 800)
+      }
+      return next
+    })
+  }
+
+  const addSubmission = async (
+    recordData: Omit<
+      SubmissionRecord,
+      "id" | "timestamp" | "companyName" | "foremanName" | "foremanEmail" | "jobSiteId" | "jobSiteName" | "syncStatus"
+    >,
+    isDraft = false
+  ): Promise<SubmissionRecord> => {
+    const newRecord: SubmissionRecord = {
+      ...recordData,
+      id: `sub-${Date.now()}`,
+      companyName,
+      foremanName,
+      foremanEmail,
+      jobSiteId: activeJob.id,
+      jobSiteName: activeJob.name,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }),
+      syncStatus: isDraft ? "draft" : isOnline ? "synced" : "pending",
+      pdfGenerated: true,
+    }
+
+    setSubmissions((prev) => [newRecord, ...prev])
+
+    if (isOnline && !isDraft) {
+      const dispatchLog: EmailDispatchLog = {
+        id: `email-${Date.now()}`,
+        to: newRecord.recipients.length ? newRecord.recipients : [bossEmail],
+        cc: [brokerEmail],
+        subject: `[SAFETY COMPLIANCE] ${newRecord.title} - ${activeJob.name}`,
+        bodySummary: `Foreman ${foremanName} submitted '${newRecord.title}' for project ${activeJob.name} (${activeJob.jobNumber}). Attached signed PDF report and digital field timestamp.`,
+        timestamp: "Just now",
+        priority: newRecord.moduleType === "claim_alert" ? "critical" : "normal",
+        type: newRecord.moduleType,
+      }
+      setEmailLogs((prev) => [dispatchLog, ...prev])
+      setLatestDispatchedEmail(dispatchLog)
+      setIsEmailModalOpen(true)
+    }
+
+    return newRecord
+  }
+
+  const syncSingleItem = (id: string) => {
+    setSubmissions((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, syncStatus: "synced" as SyncStatus } : s))
+    )
+  }
+
+  const syncAllPending = () => {
+    setSubmissions((prev) =>
+      prev.map((s) =>
+        s.syncStatus === "pending" || s.syncStatus === "draft"
+          ? { ...s, syncStatus: "synced" as SyncStatus }
+          : s
+      )
+    )
+  }
+
+  const addEquipmentFleetItem = (
+    item: Omit<EquipmentFleetItem, "id" | "dateAdded" | "insuranceStatus">
+  ) => {
+    const newItem: EquipmentFleetItem = {
+      ...item,
+      id: `eq-${Date.now()}`,
+      dateAdded: new Date().toISOString().split("T")[0],
+      insuranceStatus: "pending_backoffice",
+    }
+    setEquipmentFleet((prev) => [newItem, ...prev])
+  }
+
+  const addCertificationRecord = (cert: Omit<CertificationRecord, "id">) => {
+    const newCert: CertificationRecord = {
+      ...cert,
+      id: `cert-${Date.now()}`,
+    }
+    setCertifications((prev) => [newCert, ...prev])
+  }
+
+  const openVoiceModal = (
+    fieldName: string,
+    onSpeechResult: (text: string) => void
+  ) => {
+    setVoiceContextField(fieldName)
+    setOnSpeechResultCallback(() => onSpeechResult)
+    setIsVoiceModalOpen(true)
+  }
+
+  const closeVoiceModal = () => {
+    setIsVoiceModalOpen(false)
+    setOnSpeechResultCallback(null)
+  }
+
+  const showEmailDispatch = (email: EmailDispatchLog) => {
+    setLatestDispatchedEmail(email)
+    setIsEmailModalOpen(true)
+  }
+
+  const closeEmailModal = () => {
+    setIsEmailModalOpen(false)
+  }
+
+  return (
+    <AppContext.Provider
+      value={{
+        role,
+        setRole,
+        language,
+        setLanguage,
+        t,
+        companyName,
+        foremanName,
+        foremanEmail,
+        bossEmail,
+        brokerEmail,
+        jobsites,
+        activeJob,
+        setActiveJobId,
+        isJobSheetOpen,
+        setIsJobSheetOpen,
+        crew,
+        activeCrewIds,
+        toggleWorkerActive,
+        repeatLastCrew,
+        addWorkerToCrew,
+        isOnline,
+        toggleOnlineStatus,
+        submissions,
+        addSubmission,
+        syncSingleItem,
+        syncAllPending,
+        pendingCount,
+        equipmentFleet,
+        addEquipmentFleetItem,
+        certifications,
+        addCertificationRecord,
+        activeTab,
+        setActiveTab,
+        openModule,
+        closeModule,
+        isVoiceModalOpen,
+        voiceContextField,
+        openVoiceModal,
+        closeVoiceModal,
+        onSpeechResultCallback,
+        isEmailModalOpen,
+        latestDispatchedEmail,
+        emailLogs,
+        closeEmailModal,
+        showEmailDispatch,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  )
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext)
+  if (!ctx) {
+    throw new Error("useApp must be used within an AppProvider")
+  }
+  return ctx
+}
