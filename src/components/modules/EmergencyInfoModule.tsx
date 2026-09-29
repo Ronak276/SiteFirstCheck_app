@@ -1,7 +1,6 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import {
   ArrowLeft,
@@ -15,10 +14,23 @@ import {
   Zap,
   Navigation,
   ExternalLink,
+  Copy,
+  Check,
+  Hospital,
+  Stethoscope,
+  Radio,
 } from "lucide-react"
 
 export function EmergencyInfoModule() {
-  const { closeModule, activeJob, language, t } = useApp()
+  const { closeModule, activeJob, language } = useApp()
+  const [copiedAddress, setCopiedAddress] = React.useState(false)
+
+  const handleCopyAddress = () => {
+    const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityStateZip} (Access: Gate 3 on Grand Ave)`
+    navigator.clipboard?.writeText(fullText)
+    setCopiedAddress(true)
+    setTimeout(() => setCopiedAddress(false), 2000)
+  }
 
   return (
     <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
@@ -27,13 +39,13 @@ export function EmergencyInfoModule() {
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3.5 py-1.5 rounded-full border border-border/60"
         >
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <Badge variant="destructive" className="bg-rose-600 text-white text-[10px] font-bold px-2.5 py-0.5 animate-pulse">
+        <Badge variant="destructive" className="bg-rose-600 text-white text-[10px] font-bold px-2.5 py-0.5 shadow-2xs">
           911 Emergency • Module 14/14
         </Badge>
       </div>
@@ -42,14 +54,14 @@ export function EmergencyInfoModule() {
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500/15 via-rose-500/5 to-card p-4 text-foreground shadow-2xs border border-rose-500/30 space-y-2">
         <div className="flex items-start gap-3">
           <div className="p-2.5 rounded-2xl bg-rose-500/15 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5">
-            <AlertTriangle className="size-5" />
+            <ShieldAlert className="size-5" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Información de Emergencia en Obra" : "Jobsite Emergency Information"}
+                {language === "es" ? "Información de Emergencia en Obra" : "Jobsite Emergency Protocols"}
               </h2>
-              <Badge variant="destructive" className="text-[9.5px] font-bold shrink-0">
+              <Badge className="bg-rose-600 text-white text-[9.5px] font-bold px-2 py-0.5 shadow-2xs shrink-0">
                 Live Protocols
               </Badge>
             </div>
@@ -61,183 +73,230 @@ export function EmergencyInfoModule() {
           </div>
         </div>
       </div>
-        {/* 1-Tap 911 Emergency Dial Button */}
-        <a
-          href="tel:911"
-          className="group block rounded-3xl bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 p-4 text-white shadow-xl shadow-rose-900/30 hover:opacity-95 transition-all transform active:scale-98"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur-sm">
-                <PhoneCall className="size-6 animate-bounce" />
-              </div>
-              <div>
-                <h3 className="text-lg font-black tracking-tight">CALL 911 EMERGENCY</h3>
-                <p className="text-xs text-white/90">Police, Fire & Paramedic Dispatch</p>
-              </div>
+
+      {/* 1-Tap 911 Emergency Dial Button */}
+      <a
+        href="tel:911"
+        className="group block rounded-3xl bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 p-4 text-white shadow-lg shadow-rose-950/20 hover:opacity-95 transition-all transform active:scale-98"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur-xs">
+              <PhoneCall className="size-5.5 animate-pulse" />
             </div>
-            <Badge className="bg-white text-rose-700 font-bold border-0">
-              Immediate
-            </Badge>
+            <div className="min-w-0">
+              <h3 className="text-base font-black tracking-tight leading-tight">CALL 911 EMERGENCY</h3>
+              <p className="text-[11px] text-white/90 truncate mt-0.5">Police, Fire & Paramedic Dispatch</p>
+            </div>
           </div>
-        </a>
+          <Badge className="bg-white text-rose-700 font-extrabold border-0 text-[10.5px] px-2.5 py-1 shrink-0 shadow-2xs">
+            Immediate
+          </Badge>
+        </div>
+      </a>
 
-        {/* Current Jobsite Exact GPS & Street Address for 911 Dispatch */}
-        <Card className="border-rose-500/30 bg-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-              <MapPin className="size-3.5" />
-              Give This Exact Address to 911 Dispatcher:
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 pt-0 text-xs">
-            <div className="p-3 rounded-2xl bg-muted/40 border border-border/80">
-              <p className="font-bold text-foreground text-sm">{activeJob.name}</p>
-              <p className="text-xs font-mono text-primary font-semibold mt-1">
-                {activeJob.address}, {activeJob.cityStateZip}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-1">
-                Access Gate: Gate 3 on Grand Ave (Opposite Construction Trailer)
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Level 1 Trauma Hospital (Designated Emergency Center) */}
-        <Card className="border-emerald-500/30 bg-card">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                <ShieldAlert className="size-3.5" />
-                Nearest Trauma Hospital (Emergency)
-              </CardTitle>
-              <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
-                {activeJob.emergencyHospital.distanceMiles} Miles Away
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0 text-xs">
-            <div className="p-3 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 space-y-2">
-              <div>
-                <h4 className="font-bold text-foreground text-sm">
-                  {activeJob.emergencyHospital.name}
-                </h4>
-                <p className="text-muted-foreground text-xs mt-0.5">
-                  {activeJob.emergencyHospital.address}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <a
-                  href={`tel:${activeJob.emergencyHospital.phone}`}
-                  className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
-                >
-                  <PhoneCall className="size-3.5" />
-                  Call Hospital: {activeJob.emergencyHospital.phone}
-                </a>
-
-                <a
-                  href={`https://maps.google.com/?q=${encodeURIComponent(
-                    activeJob.emergencyHospital.name + " " + activeJob.emergencyHospital.address
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-2 rounded-xl bg-muted text-foreground hover:bg-muted/80 border border-border"
-                >
-                  <Navigation className="size-4 text-primary" />
-                </a>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Non-Emergency Occupational Urgent Care (For Minor WC Cuts & Strains) */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              Occupational Urgent Care (Minor Injuries / Drug Screens)
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 pt-0 text-xs">
-            <div className="p-3 rounded-2xl bg-muted/30 border border-border/70 space-y-2">
-              <div>
-                <h4 className="font-bold text-foreground">{activeJob.urgentCare.name}</h4>
-                <p className="text-muted-foreground text-xs mt-0.5">
-                  {activeJob.urgentCare.address}
-                </p>
-              </div>
-              <a
-                href={`tel:${activeJob.urgentCare.phone}`}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary"
-              >
-                <PhoneCall className="size-3" />
-                {activeJob.urgentCare.phone}
-              </a>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Evacuation & Primary Muster Station */}
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-2 text-xs">
-          <h4 className="font-bold text-foreground flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-            <Flame className="size-4" />
-            Emergency Muster & Assembly Station:
-          </h4>
-          <p className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 font-semibold text-amber-950 dark:text-amber-200">
-            {activeJob.musterPoint}
-          </p>
+      {/* Current Jobsite Exact GPS & Street Address for 911 Dispatch */}
+      <div className="rounded-3xl border border-rose-500/25 bg-card p-4 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <MapPin className="size-3.5 text-rose-600 shrink-0" />
+            <h4 className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 truncate">
+              Exact Address for 911 Dispatch:
+            </h4>
+          </div>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            onClick={handleCopyAddress}
+            className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2 shrink-0"
+          >
+            {copiedAddress ? (
+              <>
+                <Check className="size-3 text-emerald-600" />
+                <span className="text-emerald-700 font-bold">Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="size-3" />
+                <span>Copy</span>
+              </>
+            )}
+          </Button>
         </div>
 
-        {/* Site Leadership Contacts */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              Site Safety & Leadership Hotlines
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 pt-0 text-xs">
-            <div className="flex items-center justify-between p-2.5 rounded-xl border border-border/60 bg-muted/20">
-              <div>
-                <span className="text-[10px] text-muted-foreground uppercase font-semibold">
-                  Jobsite Superintendent:
-                </span>
-                <p className="font-bold text-foreground">{activeJob.superintendent}</p>
-              </div>
-              <a
-                href={`tel:${activeJob.superPhone}`}
-                className="px-2.5 py-1.5 rounded-xl bg-primary/10 text-primary font-semibold flex items-center gap-1"
-              >
-                <PhoneCall className="size-3" />
-                {activeJob.superPhone}
-              </a>
-            </div>
-
-            <div className="flex items-center justify-between p-2.5 rounded-xl border border-border/60 bg-muted/20">
-              <div>
-                <span className="text-[10px] text-muted-foreground uppercase font-semibold">
-                  GC Safety Director ({activeJob.gcCompany}):
-                </span>
-                <p className="font-bold text-foreground">{activeJob.gcContact}</p>
-              </div>
-              <a
-                href={`tel:${activeJob.gcPhone}`}
-                className="px-2.5 py-1.5 rounded-xl bg-primary/10 text-primary font-semibold flex items-center gap-1"
-              >
-                <PhoneCall className="size-3" />
-                {activeJob.gcPhone}
-              </a>
-            </div>
-
-            <div className="flex items-center justify-between p-2.5 rounded-xl border border-border/60 bg-muted/20">
-              <div>
-                <span className="text-[10px] text-muted-foreground uppercase font-semibold">
-                  Utility Emergency Hotline (Gas/Power):
-                </span>
-                <p className="font-semibold text-foreground">{activeJob.utilityEmergency}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="p-3.5 rounded-2xl bg-rose-500/5 border border-rose-500/20 space-y-1">
+          <p className="font-bold text-foreground text-xs leading-snug">{activeJob.name}</p>
+          <p className="text-xs font-mono text-rose-700 dark:text-rose-400 font-bold">
+            {activeJob.address}, {activeJob.cityStateZip}
+          </p>
+          <p className="text-[11px] text-muted-foreground leading-snug pt-0.5">
+            <strong className="text-foreground">Access Gate:</strong> Gate 3 on Grand Ave (Opposite Construction Trailer)
+          </p>
+        </div>
       </div>
+
+      {/* Level 1 Trauma Hospital (Designated Emergency Center) */}
+      <div className="rounded-3xl border border-emerald-500/30 bg-card p-4 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Hospital className="size-3.5 text-emerald-600 shrink-0" />
+            <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">
+              Nearest Trauma Hospital
+            </h4>
+          </div>
+          <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[10px] font-bold px-2 py-0.5 shrink-0">
+            {activeJob.emergencyHospital.distanceMiles} Miles Away
+          </Badge>
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 space-y-3">
+          <div>
+            <h5 className="font-bold text-foreground text-xs leading-snug">
+              {activeJob.emergencyHospital.name}
+            </h5>
+            <p className="text-muted-foreground text-[11px] mt-0.5 leading-snug font-medium">
+              {activeJob.emergencyHospital.address}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href={`tel:${activeJob.emergencyHospital.phone}`}
+              className="flex-1 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 transition-all"
+            >
+              <PhoneCall className="size-3.5" />
+              <span>Call: {activeJob.emergencyHospital.phone}</span>
+            </a>
+
+            <a
+              href={`https://maps.google.com/?q=${encodeURIComponent(
+                activeJob.emergencyHospital.name + " " + activeJob.emergencyHospital.address
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="size-9 rounded-xl bg-background hover:bg-muted text-foreground flex items-center justify-center border border-border shadow-2xs active:scale-95 transition-all shrink-0"
+              title="Open in Maps"
+            >
+              <Navigation className="size-4 text-emerald-600" />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Non-Emergency Occupational Urgent Care */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
+        <div className="flex items-center gap-1.5">
+          <Stethoscope className="size-3.5 text-primary shrink-0" />
+          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            Occupational Urgent Care (Minor Injuries)
+          </h4>
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/70 space-y-2.5">
+          <div>
+            <h5 className="font-bold text-foreground text-xs">{activeJob.urgentCare.name}</h5>
+            <p className="text-muted-foreground text-[11px] mt-0.5 font-medium leading-snug">
+              {activeJob.urgentCare.address}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href={`tel:${activeJob.urgentCare.phone}`}
+              className="flex-1 h-8.5 px-3 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+            >
+              <PhoneCall className="size-3.5" />
+              <span>Call Clinic: {activeJob.urgentCare.phone}</span>
+            </a>
+
+            <a
+              href={`https://maps.google.com/?q=${encodeURIComponent(
+                activeJob.urgentCare.name + " " + activeJob.urgentCare.address
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="size-8.5 rounded-xl bg-background hover:bg-muted text-foreground flex items-center justify-center border border-border transition-all shrink-0"
+              title="Open in Maps"
+            >
+              <Navigation className="size-3.5 text-primary" />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Evacuation & Primary Muster Station */}
+      <div className="rounded-3xl border border-amber-500/30 bg-amber-500/5 p-4 shadow-xs space-y-2.5">
+        <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-400">
+          <Flame className="size-4" />
+          <h4 className="text-xs font-bold uppercase tracking-wider">
+            Emergency Muster & Assembly Station:
+          </h4>
+        </div>
+        <p className="p-3 rounded-2xl bg-card border border-amber-500/25 font-bold text-foreground text-xs leading-snug shadow-2xs">
+          {activeJob.musterPoint}
+        </p>
+      </div>
+
+      {/* Site Leadership Contacts */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
+        <div className="flex items-center gap-1.5">
+          <Radio className="size-3.5 text-primary shrink-0" />
+          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            Site Safety & Leadership Hotlines
+          </h4>
+        </div>
+
+        <div className="space-y-2 text-xs">
+          <div className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/30">
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase font-bold">
+                Jobsite Superintendent:
+              </span>
+              <p className="font-bold text-foreground text-xs">{activeJob.superintendent}</p>
+            </div>
+            <a
+              href={`tel:${activeJob.superPhone}`}
+              className="h-8 px-3 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-bold flex items-center gap-1.5 transition-all"
+            >
+              <PhoneCall className="size-3" />
+              <span>{activeJob.superPhone}</span>
+            </a>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/30">
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase font-bold">
+                GC Safety Director ({activeJob.gcCompany}):
+              </span>
+              <p className="font-bold text-foreground text-xs">{activeJob.gcContact}</p>
+            </div>
+            <a
+              href={`tel:${activeJob.gcPhone}`}
+              className="h-8 px-3 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-bold flex items-center gap-1.5 transition-all"
+            >
+              <PhoneCall className="size-3" />
+              <span>{activeJob.gcPhone}</span>
+            </a>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/30">
+            <div>
+              <span className="text-[10px] text-muted-foreground uppercase font-bold">
+                Utility Emergency Hotline (Gas/Power):
+              </span>
+              <p className="font-bold text-foreground text-xs">{activeJob.utilityEmergency}</p>
+            </div>
+            <a
+              href={`tel:${activeJob.utilityEmergency}`}
+              className="h-8 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 font-bold flex items-center gap-1.5 transition-all"
+            >
+              <PhoneCall className="size-3" />
+              <span>Call Hotline</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

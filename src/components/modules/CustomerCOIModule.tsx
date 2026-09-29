@@ -1,7 +1,6 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -12,12 +11,13 @@ import {
   Building,
   Mail,
   Send,
-  Save,
-  CheckCircle2,
-  Clock,
   Sparkles,
   Mic,
   ShieldCheck,
+  MapPin,
+  Clock,
+  Zap,
+  CheckCircle2,
 } from "lucide-react"
 
 export function CustomerCOIModule() {
@@ -25,12 +25,10 @@ export function CustomerCOIModule() {
     closeModule,
     activeJob,
     companyName,
-    foremanName,
     brokerEmail,
     openVoiceModal,
     addSubmission,
     language,
-    t,
   } = useApp()
 
   const [holderName, setHolderName] = React.useState(activeJob.gcCompany)
@@ -80,7 +78,7 @@ export function CustomerCOIModule() {
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3.5 py-1.5 rounded-full border border-border/60"
         >
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
@@ -113,185 +111,217 @@ export function CustomerCOIModule() {
         </div>
       </div>
 
-      {/* Form Fields */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              1. Certificate Holder (General Contractor / Owner)
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Certificate Holder / Additional Insured Legal Name:
-              </label>
-              <Input
-                value={holderName}
-                onChange={(e) => setHolderName(e.target.value)}
-                className="text-xs"
-                placeholder="e.g. Turner Construction Company Inc."
-              />
-            </div>
+      {/* 1. Certificate Holder Card */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+            1
+          </span>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            Certificate Holder (General Contractor / Owner)
+          </h3>
+        </div>
 
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Holder Mailing Address:
-              </label>
-              <Input
-                value={holderAddress}
-                onChange={(e) => setHolderAddress(e.target.value)}
-                className="text-xs"
-                placeholder="Street address, City, State, ZIP"
-              />
-            </div>
-          </CardContent>
-        </Card>
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
+              <Building className="size-3 text-muted-foreground" />
+              <span>Holder / Additional Insured Legal Name:</span>
+            </label>
+            <Input
+              value={holderName}
+              onChange={(e) => setHolderName(e.target.value)}
+              className="text-xs h-10 rounded-2xl border-border/80"
+              placeholder="e.g. Turner Construction Company Inc."
+            />
+          </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              2. Project Details (Auto-filled from Today's Job)
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Project / Job Name:
-              </label>
-              <Input
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                className="text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Jobsite Location:
-              </label>
-              <Input
-                value={projectAddress}
-                onChange={(e) => setProjectAddress(e.target.value)}
-                className="text-xs"
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              3. Delivery & Endorsements
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  GC / Customer Delivery Email:
-                </label>
-                <Input
-                  type="email"
-                  value={deliveryEmail}
-                  onChange={(e) => setDeliveryEmail(e.target.value)}
-                  className="text-xs"
-                  placeholder="gc-safety@turner.com"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Send Copy To (CC):
-                </label>
-                <Input
-                  type="email"
-                  value={ccEmail}
-                  onChange={(e) => setCcEmail(e.target.value)}
-                  className="text-xs"
-                />
-              </div>
-            </div>
-
-            {/* Special Wording */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-muted-foreground">
-                  Special Endorsements / Description of Operations:
-                </label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={handleVoiceSpecialWording}
-                  className="h-5 text-[10px] text-primary gap-1"
-                >
-                  <Mic className="size-2.5" />
-                  Voice Dictate
-                </Button>
-              </div>
-              <Textarea
-                value={specialWording}
-                onChange={(e) => setSpecialWording(e.target.value)}
-                className="text-xs"
-                rows={3}
-              />
-            </div>
-
-            {/* Urgency Selector */}
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Required Issuance Speed:
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setUrgency("normal")}
-                  className={`p-2 rounded-xl border text-xs font-semibold text-center transition-all ${
-                    urgency === "normal"
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground hover:bg-muted/40"
-                  }`}
-                >
-                  Standard (24h)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUrgency("rush")}
-                  className={`p-2 rounded-xl border text-xs font-semibold text-center transition-all ${
-                    urgency === "rush"
-                      ? "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold ring-2 ring-amber-500/20"
-                      : "border-border text-muted-foreground hover:bg-muted/40"
-                  }`}
-                >
-                  ⚡ Rush (2 Hours)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUrgency("urgent")}
-                  className={`p-2 rounded-xl border text-xs font-semibold text-center transition-all ${
-                    urgency === "urgent"
-                      ? "border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold ring-2 ring-rose-500/20"
-                      : "border-border text-muted-foreground hover:bg-muted/40"
-                  }`}
-                >
-                  🚨 Immediate Gate Hold
-                </button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Submit button */}
-        <div className="pt-2">
-          <Button
-            type="button"
-            onClick={handleSubmitCOI}
-            disabled={isSubmitting || !holderName || !deliveryEmail}
-            className="w-full text-xs font-bold gap-2 shadow-lg h-11"
-          >
-            <Send className="size-4" />
-            Submit Certificate Request to Broker Team
-          </Button>
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
+              <MapPin className="size-3 text-muted-foreground" />
+              <span>Holder Mailing Address:</span>
+            </label>
+            <Input
+              value={holderAddress}
+              onChange={(e) => setHolderAddress(e.target.value)}
+              className="text-xs h-10 rounded-2xl border-border/80"
+              placeholder="Street address, City, State, ZIP"
+            />
+          </div>
         </div>
       </div>
+
+      {/* 2. Project Details Card */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+              2
+            </span>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground truncate">
+              Project Details
+            </h3>
+          </div>
+          <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9.5px] font-bold px-2 py-0.5 shrink-0">
+            <CheckCircle2 className="size-2.5 mr-1 text-emerald-600" />
+            Auto-Filled
+          </Badge>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+              Project / Job Name:
+            </label>
+            <Input
+              value={projectName}
+              onChange={(e) => setProjectName(e.target.value)}
+              className="text-xs h-10 rounded-2xl border-border/80"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+              Jobsite Location:
+            </label>
+            <Input
+              value={projectAddress}
+              onChange={(e) => setProjectAddress(e.target.value)}
+              className="text-xs h-10 rounded-2xl border-border/80"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Delivery & Endorsements Card */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+            3
+          </span>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            Delivery & Endorsements
+          </h3>
+        </div>
+
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
+                <Mail className="size-3 text-muted-foreground" />
+                <span>GC Delivery Email:</span>
+              </label>
+              <Input
+                type="email"
+                value={deliveryEmail}
+                onChange={(e) => setDeliveryEmail(e.target.value)}
+                className="text-xs h-10 rounded-2xl border-border/80"
+                placeholder="gc-safety@turner.com"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
+                <Mail className="size-3 text-muted-foreground" />
+                <span>Send Copy To (CC):</span>
+              </label>
+              <Input
+                type="email"
+                value={ccEmail}
+                onChange={(e) => setCcEmail(e.target.value)}
+                className="text-xs h-10 rounded-2xl border-border/80"
+              />
+            </div>
+          </div>
+
+          {/* Special Wording */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Special Endorsements / Description:
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleVoiceSpecialWording}
+                className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+              >
+                <Mic className="size-3" />
+                <span>Voice Dictate</span>
+              </Button>
+            </div>
+            <Textarea
+              value={specialWording}
+              onChange={(e) => setSpecialWording(e.target.value)}
+              className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
+              rows={3}
+            />
+          </div>
+
+          {/* Urgency Selector */}
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+              Required Issuance Speed:
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setUrgency("normal")}
+                className={`h-9.5 rounded-xl border text-xs font-bold flex items-center justify-center transition-all cursor-pointer shadow-2xs ${
+                  urgency === "normal"
+                    ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/25"
+                    : "border-border/80 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                }`}
+              >
+                Standard (24h)
+              </button>
+              <button
+                type="button"
+                onClick={() => setUrgency("rush")}
+                className={`h-9.5 rounded-xl border text-xs font-bold flex items-center justify-center transition-all cursor-pointer shadow-2xs ${
+                  urgency === "rush"
+                    ? "border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-2 ring-amber-500/25"
+                    : "border-border/80 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                }`}
+              >
+                ⚡ Rush (2h)
+              </button>
+              <button
+                type="button"
+                onClick={() => setUrgency("urgent")}
+                className={`h-9.5 rounded-xl border text-xs font-bold flex items-center justify-center transition-all cursor-pointer shadow-2xs ${
+                  urgency === "urgent"
+                    ? "border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-300 ring-2 ring-rose-500/25"
+                    : "border-border/80 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                }`}
+              >
+                🚨 Gate Hold
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Submit Button */}
+      <div className="space-y-2.5 pt-1">
+        <Button
+          type="button"
+          onClick={handleSubmitCOI}
+          disabled={isSubmitting || !holderName || !deliveryEmail}
+          className="w-full h-12 text-xs font-black bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
+        >
+          <Send className="size-4" />
+          <span>{isSubmitting ? "Submitting Request..." : "Submit Certificate Request to Broker Team"}</span>
+        </Button>
+
+        <div className="p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs flex items-center justify-between text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-[11px] font-medium">
+            <Zap className="size-3.5 text-amber-600" />
+            Fast-Track Broker SLA: &lt; 8 min dispatch
+          </span>
+          <span className="text-[10px] font-mono font-bold text-foreground">SLA GUARANTEED</span>
+        </div>
+      </div>
+    </div>
   )
 }
