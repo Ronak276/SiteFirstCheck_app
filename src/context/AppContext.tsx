@@ -90,6 +90,14 @@ interface AppContextType {
   emailLogs: EmailDispatchLog[]
   closeEmailModal: () => void
   showEmailDispatch: (email: EmailDispatchLog) => void
+
+  // Splash & Onboarding State
+  isSplashShowing: boolean
+  finishSplash: () => void
+  isOnboardingOpen: boolean
+  setIsOnboardingOpen: (val: boolean) => void
+  completeOnboarding: () => void
+  restartOnboarding: () => void
 }
 
 const AppContext = createContext<AppContextType | null>(null)
@@ -219,6 +227,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false)
   const [latestDispatchedEmail, setLatestDispatchedEmail] = useState<EmailDispatchLog | null>(null)
   const [emailLogs, setEmailLogs] = useState<EmailDispatchLog[]>([])
+
+  // Splash & Onboarding State
+  const [isSplashShowing, setIsSplashShowing] = useState<boolean>(() => {
+    return !sessionStorage.getItem("rrm_splash_shown")
+  })
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(() => {
+    return !localStorage.getItem("rrm_onboarding_completed")
+  })
+
+  const finishSplash = () => {
+    sessionStorage.setItem("rrm_splash_shown", "true")
+    setIsSplashShowing(false)
+  }
+
+  const completeOnboarding = () => {
+    localStorage.setItem("rrm_onboarding_completed", "true")
+    setIsOnboardingOpen(false)
+  }
+
+  const restartOnboarding = () => {
+    setIsOnboardingOpen(true)
+  }
 
   const activeJob = jobsites.find((j) => j.id === activeJobId) || jobsites[0]
   const t = TRANSLATIONS[language]
@@ -460,6 +490,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         emailLogs,
         closeEmailModal,
         showEmailDispatch,
+        isSplashShowing,
+        finishSplash,
+        isOnboardingOpen,
+        setIsOnboardingOpen,
+        completeOnboarding,
+        restartOnboarding,
       }}
     >
       {children}

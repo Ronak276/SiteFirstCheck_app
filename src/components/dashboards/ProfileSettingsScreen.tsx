@@ -39,6 +39,7 @@ export function ProfileSettingsScreen() {
     foremanEmail,
     bossEmail,
     brokerEmail,
+    restartOnboarding,
     t,
   } = useApp()
 
@@ -312,6 +313,38 @@ export function ProfileSettingsScreen() {
           </div>
           <ChevronRight className="size-4 text-rose-600 shrink-0" />
         </div>
+      </div>
+
+      {/* Interactive App Tour / Onboarding Replay */}
+      <div className="rounded-3xl border border-primary/25 bg-gradient-to-br from-primary/10 via-primary/5 to-card p-4 shadow-xs space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4 text-primary" />
+            <h3 className="text-xs font-bold text-foreground">
+              {language === "es" ? "Guía Rápida de la Aplicación" : "App Feature Tour & Overview"}
+            </h3>
+          </div>
+          <Badge variant="outline" className="text-[10px] text-primary border-primary/30 bg-primary/5">
+            3 Slides
+          </Badge>
+        </div>
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          {language === "es"
+            ? "Vuelve a ver la presentación de funciones clave: Checklists de 2 minutos, emisión de COI y trabajo offline."
+            : "Replay the feature walkthrough for 2-minute safety checklists, instant COI certificates, and offline mode."}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            restartOnboarding()
+            navigate("/")
+          }}
+          className="w-full text-xs font-bold gap-1.5 h-9 rounded-xl border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
+        >
+          <Sparkles className="size-3.5" />
+          <span>{language === "es" ? "Ver Presentación de Funciones" : "Replay Feature Walkthrough"}</span>
+        </Button>
       </div>
 
       {/* Section 5: App Information Footer */}

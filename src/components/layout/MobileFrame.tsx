@@ -1,14 +1,23 @@
 import * as React from "react"
 import { useLocation } from "react-router-dom"
+import { useApp } from "@/context/AppContext"
 import { NativeHeader } from "./NativeHeader"
 import { NativeTabBar } from "./NativeTabBar"
 import { JobSelectorSheet } from "@/components/common/JobSelectorSheet"
 import { VoiceInputModal } from "@/components/common/VoiceInputModal"
 import { EmailDispatchModal } from "@/components/common/EmailDispatchModal"
+import { SplashScreen } from "@/components/common/SplashScreen"
+import { OnboardingScreen } from "@/components/common/OnboardingScreen"
 
 export function MobileFrame({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   const mainRef = React.useRef<HTMLElement>(null)
+  const {
+    isSplashShowing,
+    finishSplash,
+    isOnboardingOpen,
+    completeOnboarding,
+  } = useApp()
 
   // Immediately scroll to the top of the view on any tab, menu, or module navigation
   React.useEffect(() => {
@@ -40,6 +49,14 @@ export function MobileFrame({ children }: { children: React.ReactNode }) {
       <JobSelectorSheet />
       <VoiceInputModal />
       <EmailDispatchModal />
+
+      {/* Onboarding Tour Screen (z-40) - mounted immediately behind Splash (z-50) with zero flicker */}
+      {isOnboardingOpen && (
+        <OnboardingScreen onComplete={completeOnboarding} />
+      )}
+
+      {/* Splash Screen (z-50) - smoothly fades out directly revealing Onboarding or Main App */}
+      {isSplashShowing && <SplashScreen onFinish={finishSplash} />}
     </div>
   )
 }
