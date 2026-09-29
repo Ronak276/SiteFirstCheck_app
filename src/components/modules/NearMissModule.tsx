@@ -1,7 +1,6 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
@@ -11,6 +10,12 @@ import {
   Sparkles,
   Mic,
   ShieldCheck,
+  AlertTriangle,
+  Camera,
+  ChevronDown,
+  Check,
+  Wrench,
+  ShieldAlert,
 } from "lucide-react"
 
 export function NearMissModule() {
@@ -70,7 +75,7 @@ export function NearMissModule() {
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3.5 py-1.5 rounded-full border border-border/60"
         >
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
@@ -85,7 +90,7 @@ export function NearMissModule() {
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-card p-4 text-foreground shadow-2xs border border-amber-500/30 space-y-2">
         <div className="flex items-start gap-3">
           <div className="p-2.5 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5">
-            <Sparkles className="size-5" />
+            <ShieldAlert className="size-5" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center justify-between gap-2">
@@ -102,34 +107,46 @@ export function NearMissModule() {
           </div>
         </div>
       </div>
-        <div className="rounded-2xl border border-primary/20 bg-card p-3.5 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
-              <Sparkles className="size-4" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-foreground">AI Vision Hazard Suggestion</p>
-              <p className="text-[10px] text-muted-foreground">Classified from photo & description</p>
-            </div>
+
+      {/* AI Vision Hazard Suggestion Card */}
+      <div className="rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-card p-3.5 flex items-center justify-between gap-3 shadow-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            <Sparkles className="size-4.5" />
           </div>
-          <InvisibleAIPill label="Category: Fall Hazard" confidence="96%" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-foreground leading-tight truncate">
+              AI Vision Suggestion
+            </p>
+            <p className="text-[10.5px] text-muted-foreground truncate">
+              Classified from site photo
+            </p>
+          </div>
+        </div>
+        <InvisibleAIPill label="Fall Hazard" confidence="96%" />
+      </div>
+
+      {/* Card 1: Hazard Classification & Severity */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+            1
+          </span>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            Hazard Classification & Severity
+          </h3>
         </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              1. Hazard Classification & Severity
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0 text-xs">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Hazard Category:
-              </label>
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+              Hazard Category:
+            </label>
+            <div className="relative">
               <select
                 value={hazardCategory}
                 onChange={(e) => setHazardCategory(e.target.value)}
-                className="w-full h-10 rounded-xl border border-input bg-background px-3 text-xs"
+                className="w-full h-10.5 rounded-2xl border border-border/80 bg-background pl-3.5 pr-9 text-xs font-medium text-foreground appearance-none shadow-2xs focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="Fall Hazard / Unprotected Opening">Fall Hazard / Unprotected Hole</option>
                 <option value="Housekeeping / Trip & Impalement">Housekeeping / Trip & Impalement</option>
@@ -138,145 +155,178 @@ export function NearMissModule() {
                 <option value="Chemical / Silica Exposure">Chemical / Silica Exposure</option>
                 <option value="Scaffolding / Ladder Defect">Scaffolding / Ladder Defect</option>
               </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
             </div>
+          </div>
 
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Potential Severity if Not Fixed:
-              </label>
-              <div className="grid grid-cols-4 gap-2">
-                {(["low", "medium", "high", "critical"] as const).map((sev) => (
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+              Potential Severity if Not Fixed:
+            </label>
+            <div className="grid grid-cols-4 gap-1.5">
+              {(
+                [
+                  { id: "low", label: "LOW", color: "bg-emerald-600 text-white ring-emerald-500/30" },
+                  { id: "medium", label: "MED", color: "bg-amber-600 text-white ring-amber-500/30" },
+                  { id: "high", label: "HIGH", color: "bg-orange-600 text-white ring-orange-500/30" },
+                  { id: "critical", label: "CRIT", color: "bg-rose-600 text-white ring-rose-500/30" },
+                ] as const
+              ).map((sev) => {
+                const isSelected = severity === sev.id
+                return (
                   <button
-                    key={sev}
+                    key={sev.id}
                     type="button"
-                    onClick={() => setSeverity(sev)}
-                    className={`py-1.5 rounded-xl border text-xs font-bold uppercase tracking-wider transition-all ${
-                      severity === sev
-                        ? sev === "critical"
-                          ? "border-rose-600 bg-rose-600 text-white"
-                          : sev === "high"
-                          ? "border-amber-600 bg-amber-600 text-white"
-                          : "border-primary bg-primary text-white"
-                        : "border-border bg-muted/20 text-muted-foreground"
+                    onClick={() => setSeverity(sev.id)}
+                    className={`h-9 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-2xs active:scale-95 cursor-pointer ${
+                      isSelected
+                        ? `${sev.color} shadow-xs ring-2`
+                        : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
                     }`}
                   >
-                    {sev}
+                    {sev.label}
                   </button>
-                ))}
-              </div>
+                )
+              })}
             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              2. Photographic Evidence (Before & After)
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0 text-xs">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-3 text-center space-y-2">
-                <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
-                  Hazard (Before)
-                </span>
-                <div className="h-24 rounded-xl bg-muted/80 border border-rose-200 flex items-center justify-center text-foreground overflow-hidden relative">
-                  <span className="text-[10px] font-semibold text-rose-800 bg-rose-100/90 border border-rose-300 px-2 py-1 rounded-full shadow-2xs">
-                    Unsecured Deck Hole
-                  </span>
-                </div>
-                <Badge variant="outline" className="text-[9px] text-rose-600 border-rose-500/30">
-                  <CheckCircle2 className="size-2.5 mr-1" />
-                  Captured
-                </Badge>
-              </div>
-
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-center space-y-2">
-                <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                  Fixed (After)
-                </span>
-                <div className="h-24 rounded-xl bg-muted/80 border border-emerald-200 flex items-center justify-center text-foreground overflow-hidden relative">
-                  <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100/90 border border-emerald-300 px-2 py-1 rounded-full shadow-2xs">
-                    Screwed & Marked HOLE
-                  </span>
-                </div>
-                <Badge variant="outline" className="text-[9px] text-emerald-600 border-emerald-500/30">
-                  <CheckCircle2 className="size-2.5 mr-1" />
-                  Corrected
-                </Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              3. Hazard Narrative & Corrective Action
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-0 text-xs">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-muted-foreground">
-                  Hazard / Near-Miss Description:
-                </label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={handleVoiceDesc}
-                  className="h-5 text-[10px] text-primary gap-1"
-                >
-                  <Mic className="size-2.5" />
-                  Dictate
-                </Button>
-              </div>
-              <Textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="text-xs"
-                rows={2}
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-muted-foreground">
-                  Immediate Corrective Action Implemented:
-                </label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={handleVoiceAction}
-                  className="h-5 text-[10px] text-primary gap-1"
-                >
-                  <Mic className="size-2.5" />
-                  Dictate
-                </Button>
-              </div>
-              <Textarea
-                value={correctiveAction}
-                onChange={(e) => setCorrectiveAction(e.target.value)}
-                className="text-xs"
-                rows={2}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="pt-2">
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="w-full text-xs font-bold gap-2 shadow-lg h-11"
-          >
-            <ShieldCheck className="size-4" />
-            Submit Near-Miss & Share with Safety Team
-          </Button>
+          </div>
         </div>
       </div>
+
+      {/* Card 2: Photographic Evidence (Before & After) */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+            2
+          </span>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            Photographic Evidence (Before & After)
+          </h3>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          {/* Before Hazard Card */}
+          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-3 space-y-2.5 text-center">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
+                Hazard (Before)
+              </span>
+              <Badge className="bg-rose-500/15 text-rose-800 border-rose-500/30 text-[9px] font-bold px-1.5 py-0">
+                <AlertTriangle className="size-2.5 mr-1 text-rose-600" />
+                Captured
+              </Badge>
+            </div>
+
+            <div className="h-24 rounded-xl bg-card border border-rose-200/80 dark:border-rose-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
+              <div className="size-8 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-600 mb-1.5">
+                <Camera className="size-4" />
+              </div>
+              <span className="text-[10px] font-bold text-rose-900 dark:text-rose-300 leading-tight">
+                Unsecured Deck Hole
+              </span>
+              <span className="text-[9px] text-muted-foreground font-mono mt-0.5">06:42 AM • GPS Tagged</span>
+            </div>
+          </div>
+
+          {/* After Remediation Card */}
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2.5 text-center">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                Fixed (After)
+              </span>
+              <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] font-bold px-1.5 py-0">
+                <CheckCircle2 className="size-2.5 mr-1 text-emerald-600" />
+                Corrected
+              </Badge>
+            </div>
+
+            <div className="h-24 rounded-xl bg-card border border-emerald-200/80 dark:border-emerald-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
+              <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-600 mb-1.5">
+                <Wrench className="size-4" />
+              </div>
+              <span className="text-[10px] font-bold text-emerald-900 dark:text-emerald-300 leading-tight">
+                Screwed & Marked HOLE
+              </span>
+              <span className="text-[9px] text-muted-foreground font-mono mt-0.5">06:49 AM • Verified</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Card 3: Hazard Narrative & Corrective Action */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+            3
+          </span>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            Hazard Narrative & Corrective Action
+          </h3>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Hazard Observation Description:
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleVoiceDesc}
+                className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+              >
+                <Mic className="size-3" />
+                <span>Dictate</span>
+              </Button>
+            </div>
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="text-xs font-medium rounded-2xl border-border/80 min-h-[70px] resize-none leading-relaxed"
+              rows={2}
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Immediate Corrective Action Taken:
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleVoiceAction}
+                className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+              >
+                <Mic className="size-3" />
+                <span>Dictate</span>
+              </Button>
+            </div>
+            <Textarea
+              value={correctiveAction}
+              onChange={(e) => setCorrectiveAction(e.target.value)}
+              className="text-xs font-medium rounded-2xl border-border/80 min-h-[70px] resize-none leading-relaxed"
+              rows={2}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Submit Action Button */}
+      <div className="pt-1">
+        <Button
+          type="button"
+          onClick={handleSubmit}
+          disabled={isSubmitting}
+          className="w-full text-xs font-black gap-2 h-12 rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md active:scale-98 transition-all cursor-pointer"
+        >
+          <ShieldCheck className="size-4.5" />
+          <span>{isSubmitting ? "Submitting Log..." : "Submit Near-Miss & Broadcast to Safety Team"}</span>
+        </Button>
+      </div>
+    </div>
   )
 }
