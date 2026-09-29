@@ -21,6 +21,7 @@ import {
   Sparkles,
   CheckCircle2,
   Lock,
+  FileCheck,
 } from "lucide-react"
 
 export function RequestsView() {
@@ -109,9 +110,20 @@ export function RequestsView() {
             <FileSpreadsheet className="size-4.5 text-primary" />
             <h4 className="text-xs font-bold text-foreground">Fast-Track COI Generator</h4>
           </div>
-          <Badge variant="outline" className="text-[10px] font-bold px-2">
-            Step 1 of 1
-          </Badge>
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => openModule("customer_coi")}
+              className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+            >
+              <span>Full Screen</span>
+              <ChevronRight className="size-3" />
+            </Button>
+            <Badge variant="outline" className="text-[10px] font-bold px-2">
+              Step 1 of 1
+            </Badge>
+          </div>
         </div>
 
         {/* Input 1: GC / Cert Holder Name */}
@@ -260,6 +272,31 @@ export function RequestsView() {
         </p>
 
         <div className="space-y-2.5">
+          {/* Customer COI Generator */}
+          <div
+            onClick={() => openModule("customer_coi")}
+            className="group flex items-center justify-between p-4 rounded-3xl border border-border/80 bg-card hover:border-primary/50 transition-all cursor-pointer shadow-xs active:scale-99"
+          >
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-700">
+                <FileCheck className="size-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-xs font-bold text-foreground truncate">Customer Outgoing COI</h4>
+                  <Badge variant="outline" className="text-[9.5px] h-4.5 px-1.5 text-amber-700 border-amber-500/30 shrink-0 font-bold bg-amber-500/5">
+                    AUTO-DISPATCH
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1 leading-normal">
+                  Generate instant client certificate with custom project endorsements and email PDF.
+                </p>
+                <p className="text-xs font-bold text-amber-600 mt-1">Full Template Editor</p>
+              </div>
+            </div>
+            <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 ml-1.5" />
+          </div>
+
           {/* Subcontractor COI */}
           <div
             onClick={() => openModule("subcontractor_coi")}

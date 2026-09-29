@@ -25,6 +25,7 @@ import {
 export function AddEquipmentModule() {
   const {
     closeModule,
+    openModule,
     activeJob,
     addEquipmentFleetItem,
     brokerEmail,
@@ -375,13 +376,21 @@ export function AddEquipmentModule() {
         </p>
 
         {/* Pre-operation checklist status */}
-        <div className="flex items-center justify-between p-3 rounded-2xl bg-primary/10 border border-primary/20 text-xs">
-          <span className="font-bold text-foreground text-xs flex items-center gap-1.5">
-            <CheckCircle2 className="size-4 text-primary" />
-            Pre-Operation Inspection Status
-          </span>
-          <Badge className="bg-emerald-600 text-white text-[9.5px] font-bold px-2 py-0.5">
-            Ready for Inspection
+        <div
+          onClick={() => openModule("equipment_inspection")}
+          className="flex items-center justify-between p-3.5 rounded-2xl bg-primary/10 border border-primary/20 text-xs hover:bg-primary/15 transition-all cursor-pointer group active:scale-99 shadow-2xs"
+        >
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="size-4 text-primary shrink-0" />
+            <div>
+              <span className="font-bold text-foreground text-xs block leading-tight">
+                Pre-Operation Inspection Status
+              </span>
+              <span className="text-[10px] text-muted-foreground">Tap to launch walkaround checklist</span>
+            </div>
+          </div>
+          <Badge className="bg-emerald-600 text-white text-[9.5px] font-bold px-2 py-0.5 group-hover:scale-105 transition-transform">
+            Launch Checklist
           </Badge>
         </div>
       </div>

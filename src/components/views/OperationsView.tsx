@@ -16,6 +16,10 @@ import {
   Sparkles,
   CheckCircle2,
   Share2,
+  Award,
+  Truck,
+  Wrench,
+  ShieldCheck,
 } from "lucide-react"
 
 export function OperationsView() {
@@ -43,6 +47,81 @@ export function OperationsView() {
         <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5">
           8 Modules Online
         </Badge>
+      </div>
+
+      {/* Module: Worker Certifications & OSHA Compliance */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Award className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground">Worker Certifications & Compliance</h4>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                Track active crew OSHA 10/30, Rigging, Forklift operator licenses and 30-day expiration alerts.
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 shrink-0 font-bold bg-primary/5 px-1.5 py-0.5">
+            12 Active Certs
+          </Badge>
+        </div>
+
+        <div className="flex items-center justify-between pt-1 border-t border-border/40">
+          <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+            1 Expiring in 30 Days
+          </span>
+
+          <Button
+            size="sm"
+            onClick={() => openModule("certifications")}
+            className="bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold gap-1.5 rounded-xl shadow-none h-9 px-3"
+          >
+            <span>View Certifications</span>
+            <ChevronRight className="size-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Module: Heavy Equipment Pre-Op Inspection */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700">
+              <Truck className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground">Equipment Pre-Op Inspection</h4>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                Mandatory OSHA pre-shift walkaround checklist for skid steers, boom pumps, and forklifts.
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" className="text-[9.5px] text-emerald-700 border-emerald-500/30 shrink-0 font-bold bg-emerald-500/5 px-1.5 py-0.5">
+            Pre-Shift Pass
+          </Badge>
+        </div>
+
+        <div className="flex items-center justify-between pt-1 border-t border-border/40">
+          <span className="text-xs text-muted-foreground font-medium">
+            3 Fleet Units on Deck
+          </span>
+
+          <Button
+            size="sm"
+            onClick={() => openModule("equipment_inspection")}
+            className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs font-bold gap-1.5 rounded-xl shadow-none h-9 px-3"
+          >
+            <Wrench className="size-3.5" />
+            <span>Start Inspection</span>
+          </Button>
+        </div>
       </div>
 
       {/* Module 1: Incoming Subcontractor COI */}
