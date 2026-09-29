@@ -74,54 +74,46 @@ export function CustomerCOIModule() {
   }
 
   return (
-    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-200">
-      {/* Top Action Bar */}
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 py-3 backdrop-blur-md">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+      {/* Top Header Navigation Bar */}
+      <div className="flex items-center justify-between pb-0.5">
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
         >
-          <ArrowLeft className="size-4" />
-          {language === "es" ? "Volver" : "Back"}
+          <ArrowLeft className="size-3.5" />
+          <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <div className="text-center">
-          <h2 className="text-sm font-bold text-foreground">
-            {language === "es" ? "Solicitar COI para Cliente / GC" : "Request COI for Customer / GC"}
-          </h2>
-          <p className="text-[10px] text-muted-foreground font-medium">
-            Certificate of Insurance Issuance
-          </p>
-        </div>
-
-        <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20">
+        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
           Module 3/14
         </Badge>
       </div>
 
-      <div className="p-4 space-y-4 flex-1 pb-20">
-        {/* Helper Banner */}
-        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 shadow-xs">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                <FileCheck className="size-5" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-foreground">
-                  Fast Jobsite Insurance Certificate Request
-                </h4>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Need proof of insurance to start working today? We'll transmit this directly to the Reliable Risk issuance team.
-                </p>
-              </div>
+      {/* Screen Title Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
+        <div className="flex items-start gap-3">
+          <div className="p-2.5 rounded-2xl bg-primary/15 text-primary shrink-0 mt-0.5">
+            <FileCheck className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+                {language === "es" ? "Solicitar COI para Cliente / GC" : "Request COI for Customer / GC"}
+              </h2>
+              <InvisibleAIPill label="100% Match" confidence="100%" />
             </div>
-            <InvisibleAIPill label="Job Data Reused" confidence="100%" />
+            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+              {language === "es"
+                ? "¿Necesita comprobante de seguro para comenzar a trabajar hoy? Lo transmitiremos directamente al equipo de emisión."
+                : "Need proof of insurance for the General Contractor today? We'll transmit this directly to the Reliable Risk issuance team."}
+            </p>
           </div>
         </div>
+      </div>
 
-        {/* Form Fields */}
+      {/* Form Fields */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
@@ -301,6 +293,5 @@ export function CustomerCOIModule() {
           </Button>
         </div>
       </div>
-    </div>
   )
 }

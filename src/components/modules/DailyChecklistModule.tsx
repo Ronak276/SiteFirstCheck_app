@@ -127,46 +127,38 @@ export function DailyChecklistModule() {
   }
 
   return (
-    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-200">
-      {/* Top Action Bar */}
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 py-3 backdrop-blur-md">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+      {/* Top Header Navigation Bar */}
+      <div className="flex items-center justify-between pb-0.5">
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
         >
-          <ArrowLeft className="size-4" />
-          {language === "es" ? "Volver" : "Back"}
+          <ArrowLeft className="size-3.5" />
+          <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <div className="text-center">
-          <h2 className="text-sm font-bold text-foreground">
-            {language === "es" ? "Checklist Diario de Seguridad" : "Daily Site Safety Checklist"}
-          </h2>
-          <p className="text-[10px] text-muted-foreground font-medium">
-            2-Page Digital Inspection | {activeJob.trade}
-          </p>
-        </div>
-
-        <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20">
+        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
           Module 2/14
         </Badge>
       </div>
 
-      {/* Main Form Content */}
-      <div className="p-4 space-y-4 flex-1 pb-20">
-        {/* Job Context & Area Header */}
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-[10px] uppercase font-bold text-primary tracking-wider">
-                {t.activeJob}
-              </span>
-              <h3 className="text-sm font-bold text-foreground">{activeJob.name}</h3>
-            </div>
-            <InvisibleAIPill label="Trade Checklist Auto-Loaded" confidence="99%" />
+      {/* Screen Title Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+              {language === "es" ? "Checklist Diario de Seguridad" : "Daily Site Safety Checklist"}
+            </h2>
+            <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5">
+              2-Page Digital Inspection • {activeJob.trade}
+            </p>
           </div>
-
+          <InvisibleAIPill label="Auto-Loaded" confidence="99%" />
+        </div>
+        {/* Inspection Area & Stats Card */}
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-xs space-y-3">
           <div>
             <label className="text-xs font-semibold text-muted-foreground block mb-1">
               Jobsite Specific Inspection Area:

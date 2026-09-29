@@ -23,6 +23,7 @@ import {
   Square,
   Gavel,
   Shield,
+  AlertCircle,
 } from "lucide-react"
 
 export function ClaimAlertModule() {
@@ -93,41 +94,46 @@ export function ClaimAlertModule() {
   }
 
   return (
-    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-200">
-      {/* Top Action Bar */}
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 py-3 backdrop-blur-md">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+      {/* Top Header Navigation Bar */}
+      <div className="flex items-center justify-between pb-0.5">
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
         >
-          <ArrowLeft className="size-4" />
-          {language === "es" ? "Volver" : "Back"}
+          <ArrowLeft className="size-3.5" />
+          <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <div className="text-center">
-          <h2 className="text-sm font-bold text-foreground">
-            {language === "es" ? "Aviso de Reclamo / Siniestro" : "Notice of Claim Alert"}
-          </h2>
-          <p className="text-[10px] text-muted-foreground font-medium">
-            Broker & Management Emergency Notification
-          </p>
-        </div>
-
-        <Badge variant="destructive" className="text-[10px] bg-rose-600 text-white animate-pulse">
-          Priority Red
+        <Badge variant="destructive" className="bg-rose-600 text-white text-[10px] font-bold px-2.5 py-0.5 animate-pulse">
+          Priority Red • Module 6/14
         </Badge>
       </div>
 
-      <div className="p-3.5 space-y-4 flex-1 pb-20">
-        <div>
-          <h2 className="text-lg font-black text-foreground tracking-tight leading-tight">
-            NOTICE OF CLAIM ALERT
-          </h2>
-          <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-            Immediate legal notification, risk containment, and incident broadcasting protocol.
-          </p>
+      {/* Screen Title Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500/15 via-rose-500/5 to-card p-4 text-foreground shadow-2xs border border-rose-500/30 space-y-2">
+        <div className="flex items-start gap-3">
+          <div className="p-2.5 rounded-2xl bg-rose-500/15 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5">
+            <AlertCircle className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+                {language === "es" ? "Aviso de Reclamo / Siniestro" : "Notice of Claim Alert"}
+              </h2>
+              <Badge variant="destructive" className="text-[9.5px] font-bold shrink-0">
+                Immediate Notice
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+              {language === "es"
+                ? "Notificación legal inmediata, contención de riesgos y transmisión instantánea a aseguradora y gerencia."
+                : "Immediate legal notification, risk containment, and incident broadcasting protocol to carrier and boss."}
+            </p>
+          </div>
         </div>
+      </div>
 
         {/* Claim Category Selector */}
         <div className="space-y-1.5">
@@ -302,6 +308,5 @@ export function ClaimAlertModule() {
           </div>
         </div>
       </div>
-    </div>
   )
 }

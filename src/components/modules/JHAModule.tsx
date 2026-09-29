@@ -20,6 +20,7 @@ import {
   Square,
   Plus,
   Trash2,
+  ClipboardList,
 } from "lucide-react"
 
 export function JHAModule() {
@@ -92,32 +93,46 @@ export function JHAModule() {
   }
 
   return (
-    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-200">
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 py-3 backdrop-blur-md">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+      {/* Top Header Navigation Bar */}
+      <div className="flex items-center justify-between pb-0.5">
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
         >
-          <ArrowLeft className="size-4" />
-          {language === "es" ? "Volver" : "Back"}
+          <ArrowLeft className="size-3.5" />
+          <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <div className="text-center">
-          <h2 className="text-sm font-bold text-foreground">
-            {language === "es" ? "Plan JHA / Tareas Previas" : "JHA / Pre-Task Safety Plan"}
-          </h2>
-          <p className="text-[10px] text-muted-foreground font-medium">
-            Activity Hazard Analysis & Crew Acknowledgment
-          </p>
-        </div>
-
-        <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20">
+        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
           Module 11/14
         </Badge>
       </div>
 
-      <div className="p-4 space-y-4 flex-1 pb-20">
+      {/* Screen Title Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
+        <div className="flex items-start gap-3">
+          <div className="p-2.5 rounded-2xl bg-primary/15 text-primary shrink-0 mt-0.5">
+            <ClipboardList className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+                {language === "es" ? "Plan JHA / Tareas Previas" : "JHA / Pre-Task Safety Plan"}
+              </h2>
+              <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 bg-primary/5 shrink-0">
+                AHA Analysis
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+              {language === "es"
+                ? "Análisis de riesgos por actividad, mitigación de peligros y firma obligatoria del equipo."
+                : "Activity Hazard Analysis (AHA), step sequence controls, and mandatory crew sign-off."}
+            </p>
+          </div>
+        </div>
+      </div>
         {/* Activity Template Quick Selector */}
         <div className="space-y-2">
           <label className="text-xs font-bold text-foreground block">
@@ -312,6 +327,5 @@ export function JHAModule() {
           </Button>
         </div>
       </div>
-    </div>
   )
 }

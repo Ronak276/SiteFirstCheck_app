@@ -21,33 +21,46 @@ export function EmergencyInfoModule() {
   const { closeModule, activeJob, language, t } = useApp()
 
   return (
-    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-200">
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 py-3 backdrop-blur-md">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+      {/* Top Header Navigation Bar */}
+      <div className="flex items-center justify-between pb-0.5">
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
         >
-          <ArrowLeft className="size-4" />
-          {language === "es" ? "Volver" : "Back"}
+          <ArrowLeft className="size-3.5" />
+          <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <div className="text-center">
-          <h2 className="text-sm font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 justify-center">
-            <AlertTriangle className="size-4 animate-pulse" />
-            {language === "es" ? "Información de Emergencia" : "Jobsite Emergency Info"}
-          </h2>
-          <p className="text-[10px] text-muted-foreground font-medium">
-            1-Tap Emergency Response & Hospital Routing
-          </p>
-        </div>
-
-        <Badge variant="destructive" className="text-[10px] bg-rose-600 text-white">
-          911 Quick Dial
+        <Badge variant="destructive" className="bg-rose-600 text-white text-[10px] font-bold px-2.5 py-0.5 animate-pulse">
+          911 Emergency • Module 14/14
         </Badge>
       </div>
 
-      <div className="p-4 space-y-4 flex-1 pb-20">
+      {/* Screen Title Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500/15 via-rose-500/5 to-card p-4 text-foreground shadow-2xs border border-rose-500/30 space-y-2">
+        <div className="flex items-start gap-3">
+          <div className="p-2.5 rounded-2xl bg-rose-500/15 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5">
+            <AlertTriangle className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+                {language === "es" ? "Información de Emergencia en Obra" : "Jobsite Emergency Information"}
+              </h2>
+              <Badge variant="destructive" className="text-[9.5px] font-bold shrink-0">
+                Live Protocols
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+              {language === "es"
+                ? "Respuesta a emergencias en 1 toque, rutas hacia el hospital más cercano y contactos de crisis."
+                : "1-Tap emergency dialer, direct GPS to nearest trauma center hospital, and crisis contacts."}
+            </p>
+          </div>
+        </div>
+      </div>
         {/* 1-Tap 911 Emergency Dial Button */}
         <a
           href="tel:911"
@@ -226,6 +239,5 @@ export function EmergencyInfoModule() {
           </CardContent>
         </Card>
       </div>
-    </div>
   )
 }

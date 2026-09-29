@@ -16,6 +16,7 @@ import {
   Sparkles,
   Check,
   Send,
+  Truck,
 } from "lucide-react"
 
 export function AddEquipmentModule() {
@@ -82,32 +83,46 @@ export function AddEquipmentModule() {
   }
 
   return (
-    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-200">
-      {/* Top Action Bar */}
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 py-3 backdrop-blur-md">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+      {/* Top Header Navigation Bar */}
+      <div className="flex items-center justify-between pb-0.5">
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
         >
-          <ArrowLeft className="size-4" />
-          {language === "es" ? "Volver" : "Operations Hub"}
+          <ArrowLeft className="size-3.5" />
+          <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-[10px] font-bold">
-          • Instant Binder
+        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
+          Module 5/14
         </Badge>
       </div>
 
-      <div className="p-3.5 space-y-4 flex-1 pb-20">
-        <div>
-          <h2 className="text-lg font-black text-foreground tracking-tight leading-tight">
-            Add Equipment to Policy
-          </h2>
-          <p className="text-[11px] text-emerald-600 font-bold mt-0.5">
-            • APEX CONCRETE • FLOATER #EQ-9041
-          </p>
+      {/* Screen Title Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-card p-4 text-foreground shadow-2xs border border-emerald-500/30 space-y-2">
+        <div className="flex items-start gap-3">
+          <div className="p-2.5 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5">
+            <Truck className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+                {language === "es" ? "Agregar Equipo a Póliza" : "Add Equipment to Policy"}
+              </h2>
+              <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-[9.5px] font-bold">
+                Instant Binder
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+              {language === "es"
+                ? "Agregue nuevos vehículos, remolques o maquinaria pesada a la póliza con confirmación automática."
+                : "Bind newly delivered heavy equipment, boom trucks, or trailers onto floater schedule instantly."}
+            </p>
+          </div>
         </div>
+      </div>
 
         {/* Smart Plate & VIN Capture Card */}
         <div className="rounded-3xl border border-border bg-card p-4 shadow-md space-y-3">
@@ -341,6 +356,5 @@ export function AddEquipmentModule() {
           </Badge>
         </div>
       </div>
-    </div>
   )
 }
