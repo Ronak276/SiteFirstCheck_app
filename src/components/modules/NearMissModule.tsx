@@ -29,6 +29,16 @@ export function NearMissModule() {
   } = useApp()
 
   const [hazardCategory, setHazardCategory] = React.useState("Fall Hazard / Unprotected Opening")
+  const [isDropdownOpen, setIsDropdownOpen] = React.useState(false)
+
+  const categories = [
+    "Fall Hazard / Unprotected Opening",
+    "Housekeeping / Trip & Impalement",
+    "Electrical / GFCI / Cord Damage",
+    "Struck-by / Heavy Equipment",
+    "Chemical / Silica Exposure",
+    "Scaffolding / Ladder Defect",
+  ]
   const [severity, setSeverity] = React.useState<"low" | "medium" | "high" | "critical">("high")
   const [description, setDescription] = React.useState(
     "Unsecured 3/4-inch plywood cover over 2x2 ft HVAC duct opening was displaced by forklift traffic. Worker almost stepped through."
@@ -36,9 +46,19 @@ export function NearMissModule() {
   const [correctiveAction, setCorrectiveAction] = React.useState(
     "Re-centered plywood cover, screwed into concrete deck, painted fluorescent orange with 'HOLE / HOYO' warning label."
   )
-  const [hasBeforePhoto] = React.useState(true)
-  const [hasAfterPhoto] = React.useState(true)
+  const [hasBeforePhoto, setHasBeforePhoto] = React.useState(true)
+  const [hasAfterPhoto, setHasAfterPhoto] = React.useState(true)
+  const [isCapturing, setIsCapturing] = React.useState<"before" | "after" | null>(null)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+
+  const handleSimulateCapture = (type: "before" | "after") => {
+    setIsCapturing(type)
+    setTimeout(() => {
+      if (type === "before") setHasBeforePhoto(true)
+      if (type === "after") setHasAfterPhoto(true)
+      setIsCapturing(null)
+    }, 600)
+  }
 
   const handleVoiceDesc = () => {
     openVoiceModal("Hazard Observation Narrative", (text) => setDescription(text))
@@ -139,19 +159,46 @@ export function NearMissModule() {
               Hazard Category:
             </label>
             <div className="relative">
-              <select
-                value={hazardCategory}
-                onChange={(e) => setHazardCategory(e.target.value)}
-                className="w-full h-10.5 rounded-2xl border border-border/80 bg-background pl-3.5 pr-9 text-xs font-medium text-foreground appearance-none shadow-2xs focus:outline-none focus:ring-2 focus:ring-primary/20"
+              <button
+                type="button"
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="w-full h-11 rounded-2xl border border-border/80 bg-background px-3.5 text-xs font-semibold text-foreground flex items-center justify-between shadow-2xs cursor-pointer hover:border-primary/50 transition-all text-left"
               >
-                <option value="Fall Hazard / Unprotected Opening">Fall Hazard / Unprotected Hole</option>
-                <option value="Housekeeping / Trip & Impalement">Housekeeping / Trip & Impalement</option>
-                <option value="Electrical / GFCI / Cord Damage">Electrical / GFCI / Cord Damage</option>
-                <option value="Struck-by / Heavy Equipment">Struck-by / Heavy Equipment</option>
-                <option value="Chemical / Silica Exposure">Chemical / Silica Exposure</option>
-                <option value="Scaffolding / Ladder Defect">Scaffolding / Ladder Defect</option>
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                <span className="truncate pr-2">{hazardCategory}</span>
+                <ChevronDown className={`size-4 text-muted-foreground shrink-0 transition-transform duration-200 ${isDropdownOpen ? "rotate-180 text-primary" : ""}`} />
+              </button>
+
+              {isDropdownOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setIsDropdownOpen(false)}
+                  />
+                  <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl border border-border bg-card p-1 shadow-xl space-y-0.5 animate-in fade-in-0 zoom-in-95 duration-150 max-h-60 overflow-y-auto">
+                    {categories.map((cat) => {
+                      const isSelected = hazardCategory === cat
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => {
+                            setHazardCategory(cat)
+                            setIsDropdownOpen(false)
+                          }}
+                          className={`w-full px-3 py-2.5 rounded-xl text-left text-xs transition-colors flex items-center justify-between cursor-pointer ${
+                            isSelected
+                              ? "bg-primary/10 text-primary font-bold"
+                              : "text-foreground hover:bg-muted/60 font-medium"
+                          }`}
+                        >
+                          <span className="truncate pr-2">{cat}</span>
+                          {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -202,19 +249,22 @@ export function NearMissModule() {
 
         <div className="grid grid-cols-2 gap-2.5">
           {/* Before Hazard Card */}
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-3 space-y-2.5 text-center">
+          <div 
+            onClick={() => handleSimulateCapture("before")}
+            className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-3 space-y-2 text-center cursor-pointer hover:bg-rose-500/10 transition-all active:scale-[0.98] shadow-2xs group"
+          >
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
                 Hazard (Before)
               </span>
               <Badge className="bg-rose-500/15 text-rose-800 border-rose-500/30 text-[9px] font-bold px-1.5 py-0">
                 <AlertTriangle className="size-2.5 mr-1 text-rose-600" />
-                Captured
+                {isCapturing === "before" ? "Snapping..." : "Captured"}
               </Badge>
             </div>
 
             <div className="h-24 rounded-xl bg-card border border-rose-200/80 dark:border-rose-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
-              <div className="size-8 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-600 mb-1.5">
+              <div className="size-8 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-600 mb-1.5 group-hover:scale-110 transition-transform">
                 <Camera className="size-4" />
               </div>
               <span className="text-[10px] font-bold text-rose-900 dark:text-rose-300 leading-tight">
@@ -222,22 +272,26 @@ export function NearMissModule() {
               </span>
               <span className="text-[9px] text-muted-foreground font-mono mt-0.5">06:42 AM • GPS Tagged</span>
             </div>
+            <p className="text-[9px] text-rose-600 font-bold">Tap to Re-take Photo</p>
           </div>
 
           {/* After Remediation Card */}
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2.5 text-center">
+          <div 
+            onClick={() => handleSimulateCapture("after")}
+            className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2 text-center cursor-pointer hover:bg-emerald-500/10 transition-all active:scale-[0.98] shadow-2xs group"
+          >
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                 Fixed (After)
               </span>
               <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] font-bold px-1.5 py-0">
                 <CheckCircle2 className="size-2.5 mr-1 text-emerald-600" />
-                Corrected
+                {isCapturing === "after" ? "Snapping..." : "Corrected"}
               </Badge>
             </div>
 
             <div className="h-24 rounded-xl bg-card border border-emerald-200/80 dark:border-emerald-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
-              <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-600 mb-1.5">
+              <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-600 mb-1.5 group-hover:scale-110 transition-transform">
                 <Wrench className="size-4" />
               </div>
               <span className="text-[10px] font-bold text-emerald-900 dark:text-emerald-300 leading-tight">
@@ -245,6 +299,7 @@ export function NearMissModule() {
               </span>
               <span className="text-[9px] text-muted-foreground font-mono mt-0.5">06:49 AM • Verified</span>
             </div>
+            <p className="text-[9px] text-emerald-700 font-bold">Tap to Re-take Photo</p>
           </div>
         </div>
       </div>
@@ -280,7 +335,7 @@ export function NearMissModule() {
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="text-xs font-medium rounded-2xl border-border/80 min-h-[70px] resize-none leading-relaxed"
+              className="text-xs font-medium rounded-2xl border-border/80 min-h-[78px] resize-none leading-relaxed [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
               rows={2}
             />
           </div>
@@ -304,7 +359,7 @@ export function NearMissModule() {
             <Textarea
               value={correctiveAction}
               onChange={(e) => setCorrectiveAction(e.target.value)}
-              className="text-xs font-medium rounded-2xl border-border/80 min-h-[70px] resize-none leading-relaxed"
+              className="text-xs font-medium rounded-2xl border-border/80 min-h-[78px] resize-none leading-relaxed [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
               rows={2}
             />
           </div>

@@ -175,7 +175,7 @@ export function SafetyView() {
             <Button
               size="xs"
               onClick={() => onChange("corrected")}
-              className="bg-amber-600 hover:bg-amber-700 text-white font-bold h-7 px-3 text-[10.5px] rounded-lg shrink-0 active:scale-95 shadow-2xs"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-7 px-3 text-[10.5px] rounded-lg shrink-0 active:scale-95 shadow-2xs"
             >
               Mark Fixed
             </Button>
@@ -365,7 +365,7 @@ export function SafetyView() {
           }`}
         >
           <div className="flex items-center gap-2">
-            <span className="flex size-5.5 items-center justify-center rounded-full bg-amber-600 text-[10.5px] font-bold text-white shadow-2xs">
+            <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
               2
             </span>
             <span className="text-xs text-left leading-tight font-bold">Heavy Equip</span>
@@ -735,7 +735,7 @@ export function SafetyView() {
           type="button"
           onClick={handleCompleteChecklist}
           disabled={isSubmitting}
-          className="w-full min-h-12 py-3 px-3 text-xs sm:text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-transform whitespace-normal text-center leading-snug"
+          className="w-full min-h-12 py-3 px-3 text-xs sm:text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md gap-2 rounded-2xl active:scale-98 transition-transform whitespace-normal text-center leading-snug"
         >
           <Send className="size-4 shrink-0" />
           <span>

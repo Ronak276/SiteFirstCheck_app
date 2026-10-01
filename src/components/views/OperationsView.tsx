@@ -200,7 +200,7 @@ export function OperationsView() {
           <Button
             size="sm"
             onClick={() => openModule("add_equipment")}
-            className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs h-9 px-3.5"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1.5 rounded-xl shadow-xs h-9 px-3.5"
           >
             <Camera className="size-3.5" />
             <span>Launch Scan</span>
@@ -303,7 +303,7 @@ export function OperationsView() {
 
         <Button
           onClick={() => openModule("referral")}
-          className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs gap-1.5 h-11 rounded-2xl shadow-xs active:scale-98 transition-transform"
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5 h-11 rounded-2xl shadow-xs active:scale-98 transition-transform"
         >
           <Share2 className="size-4" />
           SEND INVITE LINK

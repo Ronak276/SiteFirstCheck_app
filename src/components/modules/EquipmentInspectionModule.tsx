@@ -16,6 +16,8 @@ import {
   Save,
   Wrench,
   Fuel,
+  ChevronDown,
+  Check,
 } from "lucide-react"
 
 export function EquipmentInspectionModule() {
@@ -30,6 +32,7 @@ export function EquipmentInspectionModule() {
   } = useApp()
 
   const [selectedUnitId, setSelectedUnitId] = React.useState(equipmentFleet[0]?.id || "")
+  const [isUnitDropdownOpen, setIsUnitDropdownOpen] = React.useState(false)
   const [currentHoursMiles, setCurrentHoursMiles] = React.useState("1,420 Hours")
 
   const defaultInspectionItems = [
@@ -131,17 +134,52 @@ export function EquipmentInspectionModule() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-0 text-xs">
-            <select
-              value={selectedUnitId}
-              onChange={(e) => setSelectedUnitId(e.target.value)}
-              className="w-full h-10 rounded-xl border border-input bg-background px-3 text-xs font-bold"
-            >
-              {equipmentFleet.map((eq) => (
-                <option key={eq.id} value={eq.id}>
-                  Unit #{eq.unitNumber} - {eq.year} {eq.make} {eq.model} ({eq.type})
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsUnitDropdownOpen(!isUnitDropdownOpen)}
+                className="w-full h-11 rounded-2xl border border-border/80 bg-background px-3.5 text-xs font-bold text-foreground flex items-center justify-between shadow-2xs cursor-pointer hover:border-primary/50 transition-all text-left"
+              >
+                <span className="truncate pr-2">
+                  Unit #{selectedEquipment.unitNumber} - {selectedEquipment.year} {selectedEquipment.make} {selectedEquipment.model} ({selectedEquipment.type})
+                </span>
+                <ChevronDown className={`size-4 text-muted-foreground shrink-0 transition-transform duration-200 ${isUnitDropdownOpen ? "rotate-180 text-primary" : ""}`} />
+              </button>
+
+              {isUnitDropdownOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setIsUnitDropdownOpen(false)}
+                  />
+                  <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl border border-border bg-card p-1 shadow-xl space-y-0.5 animate-in fade-in-0 zoom-in-95 duration-150 max-h-60 overflow-y-auto">
+                    {equipmentFleet.map((eq) => {
+                      const isSelected = selectedUnitId === eq.id
+                      return (
+                        <button
+                          key={eq.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedUnitId(eq.id)
+                            setIsUnitDropdownOpen(false)
+                          }}
+                          className={`w-full px-3 py-2.5 rounded-xl text-left text-xs transition-colors flex items-center justify-between cursor-pointer ${
+                            isSelected
+                              ? "bg-primary/10 text-primary font-bold"
+                              : "text-foreground hover:bg-muted/60 font-medium"
+                          }`}
+                        >
+                          <span className="truncate pr-2">
+                            Unit #{eq.unitNumber} - {eq.year} {eq.make} {eq.model} ({eq.type})
+                          </span>
+                          {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
 
             <div className="grid grid-cols-2 gap-3 pt-1 border-t border-border/50">
               <div>

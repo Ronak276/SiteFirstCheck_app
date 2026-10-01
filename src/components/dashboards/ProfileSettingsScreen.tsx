@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Switch } from "@/components/ui/switch"
 import {
   ArrowLeft,
   UserCheck,
@@ -20,6 +21,8 @@ import {
   Info,
   Check,
   LogOut,
+  Moon,
+  Sun,
 } from "lucide-react"
 
 export function ProfileSettingsScreen() {
@@ -29,6 +32,8 @@ export function ProfileSettingsScreen() {
     setRole,
     language,
     setLanguage,
+    isDarkMode,
+    toggleDarkMode,
     isOnline,
     toggleOnlineStatus,
     pendingCount,
@@ -213,6 +218,48 @@ export function ProfileSettingsScreen() {
             </div>
             {language === "es" && <CheckCircle2 className="size-4 text-primary" />}
           </button>
+        </div>
+      </div>
+
+      {/* Section 2.5: Appearance & Dark Mode Toggle */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {isDarkMode ? <Moon className="size-4 text-primary" /> : <Sun className="size-4 text-primary" />}
+            <h3 className="text-xs font-bold text-foreground">
+              {language === "es" ? "Apariencia y Modo Oscuro" : "Theme & Dark Mode"}
+            </h3>
+          </div>
+          <Badge variant="outline" className="text-[9.5px] font-bold px-2 py-0.5">
+            {isDarkMode ? (language === "es" ? "Oscuro" : "Dark Mode") : (language === "es" ? "Claro" : "Light Mode")}
+          </Badge>
+        </div>
+
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          {language === "es"
+            ? "Cambia entre el modo claro de alto contraste y el modo oscuro para trabajo nocturno."
+            : "Toggle between high-contrast daylight mode and low-glare dark mode for night work."}
+        </p>
+
+        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-muted/30 border border-border/80">
+          <div className="flex items-center gap-3 min-w-0 pr-2">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              {isDarkMode ? <Moon className="size-4.5" /> : <Sun className="size-4.5" />}
+            </div>
+            <div>
+              <p className="text-xs font-bold text-foreground leading-snug">
+                {isDarkMode ? "Dark Mode Active" : "Light Mode Active"}
+              </p>
+              <p className="text-[10.5px] text-muted-foreground">
+                {isDarkMode ? "Optimized for low-light conditions" : "Optimized for outdoor sunlight"}
+              </p>
+            </div>
+          </div>
+
+          <Switch
+            checked={isDarkMode}
+            onCheckedChange={toggleDarkMode}
+          />
         </div>
       </div>
 

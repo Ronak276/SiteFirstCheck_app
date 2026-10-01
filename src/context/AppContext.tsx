@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react"
+import React, { createContext, useContext, useState, useEffect } from "react"
 import { useNavigate, useLocation } from "react-router-dom"
 import type {
   JobSite,
@@ -76,6 +76,8 @@ interface AppContextType {
   // Settings & Profile Drawer
   isSettingsOpen: boolean
   setIsSettingsOpen: (open: boolean) => void
+  isDarkMode: boolean
+  toggleDarkMode: (enable?: boolean) => void
 
   // Voice Input Helper
   isVoiceModalOpen: boolean
@@ -128,6 +130,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     "w-05",
     "w-06",
   ])
+
+  // Dark Mode State
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    return localStorage.getItem("rrm_dark_mode") === "true" || document.documentElement.classList.contains("dark")
+  })
+
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add("dark")
+      localStorage.setItem("rrm_dark_mode", "true")
+    } else {
+      document.documentElement.classList.remove("dark")
+      localStorage.setItem("rrm_dark_mode", "false")
+    }
+  }, [isDarkMode])
+
+  const toggleDarkMode = (enable?: boolean) => {
+    setIsDarkMode((prev) => (typeof enable === "boolean" ? enable : !prev))
+  }
 
   const [isOnline, setIsOnline] = useState<boolean>(true)
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([
@@ -484,6 +505,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         closeModule,
         isSettingsOpen,
         setIsSettingsOpen,
+        isDarkMode,
+        toggleDarkMode,
         isVoiceModalOpen,
         voiceContextField,
         openVoiceModal,

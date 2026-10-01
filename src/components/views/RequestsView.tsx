@@ -247,7 +247,7 @@ export function RequestsView() {
           type="button"
           onClick={handleSendCOIRequest}
           disabled={isSubmitting || !gcName || !recipientEmail}
-          className="w-full min-h-12 py-3 px-3 text-xs sm:text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-transform whitespace-normal text-center leading-snug flex items-center justify-center"
+          className="w-full min-h-12 py-3 px-3 text-xs sm:text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md gap-2 rounded-2xl active:scale-98 transition-transform whitespace-normal text-center leading-snug flex items-center justify-center"
         >
           <Send className="size-4 shrink-0" />
           <span>SEND URGENT COI REQUEST TO INSURANCE DESK</span>

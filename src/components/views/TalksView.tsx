@@ -220,7 +220,7 @@ export function TalksView() {
               <Button
                 size="sm"
                 onClick={() => setTalkTab("attendance")}
-                className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold gap-1 shadow-xs whitespace-nowrap shrink-0"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1 shadow-xs whitespace-nowrap shrink-0"
               >
                 GO TO ROSTER
                 <ArrowRight className="size-3.5" />
@@ -317,7 +317,7 @@ export function TalksView() {
           type="button"
           onClick={handleFinishMeeting}
           disabled={isSubmitting}
-          className="w-full min-h-12 py-3 px-3 text-xs sm:text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-transform whitespace-normal text-center leading-snug flex items-center justify-center"
+          className="w-full min-h-12 py-3 px-3 text-xs sm:text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md gap-2 rounded-2xl active:scale-98 transition-transform whitespace-normal text-center leading-snug flex items-center justify-center"
         >
           <Send className="size-4 shrink-0" />
           <span>FINISH MEETING & SEND NOTICE TO BOSS</span>

@@ -3,6 +3,7 @@ import { useApp } from "@/context/AppContext"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Switch } from "@/components/ui/switch"
 import {
   User,
   UserCheck,
@@ -17,6 +18,8 @@ import {
   CheckCircle2,
   ChevronRight,
   Sparkles,
+  Moon,
+  Sun,
 } from "lucide-react"
 
 export function ProfileSettingsSheet() {
@@ -25,6 +28,8 @@ export function ProfileSettingsSheet() {
     setRole,
     language,
     setLanguage,
+    isDarkMode,
+    toggleDarkMode,
     isOnline,
     toggleOnlineStatus,
     pendingCount,
@@ -174,6 +179,35 @@ export function ProfileSettingsSheet() {
               </div>
               {language === "es" && <CheckCircle2 className="size-4 text-primary" />}
             </button>
+          </div>
+        </div>
+
+        {/* Theme & Dark Mode Selection */}
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            {isDarkMode ? <Moon className="size-3.5 text-primary" /> : <Sun className="size-3.5 text-primary" />}
+            <span>{language === "es" ? "Modo Oscuro / Tema" : "Theme & Dark Mode"}</span>
+          </label>
+
+          <div className="flex items-center justify-between p-3 rounded-2xl bg-card border border-border/80">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                {isDarkMode ? <Moon className="size-4" /> : <Sun className="size-4" />}
+              </div>
+              <div>
+                <p className="text-xs font-bold text-foreground">
+                  {isDarkMode ? "Dark Mode Active" : "Light Mode Active"}
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  {isDarkMode ? "Low-light & night pours" : "High-contrast daylight"}
+                </p>
+              </div>
+            </div>
+
+            <Switch
+              checked={isDarkMode}
+              onCheckedChange={toggleDarkMode}
+            />
           </div>
         </div>
 
