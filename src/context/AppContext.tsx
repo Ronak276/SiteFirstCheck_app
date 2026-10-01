@@ -311,11 +311,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Authentication Handlers
   const openAuthModal = () => {
-    setIsAuthModalOpen(true)
+    navigate("/login")
   }
 
   const closeAuthModal = () => {
-    setIsAuthModalOpen(false)
+    navigate(-1)
   }
 
   const login = (
@@ -330,7 +330,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setForemanName(name)
     setForemanEmail(email)
     setCompanyName(company)
-    setIsAuthModalOpen(false)
     showToast(
       language === "es" ? "Sesión Iniciada" : "Signed In Successfully",
       `${language === "es" ? "Bienvenido de nuevo" : "Welcome back"}, ${name}!`,
@@ -359,7 +358,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setForemanName(data.name)
     setForemanEmail(data.email)
     setCompanyName(data.company)
-    setIsAuthModalOpen(false)
     showToast(
       language === "es" ? "Cuenta Creada" : "Account Created",
       `${language === "es" ? "Bienvenido al equipo" : "Welcome to the safety portal"}, ${data.name}!`,
@@ -378,7 +376,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsAuthenticated(false)
     localStorage.setItem("rrm_authenticated", "false")
     setIsSettingsOpen(false)
-    setIsAuthModalOpen(true)
+    navigate("/login")
     showToast(
       language === "es" ? "Sesión Cerrada" : "Signed Out",
       language === "es" ? "Has cerrado sesión de forma segura" : "You have been logged out securely",
