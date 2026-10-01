@@ -260,7 +260,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (location.pathname === "/boss-portal" || location.pathname === "/admin-portal") return "admin_portal"
     if (location.pathname.startsWith("/modules/")) return "modules"
     const params = new URLSearchParams(location.search)
-    return params.get("tab") || "today"
+    const tab = params.get("tab")
+    if (!tab || tab === "today" || tab === "safety") return "safety"
+    if (tab === "request") return "requests"
+    if (tab === "company") return "operations"
+    return tab
   }
   const activeTab = getActiveTab()
 

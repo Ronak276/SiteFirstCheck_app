@@ -64,8 +64,8 @@ export function NativeTabBar() {
               onClick={() => setActiveTab(tab.id)}
               className={`relative flex flex-1 min-w-0 flex-col items-center justify-center py-1.5 px-1 transition-all rounded-2xl active:scale-95 ${
                 isActive
-                  ? "text-primary font-bold bg-primary/8"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                  ? "text-primary font-bold bg-primary/10 shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40 font-medium"
               }`}
             >
               <div className="relative shrink-0">
