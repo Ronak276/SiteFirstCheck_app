@@ -13,11 +13,16 @@ export function JobSelectorSheet() {
     isJobSheetOpen,
     setIsJobSheetOpen,
     language,
+    showToast,
   } = useApp()
 
   const handleSelectJob = (id: string) => {
+    const target = jobsites.find(j => j.id === id)
     setActiveJobId(id)
     setIsJobSheetOpen(false)
+    if (target) {
+      showToast("Job Context Updated", `Active site switched to ${target.name}.`, "info")
+    }
   }
 
   return (

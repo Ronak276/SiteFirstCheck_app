@@ -31,6 +31,7 @@ export function AddEquipmentModule() {
     brokerEmail,
     addSubmission,
     language,
+    showToast,
   } = useApp()
 
   const [classification, setClassification] = React.useState("Earthmoving / Skid Steer")
@@ -48,6 +49,7 @@ export function AddEquipmentModule() {
       setMakeModel("2023 Caterpillar 289D3 Compact Track Loader")
       setEstimatedValue("85000")
       setIsScanning(false)
+      showToast("OCR Plate Extracted", "Extracted CAT 289D3 Track Loader (99.4% match).", "success")
     }, 1000)
   }
 

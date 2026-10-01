@@ -22,13 +22,14 @@ import {
 } from "lucide-react"
 
 export function EmergencyInfoModule() {
-  const { closeModule, activeJob, language } = useApp()
+  const { closeModule, activeJob, language, showToast } = useApp()
   const [copiedAddress, setCopiedAddress] = React.useState(false)
 
   const handleCopyAddress = () => {
     const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityStateZip} (Access: Gate 3 on Grand Ave)`
     navigator.clipboard?.writeText(fullText)
     setCopiedAddress(true)
+    showToast("Address Copied", "Jobsite GPS & street address copied to clipboard", "success")
     setTimeout(() => setCopiedAddress(false), 2000)
   }
 

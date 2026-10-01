@@ -17,6 +17,7 @@ import {
   MOCK_EQUIPMENT_FLEET,
 } from "@/data/mockData"
 import { TRANSLATIONS } from "@/locales/translations"
+import { ToastNotification, type ToastMessage } from "@/components/common/ToastNotification"
 
 interface AppContextType {
   role: UserRole
@@ -72,6 +73,9 @@ interface AppContextType {
   setActiveTab: (tab: string) => void
   openModule: (mod: string) => void
   closeModule: () => void
+
+  // Toast Notifications
+  showToast: (title: string, message?: string, type?: "success" | "info" | "warning" | "error") => void
 
   // Settings & Profile Drawer
   isSettingsOpen: boolean
@@ -239,6 +243,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
   ])
 
+  // Toast Notifications State
+  const [toasts, setToasts] = useState<ToastMessage[]>([])
+
+  const showToast = (
+    title: string,
+    message?: string,
+    type: "success" | "info" | "warning" | "error" = "success"
+  ) => {
+    const id = "toast-" + Date.now() + "-" + Math.random().toString(36).substr(2, 4)
+    setToasts((prev) => [...prev, { id, title, message, type }])
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id))
+    }, 3500)
+  }
+
+  const dismissToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id))
+  }
+
   // Voice Modal State
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false)
   const [voiceContextField, setVoiceContextField] = useState("")
@@ -332,6 +355,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const repeatLastCrew = () => {
     setActiveCrewIds(["w-01", "w-02", "w-03", "w-04", "w-05", "w-06"])
+    showToast("Crew Loaded", "Populated 6 active workers from previous shift", "info")
   }
 
   const addWorkerToCrew = (name: string, workerRole: string, phone: string) => {
@@ -353,13 +377,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     setCrew((prev) => [...prev, newWorker])
     setActiveCrewIds((prev) => [...prev, newWorker.id])
+    showToast("Worker Added", `${name} added to jobsite crew roster`, "success")
   }
 
   const toggleOnlineStatus = () => {
     setIsOnline((prev) => {
       const next = !prev
       if (next) {
+        showToast("Connected Online", "Cloud sync active. Uploading pending records...", "success")
         setTimeout(() => syncAllPending(), 800)
+      } else {
+        showToast("Offline Mode Active", "Submissions will be saved securely to local phone memory.", "warning")
       }
       return next
     })
@@ -401,6 +429,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setEmailLogs((prev) => [dispatchLog, ...prev])
       setLatestDispatchedEmail(dispatchLog)
       setIsEmailModalOpen(true)
+      showToast("Submission Processed", `${newRecord.title} recorded successfully`, "success")
+    } else if (isDraft) {
+      showToast("Draft Saved", `${newRecord.title} saved to local storage`, "info")
+    } else {
+      showToast("Queued Offline", `${newRecord.title} queued for cloud upload`, "warning")
     }
 
     return newRecord
@@ -410,6 +443,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSubmissions((prev) =>
       prev.map((s) => (s.id === id ? { ...s, syncStatus: "synced" as SyncStatus } : s))
     )
+    showToast("Record Synced", "Item uploaded to cloud server", "success")
   }
 
   const syncAllPending = () => {
@@ -420,6 +454,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : s
       )
     )
+    showToast("Sync Complete", "All pending records uploaded", "success")
   }
 
   const addEquipmentFleetItem = (
@@ -523,8 +558,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIsOnboardingOpen,
         completeOnboarding,
         restartOnboarding,
+        showToast,
       }}
     >
+      <ToastNotification toasts={toasts} onDismiss={dismissToast} />
       {children}
     </AppContext.Provider>
   )

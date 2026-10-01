@@ -26,6 +26,7 @@ export function NearMissModule() {
     openVoiceModal,
     addSubmission,
     language,
+    showToast,
   } = useApp()
 
   const [hazardCategory, setHazardCategory] = React.useState("Fall Hazard / Unprotected Opening")
@@ -57,6 +58,7 @@ export function NearMissModule() {
       if (type === "before") setHasBeforePhoto(true)
       if (type === "after") setHasAfterPhoto(true)
       setIsCapturing(null)
+      showToast("Evidence Photo Attached", `${type === "before" ? "Hazard before" : "Remediated"} photo timestamped & saved.`, "success")
     }, 600)
   }
 

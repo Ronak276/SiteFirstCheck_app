@@ -42,11 +42,24 @@ export function ProfileSettingsSheet() {
     foremanEmail,
     bossEmail,
     brokerEmail,
+    showToast,
     t,
   } = useApp()
 
   const handleSelectRole = (newRole: "foreman" | "boss" | "super_admin") => {
     setRole(newRole)
+    const roleName = newRole === "foreman" ? "Foreman" : newRole === "boss" ? "Owner / Boss" : "Safety Super Admin"
+    showToast("Role Switched", `Switched active role to ${roleName}`, "info")
+  }
+
+  const handleToggleTheme = () => {
+    toggleDarkMode()
+    showToast(isDarkMode ? "Light Mode Active" : "Dark Mode Active", isDarkMode ? "Switched to clean daytime theme" : "Switched to high-contrast night theme", "info")
+  }
+
+  const handleSelectLanguage = (newLang: "en" | "es") => {
+    setLanguage(newLang)
+    showToast(newLang === "es" ? "Idioma Actualizado" : "Language Updated", newLang === "es" ? "Cambiado a Español" : "Switched to English", "success")
   }
 
   const handleOpenEmergency = () => {
@@ -150,7 +163,7 @@ export function ProfileSettingsSheet() {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setLanguage("en")}
+              onClick={() => handleSelectLanguage("en")}
               className={`flex items-center justify-between p-3 rounded-xl border font-bold transition-all cursor-pointer ${
                 language === "en"
                   ? "bg-primary/10 text-primary border-primary shadow-2xs"
@@ -166,7 +179,7 @@ export function ProfileSettingsSheet() {
 
             <button
               type="button"
-              onClick={() => setLanguage("es")}
+              onClick={() => handleSelectLanguage("es")}
               className={`flex items-center justify-between p-3 rounded-xl border font-bold transition-all cursor-pointer ${
                 language === "es"
                   ? "bg-primary/10 text-primary border-primary shadow-2xs"
@@ -206,7 +219,7 @@ export function ProfileSettingsSheet() {
 
             <Switch
               checked={isDarkMode}
-              onCheckedChange={toggleDarkMode}
+              onCheckedChange={handleToggleTheme}
             />
           </div>
         </div>

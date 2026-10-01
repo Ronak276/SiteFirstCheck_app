@@ -27,6 +27,7 @@ export function SubcontractorCOIModule() {
     brokerEmail,
     addSubmission,
     language,
+    showToast,
   } = useApp()
 
   const [subName, setSubName] = React.useState("")

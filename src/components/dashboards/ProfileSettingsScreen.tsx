@@ -45,11 +45,24 @@ export function ProfileSettingsScreen() {
     bossEmail,
     brokerEmail,
     restartOnboarding,
+    showToast,
     t,
   } = useApp()
 
   const handleSelectRole = (newRole: "foreman" | "boss" | "super_admin") => {
     setRole(newRole)
+    const roleName = newRole === "foreman" ? "Foreman" : newRole === "boss" ? "Owner / Boss" : "Safety Super Admin"
+    showToast("Role Switched", `Switched active role to ${roleName}`, "info")
+  }
+
+  const handleToggleTheme = () => {
+    toggleDarkMode()
+    showToast(isDarkMode ? "Light Mode Active" : "Dark Mode Active", isDarkMode ? "Switched to clean daytime theme" : "Switched to high-contrast night theme", "info")
+  }
+
+  const handleSelectLanguage = (newLang: "en" | "es") => {
+    setLanguage(newLang)
+    showToast(newLang === "es" ? "Idioma Actualizado" : "Language Updated", newLang === "es" ? "Cambiado a Español" : "Switched to English", "success")
   }
 
   const handleOpenEmergency = () => {
@@ -189,7 +202,7 @@ export function ProfileSettingsScreen() {
         <div className="grid grid-cols-2 gap-2.5 pt-1">
           <button
             type="button"
-            onClick={() => setLanguage("en")}
+            onClick={() => handleSelectLanguage("en")}
             className={`flex items-center justify-between p-3.5 rounded-2xl border font-bold transition-all cursor-pointer active:scale-98 ${
               language === "en"
                 ? "bg-primary/10 text-primary border-primary shadow-2xs ring-2 ring-primary/20"
@@ -205,7 +218,7 @@ export function ProfileSettingsScreen() {
 
           <button
             type="button"
-            onClick={() => setLanguage("es")}
+            onClick={() => handleSelectLanguage("es")}
             className={`flex items-center justify-between p-3.5 rounded-2xl border font-bold transition-all cursor-pointer active:scale-98 ${
               language === "es"
                 ? "bg-primary/10 text-primary border-primary shadow-2xs ring-2 ring-primary/20"
@@ -258,7 +271,7 @@ export function ProfileSettingsScreen() {
 
           <Switch
             checked={isDarkMode}
-            onCheckedChange={toggleDarkMode}
+            onCheckedChange={handleToggleTheme}
           />
         </div>
       </div>
