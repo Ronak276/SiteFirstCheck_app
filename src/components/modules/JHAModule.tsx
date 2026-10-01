@@ -60,15 +60,15 @@ export function JHAModule() {
   }
 
   const handleAddHazard = () => {
-    if (newHazard) {
-      setHazards((prev) => [...prev, newHazard])
+    if (newHazard.trim()) {
+      setHazards((prev) => [...prev, newHazard.trim()])
       setNewHazard("")
     }
   }
 
   const handleAddControl = () => {
-    if (newControl) {
-      setControls((prev) => [...prev, newControl])
+    if (newControl.trim()) {
+      setControls((prev) => [...prev, newControl.trim()])
       setNewControl("")
     }
   }
@@ -102,7 +102,7 @@ export function JHAModule() {
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3.5 py-1.5 rounded-full border border-border/60"
         >
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
@@ -120,7 +120,7 @@ export function JHAModule() {
               <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
                 {language === "es" ? "Plan JHA / Tareas Previas" : "JHA / Pre-Task Safety Plan"}
               </h2>
-              <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 bg-primary/5 shrink-0">
+              <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 bg-primary/5 shrink-0 font-bold">
                 AHA Analysis
               </Badge>
             </div>
@@ -132,9 +132,10 @@ export function JHAModule() {
           </div>
         </div>
       </div>
+
       {/* Activity Template Quick Selector Card */}
-      <Card className="shadow-xs border-border/80">
-        <CardHeader className="pb-2">
+      <Card className="shadow-xs border-border/80 rounded-3xl">
+        <CardHeader className="pb-2.5">
           <div className="flex items-center justify-between">
             <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
               Work Activity & Hazard Scope
@@ -156,7 +157,7 @@ export function JHAModule() {
                   key={tpl.id}
                   type="button"
                   onClick={() => handleSelectTemplate(tpl)}
-                  className={`w-full p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 active:scale-[0.99] ${
+                  className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 active:scale-[0.99] ${
                     isSelected
                       ? "border-primary bg-gradient-to-r from-primary/15 via-primary/5 to-card shadow-xs ring-2 ring-primary/20"
                       : "border-border bg-card/60 hover:bg-muted/40"
@@ -197,9 +198,9 @@ export function JHAModule() {
         </div>
       </div>
 
-      {/* Hazards Identified */}
-      <Card>
-        <CardHeader className="pb-2">
+      {/* 1. Hazards Identified */}
+      <Card className="shadow-xs border-border/80 rounded-3xl">
+        <CardHeader className="pb-2.5">
           <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
             1. Identified Hazards for This Activity
           </CardTitle>
@@ -208,13 +209,13 @@ export function JHAModule() {
           {hazards.map((hazard, i) => (
             <div
               key={i}
-              className="flex items-center justify-between p-2.5 rounded-xl border border-border/60 bg-muted/20 gap-2"
+              className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/20 gap-2"
             >
-              <span className="leading-snug">{hazard}</span>
+              <span className="leading-snug text-xs font-medium">{hazard}</span>
               <button
                 type="button"
                 onClick={() => setHazards((prev) => prev.filter((_, idx) => idx !== i))}
-                className="text-muted-foreground hover:text-destructive p-1 shrink-0"
+                className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors"
               >
                 <Trash2 className="size-3.5" />
               </button>
@@ -226,18 +227,18 @@ export function JHAModule() {
               placeholder="Add custom hazard..."
               value={newHazard}
               onChange={(e) => setNewHazard(e.target.value)}
-              className="text-xs h-9"
+              className="text-xs h-10 rounded-2xl"
             />
-            <Button type="button" size="xs" onClick={handleAddHazard} className="h-9 px-3 gap-1">
+            <Button type="button" size="sm" onClick={handleAddHazard} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0">
               <Plus className="size-3.5" /> Add
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* Required PPE */}
-      <Card>
-        <CardHeader className="pb-2">
+      {/* 2. Required PPE */}
+      <Card className="shadow-xs border-border/80 rounded-3xl">
+        <CardHeader className="pb-2.5">
           <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
             2. Mandatory Personal Protective Equipment (PPE)
           </CardTitle>
@@ -247,19 +248,19 @@ export function JHAModule() {
             {ppeList.map((ppe, i) => (
               <div
                 key={i}
-                className="flex items-center gap-2 p-2.5 rounded-xl bg-background border border-border/60"
+                className="flex items-center gap-2 p-3 rounded-2xl bg-background border border-border/60"
               >
-                <Shield className="size-3.5 text-primary shrink-0" />
-                <span className="text-[11px] font-medium">{ppe}</span>
+                <Shield className="size-4 text-primary shrink-0" />
+                <span className="text-xs font-medium">{ppe}</span>
               </div>
             ))}
           </div>
         </CardContent>
       </Card>
 
-      {/* Control Measures & Engineering Safeguards */}
-      <Card>
-        <CardHeader className="pb-2">
+      {/* 3. Control Measures & Engineering Safeguards */}
+      <Card className="shadow-xs border-border/80 rounded-3xl">
+        <CardHeader className="pb-2.5">
           <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
             3. Control Measures & Engineering Safeguards
           </CardTitle>
@@ -268,16 +269,16 @@ export function JHAModule() {
           {controls.map((control, i) => (
             <div
               key={i}
-              className="flex items-center justify-between p-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 gap-2"
+              className="flex items-center justify-between p-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 gap-2"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
-                <span className="leading-snug text-[11px]">{control}</span>
+                <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                <span className="leading-snug text-xs font-medium">{control}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setControls((prev) => prev.filter((_, idx) => idx !== i))}
-                className="text-muted-foreground hover:text-destructive p-1 shrink-0"
+                className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors"
               >
                 <Trash2 className="size-3.5" />
               </button>
@@ -289,47 +290,54 @@ export function JHAModule() {
               placeholder="Add custom control..."
               value={newControl}
               onChange={(e) => setNewControl(e.target.value)}
-              className="text-xs h-9"
+              className="text-xs h-10 rounded-2xl"
             />
-            <Button type="button" size="xs" onClick={handleAddControl} className="h-9 px-3 gap-1">
+            <Button type="button" size="sm" onClick={handleAddControl} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0">
               <Plus className="size-3.5" /> Add
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* Crew Sign-Off & Acknowledgment */}
-      <Card>
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-              <Users className="size-3.5" />
-              4. Crew Acknowledged ({attendingCrew.length} Workers)
-            </CardTitle>
-            <div className="flex items-center gap-1.5">
+      {/* 4. Crew Sign-Off & Acknowledgment */}
+      <Card className="shadow-xs border-border/80 rounded-3xl">
+        <CardHeader className="pb-3">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 truncate">
+                <Users className="size-4 shrink-0" />
+                <span>4. Crew Acknowledged</span>
+              </CardTitle>
+              <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5 shrink-0">
+                {attendingCrew.length} of {crew.length} Signed
+              </Badge>
+            </div>
+
+            {/* Quick Crew Action Buttons in dedicated 2-col row */}
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
               <Button
                 type="button"
                 variant="outline"
-                size="xs"
+                size="sm"
                 onClick={repeatLastCrew}
-                className="text-[10px] h-6 text-primary border-primary/30 hover:bg-primary/10 rounded-lg font-bold"
+                className="w-full text-xs h-8.5 px-2 text-primary border-primary/30 hover:bg-primary/10 rounded-xl font-bold gap-1.5 shadow-2xs cursor-pointer"
               >
-                {t.repeatLastCrew || "Repeat Last Crew"}
+                <span>{t.repeatLastCrew || "Repeat Last Crew"}</span>
               </Button>
               <Button
                 type="button"
                 variant="secondary"
-                size="xs"
+                size="sm"
                 onClick={() => setShowQRModal(true)}
-                className="text-[10px] h-6 gap-1 rounded-lg font-bold bg-muted hover:bg-muted/80"
+                className="w-full text-xs h-8.5 px-2 gap-1.5 rounded-xl font-bold bg-muted hover:bg-muted/80 shadow-2xs cursor-pointer text-foreground"
               >
-                <QrCode className="size-3" />
-                <span>QR Sign-In</span>
+                <QrCode className="size-3.5 text-primary" />
+                <span>QR Crew Sign-In</span>
               </Button>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-3 pt-0 text-xs">
+        <CardContent className="space-y-3.5 pt-0 text-xs">
           <div className="grid grid-cols-2 gap-2">
             {crew.map((worker) => {
               const isAcknowledged = activeCrewIds.includes(worker.id)
@@ -337,73 +345,89 @@ export function JHAModule() {
                 <div
                   key={worker.id}
                   onClick={() => toggleWorkerActive(worker.id)}
-                  className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                  className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all active:scale-[0.98] ${
                     isAcknowledged
-                      ? "border-primary bg-primary/5 text-foreground font-semibold"
-                      : "border-border/60 opacity-60"
+                      ? "border-primary bg-primary/8 text-foreground font-bold shadow-2xs ring-1 ring-primary/25"
+                      : "border-border/70 bg-muted/20 opacity-70 hover:opacity-100"
                   }`}
                 >
-                  <span className="truncate font-medium">{worker.name}</span>
+                  <span className="truncate text-xs">{worker.name}</span>
                   {isAcknowledged ? (
-                    <CheckSquare className="size-3.5 text-primary shrink-0" />
+                    <CheckSquare className="size-4 text-primary shrink-0 ml-1" />
                   ) : (
-                    <Square className="size-3.5 text-muted-foreground shrink-0" />
+                    <Square className="size-4 text-muted-foreground shrink-0 ml-1" />
                   )}
                 </div>
               )
             })}
           </div>
 
-          <SignaturePad onSave={setSignatureData} label="Foreman Pre-Task Verification Signature" />
+          <div className="pt-2">
+            <SignaturePad onSave={setSignatureData} label="Foreman Pre-Task Verification Signature" />
+          </div>
         </CardContent>
       </Card>
 
-      {/* Submit */}
-      <div className="pt-2">
+      {/* Submit Button */}
+      <div className="pt-2 pb-8">
         <Button
           type="button"
           onClick={handleSubmit}
           disabled={isSubmitting || attendingCrew.length === 0}
-          className="w-full text-xs font-bold gap-2 shadow-lg h-11 cursor-pointer"
+          className="w-full h-12 text-xs font-bold gap-2 shadow-md rounded-2xl cursor-pointer active:scale-[0.99] transition-transform"
         >
           <Send className="size-4" />
-          Complete & Submit JHA Pre-Task Plan
+          <span>{isSubmitting ? "Submitting JHA..." : "Complete & Submit JHA Pre-Task Plan"}</span>
         </Button>
       </div>
-      {/* Touchless QR Code Crew Sign-In Modal */}
+
+            {/* Touchless QR Code Crew Sign-In Bottom Drawer */}
       {showQRModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="w-full max-w-sm rounded-3xl bg-card p-5 shadow-2xl border border-border space-y-4 text-center">
-            <div className="flex items-center justify-between pb-1 border-b border-border/60">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Touchless JHA Crew Sign-In
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div
+            className="fixed inset-0"
+            onClick={() => setShowQRModal(false)}
+          />
+          <div className="relative z-10 w-full max-w-lg rounded-t-3xl bg-card p-5 pb-8 shadow-2xl border-t border-border space-y-3.5 text-center animate-in slide-in-from-bottom duration-200 safe-area-bottom">
+            {/* Drawer Drag Handle */}
+            <div className="w-12 h-1.5 bg-muted-foreground/30 rounded-full mx-auto" />
+
+            <div className="flex items-center justify-between pb-2 border-b border-border/60">
+              <div className="flex items-center gap-2 text-left">
+                <div className="flex size-7 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <QrCode className="size-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                    Touchless JHA Crew Sign-In
+                  </h3>
+                  <p className="text-[10.5px] text-muted-foreground">Scan with mobile camera to sign on-site</p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowQRModal(false)}
-                className="size-7 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground font-bold text-xs"
+                className="size-7 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground font-bold text-xs transition-colors cursor-pointer"
               >
                 ✕
               </button>
             </div>
-            
-            <p className="text-xs text-muted-foreground">
-              Workers scan this QR code on their phones to confirm hazard acknowledgment and digitally sign.
-            </p>
 
-            <div className="flex justify-center py-2">
-              <div className="p-4 bg-white rounded-2xl shadow-inner border border-slate-200">
+            <div className="flex justify-center py-1">
+              <div className="p-3.5 bg-white rounded-3xl shadow-sm border border-slate-200">
                 <img
-                  src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://rrm-safety.app/jha-sign/apex-tower-8841"
+                  src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://rrm-safety.app/jha-sign/apex-tower-8841"
                   alt="Crew JHA QR Code"
-                  className="size-36 rounded-lg"
+                  className="size-38 rounded-xl"
                 />
               </div>
             </div>
 
-            <p className="text-[10.5px] font-mono text-primary font-bold">
-              JOB #8841 • {activeJob.name}
-            </p>
+            <div className="p-2.5 rounded-2xl bg-muted/40 border border-border/60 text-xs">
+              <span className="font-mono text-[11px] text-primary font-bold">
+                JOB #{activeJob.jobNumber || "8841"} • {activeJob.name}
+              </span>
+            </div>
 
             <Button
               type="button"
@@ -411,7 +435,7 @@ export function JHAModule() {
                 repeatLastCrew();
                 setShowQRModal(false);
               }}
-              className="w-full h-10 text-xs font-bold bg-primary text-primary-foreground rounded-2xl"
+              className="w-full h-12 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md rounded-2xl cursor-pointer active:scale-[0.99] transition-all"
             >
               Simulate 4 Worker Sign-Ins Received
             </Button>
@@ -421,4 +445,3 @@ export function JHAModule() {
     </div>
   )
 }
-

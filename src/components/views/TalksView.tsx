@@ -418,19 +418,54 @@ export function TalksView() {
         </div>
       </div>
 
-      {/* QR Code Crew Modal */}
+      {/* QR Code Crew Bottom Drawer */}
       {showQRModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-5 shadow-2xl text-center space-y-3">
-            <h4 className="text-sm font-bold text-foreground">Crew Self-Service QR Sign-In</h4>
-            <div className="p-4 bg-white rounded-2xl inline-block mx-auto">
-              <QrCode className="size-44 text-slate-900 mx-auto" />
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div
+            className="fixed inset-0"
+            onClick={() => setShowQRModal(false)}
+          />
+          <div className="relative z-10 w-full max-w-lg rounded-t-3xl bg-card p-5 pb-8 shadow-2xl border-t border-border space-y-3.5 text-center animate-in slide-in-from-bottom duration-200 safe-area-bottom">
+            {/* Drawer Drag Handle */}
+            <div className="w-12 h-1.5 bg-muted-foreground/30 rounded-full mx-auto" />
+
+            <div className="flex items-center justify-between pb-2 border-b border-border/60">
+              <div className="flex items-center gap-2 text-left">
+                <div className="flex size-7 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <QrCode className="size-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                    Toolbox Talk Crew Sign-In
+                  </h3>
+                  <p className="text-[10.5px] text-muted-foreground">Point mobile camera to sign meeting roster</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQRModal(false)}
+                className="size-7 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground font-bold text-xs transition-colors cursor-pointer"
+              >
+                ✕
+              </button>
             </div>
+
+            <div className="flex justify-center py-1">
+              <div className="p-3.5 bg-white rounded-3xl shadow-sm border border-slate-200">
+                <QrCode className="size-40 text-slate-900 mx-auto" />
+              </div>
+            </div>
+
             <p className="text-xs text-muted-foreground">
-              Have crew members point their camera to digitally sign this safety meeting log.
+              Workers scan this code to confirm attendance for <strong>{activeTopic?.titleEn || "Toolbox Talk"}</strong>.
             </p>
-            <Button onClick={() => setShowQRModal(false)} className="w-full">
-              Done
+
+            <Button
+              type="button"
+              onClick={() => setShowQRModal(false)}
+              className="w-full h-12 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md rounded-2xl cursor-pointer"
+            >
+              Done / Return
             </Button>
           </div>
         </div>
