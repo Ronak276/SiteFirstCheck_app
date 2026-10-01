@@ -21,6 +21,7 @@ import {
   Plus,
   Trash2,
   ClipboardList,
+  QrCode,
 } from "lucide-react"
 
 export function JHAModule() {
@@ -30,6 +31,7 @@ export function JHAModule() {
     crew,
     activeCrewIds,
     toggleWorkerActive,
+    repeatLastCrew,
     bossEmail,
     addSubmission,
     language,
@@ -46,6 +48,7 @@ export function JHAModule() {
   const [newHazard, setNewHazard] = React.useState("")
   const [newControl, setNewControl] = React.useState("")
   const [signatureData, setSignatureData] = React.useState("")
+  const [showQRModal, setShowQRModal] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   const handleSelectTemplate = (tpl: typeof MOCK_JHA_TEMPLATES[0]) => {
@@ -104,10 +107,6 @@ export function JHAModule() {
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
-
-        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
-          Module 11/14
-        </Badge>
       </div>
 
       {/* Screen Title Banner */}
@@ -307,6 +306,27 @@ export function JHAModule() {
               <Users className="size-3.5" />
               4. Crew Acknowledged ({attendingCrew.length} Workers)
             </CardTitle>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={repeatLastCrew}
+                className="text-[10px] h-6 text-primary border-primary/30 hover:bg-primary/10 rounded-lg font-bold"
+              >
+                {t.repeatLastCrew || "Repeat Last Crew"}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => setShowQRModal(true)}
+                className="text-[10px] h-6 gap-1 rounded-lg font-bold bg-muted hover:bg-muted/80"
+              >
+                <QrCode className="size-3" />
+                <span>QR Sign-In</span>
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-3 pt-0 text-xs">
@@ -350,6 +370,55 @@ export function JHAModule() {
           Complete & Submit JHA Pre-Task Plan
         </Button>
       </div>
+      {/* Touchless QR Code Crew Sign-In Modal */}
+      {showQRModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
+          <div className="w-full max-w-sm rounded-3xl bg-card p-5 shadow-2xl border border-border space-y-4 text-center">
+            <div className="flex items-center justify-between pb-1 border-b border-border/60">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                Touchless JHA Crew Sign-In
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowQRModal(false)}
+                className="size-7 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground font-bold text-xs"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <p className="text-xs text-muted-foreground">
+              Workers scan this QR code on their phones to confirm hazard acknowledgment and digitally sign.
+            </p>
+
+            <div className="flex justify-center py-2">
+              <div className="p-4 bg-white rounded-2xl shadow-inner border border-slate-200">
+                <img
+                  src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://rrm-safety.app/jha-sign/apex-tower-8841"
+                  alt="Crew JHA QR Code"
+                  className="size-36 rounded-lg"
+                />
+              </div>
+            </div>
+
+            <p className="text-[10.5px] font-mono text-primary font-bold">
+              JOB #8841 • {activeJob.name}
+            </p>
+
+            <Button
+              type="button"
+              onClick={() => {
+                repeatLastCrew();
+                setShowQRModal(false);
+              }}
+              className="w-full h-10 text-xs font-bold bg-primary text-primary-foreground rounded-2xl"
+            >
+              Simulate 4 Worker Sign-Ins Received
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
+

@@ -44,10 +44,6 @@ export function EmergencyInfoModule() {
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
-
-        <Badge variant="destructive" className="bg-rose-600 text-white text-[10px] font-bold px-2.5 py-0.5 shadow-2xs">
-          911 Emergency • Module 14/14
-        </Badge>
       </div>
 
       {/* Screen Title Banner */}

@@ -101,10 +101,6 @@ export function ClaimAlertModule() {
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
-
-        <Badge variant="destructive" className="bg-rose-600 text-white text-[10px] font-bold px-2.5 py-0.5 shadow-2xs">
-          Priority Red • Module 6/14
-        </Badge>
       </div>
 
       {/* Screen Title Banner */}
@@ -196,6 +192,31 @@ export function ClaimAlertModule() {
           </button>
         </div>
       </div>
+
+      {/* Claim-Type Specific Guidance Banner */}
+      {claimType === "auto" && (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-950 dark:text-amber-200 space-y-1">
+          <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-300">
+            <ShieldAlert className="size-4 shrink-0 text-amber-600" />
+            <span>Auto Accident Protocol & Legal Rule</span>
+          </div>
+          <p className="text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+            <strong>Do not admit fault</strong> or discuss liability at the scene. Photograph all vehicle plates, insurance cards, and scene damage.
+          </p>
+        </div>
+      )}
+
+      {claimType === "wc" && (
+        <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-3.5 text-xs text-blue-950 dark:text-blue-200 space-y-1">
+          <div className="flex items-center gap-2 font-bold text-blue-900 dark:text-blue-300">
+            <ShieldAlert className="size-4 shrink-0 text-blue-600" />
+            <span>Workers' Compensation Protocol</span>
+          </div>
+          <p className="text-[11px] leading-relaxed text-blue-900 dark:text-blue-200">
+            Ensure employee is routed to the authorized occupational clinic. Document supervisor notification time, witnesses, and immediate medical response.
+          </p>
+        </div>
+      )}
 
       {/* 2. Incident Details Card */}
       <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">

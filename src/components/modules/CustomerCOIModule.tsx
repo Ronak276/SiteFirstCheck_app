@@ -83,10 +83,6 @@ export function CustomerCOIModule() {
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
-
-        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
-          Module 3/14
-        </Badge>
       </div>
 
       {/* Screen Title Banner */}
