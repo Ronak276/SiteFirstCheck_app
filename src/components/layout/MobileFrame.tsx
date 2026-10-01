@@ -8,6 +8,7 @@ import { VoiceInputModal } from "@/components/common/VoiceInputModal"
 import { EmailDispatchModal } from "@/components/common/EmailDispatchModal"
 import { SplashScreen } from "@/components/common/SplashScreen"
 import { OnboardingScreen } from "@/components/common/OnboardingScreen"
+import { AuthScreen } from "@/components/common/AuthScreen"
 
 export function MobileFrame({ children }: { children: React.ReactNode }) {
   const location = useLocation()
@@ -17,6 +18,9 @@ export function MobileFrame({ children }: { children: React.ReactNode }) {
     finishSplash,
     isOnboardingOpen,
     completeOnboarding,
+    isAuthenticated,
+    isAuthModalOpen,
+    closeAuthModal,
   } = useApp()
 
   // Immediately scroll to the top of the view on any tab, menu, or module navigation
@@ -43,6 +47,11 @@ export function MobileFrame({ children }: { children: React.ReactNode }) {
 
         {/* Global Bottom Tab Bar - Permanently Fixed Bottom */}
         <NativeTabBar />
+
+        {/* Authentication / Login / Signup Screen (z-45) */}
+        {(!isAuthenticated || isAuthModalOpen) && (
+          <AuthScreen onSuccess={closeAuthModal} />
+        )}
       </div>
 
       {/* Global Modals & Sheets */}

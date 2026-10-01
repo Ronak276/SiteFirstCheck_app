@@ -20,6 +20,7 @@ import {
   Sparkles,
   Moon,
   Sun,
+  LogOut,
 } from "lucide-react"
 
 export function ProfileSettingsSheet() {
@@ -42,6 +43,9 @@ export function ProfileSettingsSheet() {
     foremanEmail,
     bossEmail,
     brokerEmail,
+    openAuthModal,
+    logout,
+    isAuthenticated,
     showToast,
     t,
   } = useApp()
@@ -305,6 +309,35 @@ export function ProfileSettingsSheet() {
             </div>
             <ChevronRight className="size-4 text-rose-600 shrink-0" />
           </div>
+        </div>
+
+        {/* Account Session Actions */}
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setIsSettingsOpen(false)
+              openAuthModal()
+            }}
+            className="h-9 text-xs font-bold gap-1.5 rounded-xl border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
+          >
+            <User className="size-3.5" />
+            <span>{language === "es" ? "Cambiar Cuenta" : "Login / Signup"}</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setIsSettingsOpen(false)
+              logout()
+            }}
+            className="h-9 text-xs font-bold gap-1.5 rounded-xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+          >
+            <LogOut className="size-3.5" />
+            <span>{language === "es" ? "Cerrar Sesión" : "Sign Out"}</span>
+          </Button>
         </div>
 
         {/* App Info Footer */}

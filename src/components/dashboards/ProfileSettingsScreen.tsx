@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import {
   ArrowLeft,
+  User,
   UserCheck,
   Globe,
   Wifi,
@@ -45,6 +46,9 @@ export function ProfileSettingsScreen() {
     bossEmail,
     brokerEmail,
     restartOnboarding,
+    openAuthModal,
+    logout,
+    isAuthenticated,
     showToast,
     t,
   } = useApp()
@@ -405,6 +409,49 @@ export function ProfileSettingsScreen() {
           <Sparkles className="size-3.5" />
           <span>{language === "es" ? "Ver Presentación de Funciones" : "Replay Feature Walkthrough"}</span>
         </Button>
+      </div>
+
+      {/* Account Session & Authentication Control */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <UserCheck className="size-4 text-primary" />
+            <h3 className="text-xs font-bold text-foreground">
+              {language === "es" ? "Sesión y Cuenta de Usuario" : "Account & Authentication"}
+            </h3>
+          </div>
+          <Badge variant="outline" className="text-[9.5px] font-bold px-2 py-0.5 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10">
+            {isAuthenticated ? (language === "es" ? "Autenticado" : "Active Session") : "Logged Out"}
+          </Badge>
+        </div>
+
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          {language === "es"
+            ? "Inicia sesión con otra cuenta de supervisor, cambia de empresa o cierra sesión de este dispositivo."
+            : "Sign in with a different supervisor profile, switch company access, or sign out on this device."}
+        </p>
+
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={openAuthModal}
+            className="h-10 text-xs font-bold gap-1.5 rounded-2xl border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
+          >
+            <User className="size-3.5" />
+            <span>{language === "es" ? "Cambiar Cuenta" : "Login / Signup"}</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={logout}
+            className="h-10 text-xs font-bold gap-1.5 rounded-2xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+          >
+            <LogOut className="size-3.5" />
+            <span>{language === "es" ? "Cerrar Sesión" : "Sign Out"}</span>
+          </Button>
+        </div>
       </div>
 
       {/* Section 5: App Information Footer */}

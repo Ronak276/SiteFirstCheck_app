@@ -97,6 +97,15 @@ interface AppContextType {
   closeEmailModal: () => void
   showEmailDispatch: (email: EmailDispatchLog) => void
 
+  // Authentication & Session
+  isAuthenticated: boolean
+  isAuthModalOpen: boolean
+  openAuthModal: () => void
+  closeAuthModal: () => void
+  login: (email: string, userRole?: UserRole, name?: string, company?: string) => void
+  signup: (data: { name: string; email: string; phone: string; company: string; role: UserRole; pin?: string }) => void
+  logout: () => void
+
   // Splash & Onboarding State
   isSplashShowing: boolean
   finishSplash: () => void
@@ -115,11 +124,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [role, setRoleState] = useState<UserRole>("foreman")
   const [language, setLanguage] = useState<Language>("en")
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
-  const [companyName] = useState("Titan Concrete & Masonry Contractors LLC")
-  const [foremanName] = useState("Carlos Vance (Lead Foreman)")
-  const [foremanEmail] = useState("cvance@titanconcrete-ca.com")
+  const [companyName, setCompanyName] = useState("Titan Concrete & Masonry Contractors LLC")
+  const [foremanName, setForemanName] = useState("Carlos Vance")
+  const [foremanEmail, setForemanEmail] = useState("cvance@titanconcrete-ca.com")
   const [bossEmail] = useState("mvance.boss@titanconcrete-ca.com")
   const [brokerEmail] = useState("service@reliableriskmgmt.com")
+
+  // Authentication State
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    return localStorage.getItem("rrm_authenticated") !== "false"
+  })
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false)
 
   const [jobsites] = useState<JobSite[]>(MOCK_JOBSITES)
   const [activeJobId, setActiveJobId] = useState<string>("job-101")
@@ -292,6 +307,83 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const restartOnboarding = () => {
     setIsOnboardingOpen(true)
+  }
+
+  // Authentication Handlers
+  const openAuthModal = () => {
+    setIsAuthModalOpen(true)
+  }
+
+  const closeAuthModal = () => {
+    setIsAuthModalOpen(false)
+  }
+
+  const login = (
+    email: string,
+    userRole: UserRole = "foreman",
+    name = "Carlos Vance",
+    company = "Titan Concrete & Masonry Contractors LLC"
+  ) => {
+    setIsAuthenticated(true)
+    localStorage.setItem("rrm_authenticated", "true")
+    setRoleState(userRole)
+    setForemanName(name)
+    setForemanEmail(email)
+    setCompanyName(company)
+    setIsAuthModalOpen(false)
+    showToast(
+      language === "es" ? "Sesión Iniciada" : "Signed In Successfully",
+      `${language === "es" ? "Bienvenido de nuevo" : "Welcome back"}, ${name}!`,
+      "success"
+    )
+    if (userRole === "boss") {
+      navigate("/boss-portal")
+    } else if (userRole === "super_admin") {
+      navigate("/admin-portal")
+    } else {
+      navigate("/")
+    }
+  }
+
+  const signup = (data: {
+    name: string
+    email: string
+    phone: string
+    company: string
+    role: UserRole
+    pin?: string
+  }) => {
+    setIsAuthenticated(true)
+    localStorage.setItem("rrm_authenticated", "true")
+    setRoleState(data.role)
+    setForemanName(data.name)
+    setForemanEmail(data.email)
+    setCompanyName(data.company)
+    setIsAuthModalOpen(false)
+    showToast(
+      language === "es" ? "Cuenta Creada" : "Account Created",
+      `${language === "es" ? "Bienvenido al equipo" : "Welcome to the safety portal"}, ${data.name}!`,
+      "success"
+    )
+    if (data.role === "boss") {
+      navigate("/boss-portal")
+    } else if (data.role === "super_admin") {
+      navigate("/admin-portal")
+    } else {
+      navigate("/")
+    }
+  }
+
+  const logout = () => {
+    setIsAuthenticated(false)
+    localStorage.setItem("rrm_authenticated", "false")
+    setIsSettingsOpen(false)
+    setIsAuthModalOpen(true)
+    showToast(
+      language === "es" ? "Sesión Cerrada" : "Signed Out",
+      language === "es" ? "Has cerrado sesión de forma segura" : "You have been logged out securely",
+      "info"
+    )
   }
 
   const activeJob = jobsites.find((j) => j.id === activeJobId) || jobsites[0]
@@ -558,6 +650,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIsOnboardingOpen,
         completeOnboarding,
         restartOnboarding,
+        isAuthenticated,
+        isAuthModalOpen,
+        openAuthModal,
+        closeAuthModal,
+        login,
+        signup,
+        logout,
         showToast,
       }}
     >
