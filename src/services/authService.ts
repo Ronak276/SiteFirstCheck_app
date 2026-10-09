@@ -85,6 +85,28 @@ export const authService = {
         },
       },
     })
+
+    if (res.error) {
+      console.error("[authService] SignUp error:", res.error)
+      return res
+    }
+
+    // Direct fail-safe profile insertion
+    if (res.data?.user) {
+      try {
+        await supabase.from("profiles").upsert({
+          id: res.data.user.id,
+          email: params.email,
+          full_name: params.fullName,
+          company_name: params.companyName,
+          role: params.role,
+          phone: params.phone || "",
+        })
+      } catch (err) {
+        console.warn("[authService] Direct profile insert note:", err)
+      }
+    }
+
     return res
   },
 

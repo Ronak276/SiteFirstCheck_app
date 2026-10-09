@@ -44,12 +44,13 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
   } = useApp()
 
   const [mode, setMode] = React.useState<"signin" | "signup">("signin")
-  const [showPassword, setShowPassword] = React.useState(false)
+  const [showLoginPassword, setShowLoginPassword] = React.useState(false)
+  const [showSignupPassword, setShowSignupPassword] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)
 
   // Sign In state
   const [loginEmail, setLoginEmail] = React.useState("cvance@titanconcrete-ca.com")
-  const [loginPassword, setLoginPassword] = React.useState("••••••••••••")
+  const [loginPassword, setLoginPassword] = React.useState("SafetyPass123!")
   const [rememberMe, setRememberMe] = React.useState(true)
 
   // Sign Up state
@@ -358,22 +359,26 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                     {language === "es" ? "¿Olvidaste tu contraseña?" : "Forgot Password?"}
                   </button>
                 </div>
-                <div className="relative">
+                <div className="relative flex items-center">
                   <Lock className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <Input
-                    type={showPassword ? "text" : "password"}
+                    type={showLoginPassword ? "text" : "password"}
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="pl-10 pr-10 h-11 text-xs rounded-2xl border-border/80 bg-background"
+                    placeholder="Enter password"
+                    className="pl-10 pr-12 h-11 text-xs rounded-2xl border-border/80 bg-background"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      setShowLoginPassword(!showLoginPassword)
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 p-2 text-muted-foreground hover:text-foreground cursor-pointer rounded-lg hover:bg-muted/60 transition-colors"
+                    aria-label={showLoginPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    {showLoginPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
               </div>
@@ -492,22 +497,26 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
                 {language === "es" ? "Contraseña" : "Password"}
               </label>
-              <div className="relative">
+              <div className="relative flex items-center">
                 <Lock className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <Input
-                  type={showPassword ? "text" : "password"}
+                  type={showSignupPassword ? "text" : "password"}
                   required
                   value={signupPassword}
                   onChange={(e) => setSignupPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="pl-10 pr-10 h-11 text-xs rounded-2xl border-border/80 bg-background"
+                  placeholder="Create a password"
+                  className="pl-10 pr-12 h-11 text-xs rounded-2xl border-border/80 bg-background"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    setShowSignupPassword(!showSignupPassword)
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 p-2 text-muted-foreground hover:text-foreground cursor-pointer rounded-lg hover:bg-muted/60 transition-colors"
+                  aria-label={showSignupPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  {showSignupPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
             </div>

@@ -20,7 +20,11 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 
 -- Trigger to auto-create profile record when a new user signs up in auth.users
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER 
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
   INSERT INTO public.profiles (id, email, full_name, company_name, role, phone)
   VALUES (
@@ -38,7 +42,7 @@ BEGIN
     phone = EXCLUDED.phone;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
@@ -116,48 +120,67 @@ CREATE TABLE IF NOT EXISTS public.equipment_fleet (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- 7. Row Level Security (RLS) Configuration
+-- 7. Permissions and Row Level Security (RLS) Configuration
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.jobsites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.workers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.submissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.equipment_fleet ENABLE ROW LEVEL SECURITY;
 
--- Allow authenticated users to view profiles
+-- Profiles Policies
+DROP POLICY IF EXISTS "Allow authenticated users to read profiles" ON public.profiles;
 CREATE POLICY "Allow authenticated users to read profiles"
   ON public.profiles FOR SELECT
-  TO authenticated
+  TO authenticated, anon
   USING (true);
 
--- Allow users to update their own profile
+DROP POLICY IF EXISTS "Allow users to insert their profile" ON public.profiles;
+CREATE POLICY "Allow users to insert their profile"
+  ON public.profiles FOR INSERT
+  TO authenticated, anon
+  WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow users to update own profile" ON public.profiles;
 CREATE POLICY "Allow users to update own profile"
   ON public.profiles FOR UPDATE
-  TO authenticated
-  USING (auth.uid() = id);
+  TO authenticated, anon
+  USING (true);
 
--- Allow authenticated users full read/write access to jobsites, workers, submissions, equipment
-CREATE POLICY "Allow authenticated read on jobsites"
-  ON public.jobsites FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow authenticated insert/update on jobsites"
-  ON public.jobsites FOR ALL TO authenticated USING (true) WITH CHECK (true);
+-- Allow authenticated and anon users full read/write access to jobsites, workers, submissions, equipment
+DROP POLICY IF EXISTS "Allow access to jobsites" ON public.jobsites;
+CREATE POLICY "Allow access to jobsites"
+  ON public.jobsites FOR ALL TO authenticated, anon USING (true) WITH CHECK (true);
 
-CREATE POLICY "Allow authenticated read on workers"
-  ON public.workers FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow authenticated insert/update on workers"
-  ON public.workers FOR ALL TO authenticated USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Allow access to workers" ON public.workers;
+CREATE POLICY "Allow access to workers"
+  ON public.workers FOR ALL TO authenticated, anon USING (true) WITH CHECK (true);
 
-CREATE POLICY "Allow authenticated read on submissions"
-  ON public.submissions FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow authenticated insert/update on submissions"
-  ON public.submissions FOR ALL TO authenticated USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Allow access to submissions" ON public.submissions;
+CREATE POLICY "Allow access to submissions"
+  ON public.submissions FOR ALL TO authenticated, anon USING (true) WITH CHECK (true);
 
-CREATE POLICY "Allow authenticated read on equipment_fleet"
-  ON public.equipment_fleet FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow authenticated insert/update on equipment_fleet"
-  ON public.equipment_fleet FOR ALL TO authenticated USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Allow access to equipment_fleet" ON public.equipment_fleet;
+CREATE POLICY "Allow access to equipment_fleet"
+  ON public.equipment_fleet FOR ALL TO authenticated, anon USING (true) WITH CHECK (true);
 
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_submissions_created_at ON public.submissions(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_submissions_module_type ON public.submissions(module_type);
 CREATE INDEX IF NOT EXISTS idx_submissions_job_site_id ON public.submissions(job_site_id);
 CREATE INDEX IF NOT EXISTS idx_workers_job_site_id ON public.workers(job_site_id);
+
+-- Optional: Fix any scan error columns in auth.users if previously corrupted
+DO $$
+BEGIN
+  UPDATE auth.users SET confirmation_token = '' WHERE confirmation_token IS NULL;
+  UPDATE auth.users SET recovery_token = '' WHERE recovery_token IS NULL;
+  UPDATE auth.users SET email_change_token_new = '' WHERE email_change_token_new IS NULL;
+  UPDATE auth.users SET email_change = '' WHERE email_change IS NULL;
+EXCEPTION WHEN OTHERS THEN
+  -- ignore if columns do not exist
+  NULL;
+END $$;

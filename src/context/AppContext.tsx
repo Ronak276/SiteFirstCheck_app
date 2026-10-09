@@ -510,7 +510,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         phone: data.phone,
       })
       if (error) {
-        showToast("Sign Up Failed", error.message, "error")
+        if (error.message.toLowerCase().includes("rate limit")) {
+          showToast(
+            "Email Rate Limit Exceeded",
+            "Disable 'Confirm email' in Supabase Dashboard (Authentication > Providers > Email) to allow instant account creation.",
+            "error"
+          )
+        } else {
+          showToast("Sign Up Failed", error.message, "error")
+        }
         throw error
       }
       if (suData?.user) {
