@@ -397,18 +397,33 @@ export function ProfileSettingsScreen() {
             ? "Vuelve a ver la presentación de funciones clave: Checklists de 2 minutos, emisión de COI y trabajo offline."
             : "Replay the feature walkthrough for 2-minute safety checklists, instant COI certificates, and offline mode."}
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            restartOnboarding()
-            navigate("/")
-          }}
-          className="w-full text-xs font-bold gap-1.5 h-9 rounded-xl border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
-        >
-          <Sparkles className="size-3.5" />
-          <span>{language === "es" ? "Ver Presentación de Funciones" : "Replay Feature Walkthrough"}</span>
-        </Button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              restartOnboarding(false)
+              navigate("/")
+            }}
+            className="w-full text-xs font-bold gap-1.5 h-9 rounded-xl border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
+          >
+            <Sparkles className="size-3.5" />
+            <span>{language === "es" ? "Ver Walkthrough" : "Replay Walkthrough"}</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              restartOnboarding(true)
+              navigate("/")
+            }}
+            className="w-full text-xs font-bold gap-1.5 h-9 rounded-xl border-amber-500/30 text-amber-600 hover:bg-amber-500/10 cursor-pointer"
+          >
+            <RefreshCw className="size-3.5" />
+            <span>{language === "es" ? "Probar Onboarding → Login" : "Test Onboarding → Login"}</span>
+          </Button>
+        </div>
       </div>
 
       {/* Account Session & Authentication Control */}

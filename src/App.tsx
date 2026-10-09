@@ -1,6 +1,6 @@
 import * as React from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
-import { AppProvider } from "@/context/AppContext"
+import { AppProvider, useApp } from "@/context/AppContext"
 import { MobileFrame } from "@/components/layout/MobileFrame"
 import { HomeScreen } from "@/components/dashboards/HomeScreen"
 import { BossDashboard } from "@/components/dashboards/BossDashboard"
@@ -25,43 +25,186 @@ import { CertificationsModule } from "@/components/modules/CertificationsModule"
 import { EquipmentInspectionModule } from "@/components/modules/EquipmentInspectionModule"
 import { EmergencyInfoModule } from "@/components/modules/EmergencyInfoModule"
 
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isOnboardingOpen } = useApp()
+
+  if (!isAuthenticated && !isOnboardingOpen) {
+    return <Navigate to="/login" replace />
+  }
+
+  return <>{children}</>
+}
+
 export function App() {
   return (
     <BrowserRouter>
       <AppProvider>
         <MobileFrame>
           <Routes>
-            {/* Main App Dashboard */}
-            <Route path="/" element={<HomeScreen />} />
+            {/* Main App Dashboard (Protected) */}
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <HomeScreen />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Authentication (Login / Sign Up) */}
             <Route path="/login" element={<AuthScreen />} />
 
             {/* Offline Sync Queue */}
-            <Route path="/sync" element={<SyncQueueScreen />} />
+            <Route
+              path="/sync"
+              element={
+                <ProtectedRoute>
+                  <SyncQueueScreen />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Profile & Settings Screen */}
-            <Route path="/settings" element={<ProfileSettingsScreen />} />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <ProfileSettingsScreen />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Management & Admin Portals */}
-            <Route path="/boss-portal" element={<BossDashboard />} />
-            <Route path="/admin-portal" element={<AdminPortal />} />
+            <Route
+              path="/boss-portal"
+              element={
+                <ProtectedRoute>
+                  <BossDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin-portal"
+              element={
+                <ProtectedRoute>
+                  <AdminPortal />
+                </ProtectedRoute>
+              }
+            />
 
             {/* 14 Core Functional Modules with Clean URLs */}
-            <Route path="/modules/toolbox-talk" element={<ToolboxTalkModule />} />
-            <Route path="/modules/daily-checklist" element={<DailyChecklistModule />} />
-            <Route path="/modules/customer-coi" element={<CustomerCOIModule />} />
-            <Route path="/modules/subcontractor-coi" element={<SubcontractorCOIModule />} />
-            <Route path="/modules/add-equipment" element={<AddEquipmentModule />} />
-            <Route path="/modules/claim-alert" element={<ClaimAlertModule />} />
-            <Route path="/modules/loss-control" element={<LossControlModule />} />
-            <Route path="/modules/schedule-meeting" element={<ScheduleMeetingModule />} />
-            <Route path="/modules/referral" element={<ReferralModule />} />
-            <Route path="/modules/near-miss" element={<NearMissModule />} />
-            <Route path="/modules/jha" element={<JHAModule />} />
-            <Route path="/modules/certifications" element={<CertificationsModule />} />
-            <Route path="/modules/equipment-inspection" element={<EquipmentInspectionModule />} />
-            <Route path="/modules/emergency-info" element={<EmergencyInfoModule />} />
+            <Route
+              path="/modules/toolbox-talk"
+              element={
+                <ProtectedRoute>
+                  <ToolboxTalkModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/daily-checklist"
+              element={
+                <ProtectedRoute>
+                  <DailyChecklistModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/customer-coi"
+              element={
+                <ProtectedRoute>
+                  <CustomerCOIModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/subcontractor-coi"
+              element={
+                <ProtectedRoute>
+                  <SubcontractorCOIModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/add-equipment"
+              element={
+                <ProtectedRoute>
+                  <AddEquipmentModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/claim-alert"
+              element={
+                <ProtectedRoute>
+                  <ClaimAlertModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/loss-control"
+              element={
+                <ProtectedRoute>
+                  <LossControlModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/schedule-meeting"
+              element={
+                <ProtectedRoute>
+                  <ScheduleMeetingModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/referral"
+              element={
+                <ProtectedRoute>
+                  <ReferralModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/near-miss"
+              element={
+                <ProtectedRoute>
+                  <NearMissModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/jha"
+              element={
+                <ProtectedRoute>
+                  <JHAModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/certifications"
+              element={
+                <ProtectedRoute>
+                  <CertificationsModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/equipment-inspection"
+              element={
+                <ProtectedRoute>
+                  <EquipmentInspectionModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/emergency-info"
+              element={
+                <ProtectedRoute>
+                  <EmergencyInfoModule />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Fallback Redirect */}
             <Route path="*" element={<Navigate to="/" replace />} />

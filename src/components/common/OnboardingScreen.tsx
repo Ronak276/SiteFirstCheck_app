@@ -160,14 +160,28 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
           <span>
             {currentSlide === slides.length - 1
               ? language === "es"
-                ? "Comenzar Ahora"
-                : "Get Started"
+                ? "Comenzar e Iniciar Sesión"
+                : "Get Started & Sign In"
               : language === "es"
               ? "Siguiente"
               : "Next"}
           </span>
           <ArrowRight className="size-4" />
         </Button>
+
+        {currentSlide === slides.length - 1 && (
+          <div className="flex items-center justify-center pt-1 text-center">
+            <button
+              type="button"
+              onClick={handleSkip}
+              className="text-xs text-muted-foreground hover:text-foreground font-semibold cursor-pointer transition-colors"
+            >
+              {language === "es"
+                ? "¿Ya eres miembro? Iniciar Sesión o Registrarse"
+                : "Already a member? Sign In or Register"}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

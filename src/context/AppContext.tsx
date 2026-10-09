@@ -112,7 +112,7 @@ interface AppContextType {
   isOnboardingOpen: boolean
   setIsOnboardingOpen: (val: boolean) => void
   completeOnboarding: () => void
-  restartOnboarding: () => void
+  restartOnboarding: (resetAuth?: boolean) => void
 }
 
 const AppContext = createContext<AppContextType | null>(null)
@@ -132,7 +132,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Authentication State
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem("rrm_authenticated") !== "false"
+    return localStorage.getItem("rrm_authenticated") === "true"
   })
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false)
 
@@ -292,6 +292,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return !sessionStorage.getItem("rrm_splash_shown")
   })
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get("tour") === "true" || params.get("onboarding") === "true") return true
+    } catch {
+      // ignore
+    }
     return !localStorage.getItem("rrm_onboarding_completed")
   })
 
@@ -303,9 +309,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const completeOnboarding = () => {
     localStorage.setItem("rrm_onboarding_completed", "true")
     setIsOnboardingOpen(false)
+    if (!isAuthenticated) {
+      navigate("/login", { replace: true })
+    }
   }
 
-  const restartOnboarding = () => {
+  const restartOnboarding = (resetAuth = false) => {
+    localStorage.removeItem("rrm_onboarding_completed")
+    if (resetAuth) {
+      setIsAuthenticated(false)
+      localStorage.setItem("rrm_authenticated", "false")
+    }
     setIsOnboardingOpen(true)
   }
 
