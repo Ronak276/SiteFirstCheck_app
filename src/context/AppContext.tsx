@@ -176,9 +176,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         const session = await authService.getCurrentSession()
         if (session?.user) {
+          const profile = await authService.getUserProfile(session.user.id)
+          if (profile?.role === "super_admin") {
+            console.warn("[AppContext] Super Admin cannot access mobile app. Logging out.")
+            await authService.signOut()
+            setIsAuthenticated(false)
+            localStorage.setItem("rrm_authenticated", "false")
+            return
+          }
           setIsAuthenticated(true)
           localStorage.setItem("rrm_authenticated", "true")
-          const profile = await authService.getUserProfile(session.user.id)
           if (profile) {
             setRoleState(profile.role)
             setForemanName(profile.fullName || session.user.email?.split("@")[0] || "Foreman")
@@ -195,9 +202,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // 2. Auth state change listener
     const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (session?.user) {
+        const profile = await authService.getUserProfile(session.user.id)
+        if (profile?.role === "super_admin") {
+          console.warn("[AppContext] Super Admin cannot access mobile app. Logging out.")
+          await authService.signOut()
+          setIsAuthenticated(false)
+          localStorage.setItem("rrm_authenticated", "false")
+          return
+        }
         setIsAuthenticated(true)
         localStorage.setItem("rrm_authenticated", "true")
-        const profile = await authService.getUserProfile(session.user.id)
         if (profile) {
           setRoleState(profile.role)
           setForemanName(profile.fullName || session.user.email?.split("@")[0] || "Foreman")
@@ -412,6 +426,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (data?.user) {
         const profile = await authService.getUserProfile(data.user.id)
         const finalRole = profile?.role || userRole
+
+        // Restrict Super-Admin from Mobile App
+        if (finalRole === "super_admin") {
+          await authService.signOut()
+          setIsAuthenticated(false)
+          localStorage.setItem("rrm_authenticated", "false")
+          showToast(
+            "Access Restricted",
+            "Super-Admin accounts must access the Web Admin Dashboard. This mobile app is for Foremen and Bosses only.",
+            "error"
+          )
+          throw new Error("Super-Admin accounts cannot log into the mobile app.")
+        }
+
         const finalName = profile?.fullName || name
         const finalCompany = profile?.companyName || company
         setRoleState(finalRole)
@@ -422,10 +450,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem("rrm_authenticated", "true")
         showToast("Signed In", `Welcome back, ${finalName}!`, "success")
         if (finalRole === "boss") navigate("/boss-portal")
-        else if (finalRole === "super_admin") navigate("/admin-portal")
         else navigate("/")
         return
       }
+    }
+
+    if (userRole === "super_admin") {
+      showToast(
+        "Access Restricted",
+        "Super-Admin accounts must use the Web Admin Dashboard.",
+        "error"
+      )
+      return
     }
 
     setIsAuthenticated(true)
@@ -441,8 +477,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     )
     if (userRole === "boss") {
       navigate("/boss-portal")
-    } else if (userRole === "super_admin") {
-      navigate("/admin-portal")
     } else {
       navigate("/")
     }
@@ -457,6 +491,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     pin?: string
     password?: string
   }) => {
+    if (data.role === "super_admin") {
+      showToast(
+        "Registration Restricted",
+        "Super-Admin accounts cannot be registered from the mobile app.",
+        "error"
+      )
+      throw new Error("Super-Admin cannot register in mobile app.")
+    }
+
     if (data.password && isSupabaseConfigured) {
       const { data: suData, error } = await authService.signUp({
         email: data.email,
@@ -483,7 +526,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           "success"
         )
         if (data.role === "boss") navigate("/boss-portal")
-        else if (data.role === "super_admin") navigate("/admin-portal")
         else navigate("/")
         return
       }
@@ -502,8 +544,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     )
     if (data.role === "boss") {
       navigate("/boss-portal")
-    } else if (data.role === "super_admin") {
-      navigate("/admin-portal")
     } else {
       navigate("/")
     }

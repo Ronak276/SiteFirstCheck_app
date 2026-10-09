@@ -57,19 +57,17 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
   const [signupCompany, setSignupCompany] = React.useState("")
   const [signupEmail, setSignupEmail] = React.useState("")
   const [signupPhone, setSignupPhone] = React.useState("")
-  const [signupRole, setSignupRole] = React.useState<"foreman" | "boss" | "super_admin">("foreman")
+  const [signupRole, setSignupRole] = React.useState<"foreman" | "boss">("foreman")
   const [signupPassword, setSignupPassword] = React.useState("")
   const [agreeTerms, setAgreeTerms] = React.useState(true)
 
-  const handleQuickDemoLogin = (roleType: "foreman" | "boss" | "super_admin") => {
+  const handleQuickDemoLogin = (roleType: "foreman" | "boss") => {
     setIsLoading(true)
     setTimeout(() => {
       if (roleType === "foreman") {
         login("cvance@titanconcrete-ca.com", "foreman", "Carlos Vance", "Titan Concrete & Masonry Contractors LLC")
-      } else if (roleType === "boss") {
-        login("mvance.boss@titanconcrete-ca.com", "boss", "Marcus Vance", "Titan Concrete & Masonry Contractors LLC")
       } else {
-        login("alex.drake@reliableriskmgmt.com", "super_admin", "Alex Drake", "Reliable Risk Management HQ")
+        login("mvance.boss@titanconcrete-ca.com", "boss", "Marcus Vance", "Titan Concrete & Masonry Contractors LLC")
       }
       setIsLoading(false)
       onSuccess?.()
@@ -289,7 +287,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               disabled={isLoading}
@@ -314,19 +312,6 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
               </div>
               <span className="text-[11px] font-bold text-foreground block leading-tight">Marcus</span>
               <span className="text-[9px] text-muted-foreground">Boss</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => handleQuickDemoLogin("super_admin")}
-              className="flex flex-col items-center justify-center p-2 rounded-xl border border-border/70 hover:border-blue-500/50 hover:bg-blue-500/5 active:scale-95 transition-all text-center cursor-pointer group"
-            >
-              <div className="flex size-7 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors mb-1">
-                <ShieldAlert className="size-4" />
-              </div>
-              <span className="text-[11px] font-bold text-foreground block leading-tight">Alex</span>
-              <span className="text-[9px] text-muted-foreground">Admin</span>
             </button>
           </div>
         </div>
@@ -465,7 +450,6 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
               >
                 <option value="foreman">👷 Lead Foreman / Supervisor</option>
                 <option value="boss">🏢 Contractor Boss / Owner</option>
-                <option value="super_admin">🛡️ Broker Safety Admin</option>
               </select>
             </div>
 

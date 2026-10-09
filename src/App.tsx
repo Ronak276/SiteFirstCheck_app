@@ -25,11 +25,24 @@ import { CertificationsModule } from "@/components/modules/CertificationsModule"
 import { EquipmentInspectionModule } from "@/components/modules/EquipmentInspectionModule"
 import { EmergencyInfoModule } from "@/components/modules/EmergencyInfoModule"
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isOnboardingOpen } = useApp()
+import type { UserRole } from "@/types"
+
+function ProtectedRoute({ 
+  children,
+  allowedRoles,
+}: { 
+  children: React.ReactNode
+  allowedRoles?: UserRole[]
+}) {
+  const { isAuthenticated, isOnboardingOpen, role } = useApp()
 
   if (!isAuthenticated && !isOnboardingOpen) {
     return <Navigate to="/login" replace />
+  }
+
+  if (allowedRoles && !allowedRoles.includes(role)) {
+    if (role === "boss") return <Navigate to="/boss-portal" replace />
+    return <Navigate to="/" replace />
   }
 
   return <>{children}</>
@@ -78,7 +91,7 @@ export function App() {
             <Route
               path="/boss-portal"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["boss"]}>
                   <BossDashboard />
                 </ProtectedRoute>
               }
@@ -86,7 +99,7 @@ export function App() {
             <Route
               path="/admin-portal"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["super_admin"]}>
                   <AdminPortal />
                 </ProtectedRoute>
               }
