@@ -18,6 +18,8 @@ import {
 } from "@/data/mockData"
 import { TRANSLATIONS } from "@/locales/translations"
 import { ToastNotification, type ToastMessage } from "@/components/common/ToastNotification"
+import { supabase, isSupabaseConfigured } from "@/lib/supabase"
+import { authService, submissionsService } from "@/services"
 
 interface AppContextType {
   role: UserRole
@@ -102,8 +104,8 @@ interface AppContextType {
   isAuthModalOpen: boolean
   openAuthModal: () => void
   closeAuthModal: () => void
-  login: (email: string, userRole?: UserRole, name?: string, company?: string) => void
-  signup: (data: { name: string; email: string; phone: string; company: string; role: UserRole; pin?: string }) => void
+  login: (email: string, userRole?: UserRole, name?: string, company?: string, password?: string) => Promise<void> | void
+  signup: (data: { name: string; email: string; phone: string; company: string; role: UserRole; pin?: string; password?: string }) => Promise<void> | void
   logout: () => void
 
   // Splash & Onboarding State
@@ -164,6 +166,68 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem("rrm_dark_mode", "false")
     }
   }, [isDarkMode])
+
+  // Supabase Auth Session & Cloud Submissions Sync
+  useEffect(() => {
+    if (!isSupabaseConfigured) return
+
+    // 1. Check existing active session
+    const initSession = async () => {
+      try {
+        const session = await authService.getCurrentSession()
+        if (session?.user) {
+          setIsAuthenticated(true)
+          localStorage.setItem("rrm_authenticated", "true")
+          const profile = await authService.getUserProfile(session.user.id)
+          if (profile) {
+            setRoleState(profile.role)
+            setForemanName(profile.fullName || session.user.email?.split("@")[0] || "Foreman")
+            setForemanEmail(profile.email || session.user.email || "")
+            if (profile.companyName) setCompanyName(profile.companyName)
+          }
+        }
+      } catch (e) {
+        console.warn("[AppContext] Session init error:", e)
+      }
+    }
+    initSession()
+
+    // 2. Auth state change listener
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (session?.user) {
+        setIsAuthenticated(true)
+        localStorage.setItem("rrm_authenticated", "true")
+        const profile = await authService.getUserProfile(session.user.id)
+        if (profile) {
+          setRoleState(profile.role)
+          setForemanName(profile.fullName || session.user.email?.split("@")[0] || "Foreman")
+          setForemanEmail(profile.email || session.user.email || "")
+          if (profile.companyName) setCompanyName(profile.companyName)
+        }
+      }
+    })
+
+    // 3. Load cloud submissions from Supabase
+    const loadCloudData = async () => {
+      try {
+        const cloudRecords = await submissionsService.fetchAll()
+        if (cloudRecords && cloudRecords.length > 0) {
+          setSubmissions((prev) => {
+            const cloudIds = new Set(cloudRecords.map((c) => c.id))
+            const localOnly = prev.filter((p) => !cloudIds.has(p.id))
+            return [...localOnly, ...cloudRecords]
+          })
+        }
+      } catch (err) {
+        console.warn("[AppContext] Could not fetch cloud submissions:", err)
+      }
+    }
+    loadCloudData()
+
+    return () => {
+      authListener?.subscription.unsubscribe()
+    }
+  }, [])
 
   const toggleDarkMode = (enable?: boolean) => {
     setIsDarkMode((prev) => (typeof enable === "boolean" ? enable : !prev))
@@ -332,12 +396,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     navigate(-1)
   }
 
-  const login = (
+  const login = async (
     email: string,
     userRole: UserRole = "foreman",
     name = "Carlos Vance",
-    company = "Titan Concrete & Masonry Contractors LLC"
+    company = "Titan Concrete & Masonry Contractors LLC",
+    password?: string
   ) => {
+    if (password && isSupabaseConfigured && !password.includes("••••")) {
+      const { data, error } = await authService.signIn(email, password)
+      if (error) {
+        showToast("Login Failed", error.message, "error")
+        throw error
+      }
+      if (data?.user) {
+        const profile = await authService.getUserProfile(data.user.id)
+        const finalRole = profile?.role || userRole
+        const finalName = profile?.fullName || name
+        const finalCompany = profile?.companyName || company
+        setRoleState(finalRole)
+        setForemanName(finalName)
+        setForemanEmail(email)
+        setCompanyName(finalCompany)
+        setIsAuthenticated(true)
+        localStorage.setItem("rrm_authenticated", "true")
+        showToast("Signed In", `Welcome back, ${finalName}!`, "success")
+        if (finalRole === "boss") navigate("/boss-portal")
+        else if (finalRole === "super_admin") navigate("/admin-portal")
+        else navigate("/")
+        return
+      }
+    }
+
     setIsAuthenticated(true)
     localStorage.setItem("rrm_authenticated", "true")
     setRoleState(userRole)
@@ -358,14 +448,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const signup = (data: {
+  const signup = async (data: {
     name: string
     email: string
     phone: string
     company: string
     role: UserRole
     pin?: string
+    password?: string
   }) => {
+    if (data.password && isSupabaseConfigured) {
+      const { data: suData, error } = await authService.signUp({
+        email: data.email,
+        password: data.password,
+        fullName: data.name,
+        companyName: data.company,
+        role: data.role,
+        phone: data.phone,
+      })
+      if (error) {
+        showToast("Sign Up Failed", error.message, "error")
+        throw error
+      }
+      if (suData?.user) {
+        setIsAuthenticated(true)
+        localStorage.setItem("rrm_authenticated", "true")
+        setRoleState(data.role)
+        setForemanName(data.name)
+        setForemanEmail(data.email)
+        setCompanyName(data.company)
+        showToast(
+          language === "es" ? "Cuenta Creada" : "Account Created",
+          `Welcome to the safety portal, ${data.name}!`,
+          "success"
+        )
+        if (data.role === "boss") navigate("/boss-portal")
+        else if (data.role === "super_admin") navigate("/admin-portal")
+        else navigate("/")
+        return
+      }
+    }
+
     setIsAuthenticated(true)
     localStorage.setItem("rrm_authenticated", "true")
     setRoleState(data.role)
@@ -386,7 +509,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      await authService.signOut()
+    } catch (e) {
+      console.warn("Sign out error", e)
+    }
     setIsAuthenticated(false)
     localStorage.setItem("rrm_authenticated", "false")
     setIsSettingsOpen(false)
@@ -520,6 +648,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSubmissions((prev) => [newRecord, ...prev])
 
     if (isOnline && !isDraft) {
+      // Persist to Supabase in the background
+      submissionsService.insertSubmission(newRecord).catch((err) => {
+        console.warn("[AppContext] Supabase insertion error:", err)
+      })
+
       const dispatchLog: EmailDispatchLog = {
         id: `email-${Date.now()}`,
         to: newRecord.recipients.length ? newRecord.recipients : [bossEmail],
@@ -543,14 +676,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return newRecord
   }
 
-  const syncSingleItem = (id: string) => {
-    setSubmissions((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, syncStatus: "synced" as SyncStatus } : s))
-    )
-    showToast("Record Synced", "Item uploaded to cloud server", "success")
+  const syncSingleItem = async (id: string) => {
+    const item = submissions.find((s) => s.id === id)
+    if (item) {
+      const updated = { ...item, syncStatus: "synced" as SyncStatus }
+      await submissionsService.insertSubmission(updated)
+      setSubmissions((prev) =>
+        prev.map((s) => (s.id === id ? updated : s))
+      )
+      showToast("Record Synced", "Item uploaded to cloud server", "success")
+    }
   }
 
-  const syncAllPending = () => {
+  const syncAllPending = async () => {
+    const pendingItems = submissions.filter(
+      (s) => s.syncStatus === "pending" || s.syncStatus === "draft"
+    )
+    for (const item of pendingItems) {
+      await submissionsService.insertSubmission({ ...item, syncStatus: "synced" })
+    }
     setSubmissions((prev) =>
       prev.map((s) =>
         s.syncStatus === "pending" || s.syncStatus === "draft"

@@ -1,0 +1,95 @@
+import { supabase, isSupabaseConfigured } from "@/lib/supabase"
+import type { UserRole } from "@/types"
+
+export interface UserProfile {
+  id: string
+  email: string
+  fullName: string
+  companyName: string
+  role: UserRole
+  phone?: string
+}
+
+export const authService = {
+  async getCurrentSession() {
+    if (!isSupabaseConfigured) return null
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession()
+      if (error) throw error
+      return session
+    } catch (err) {
+      console.error("[authService] Failed to get session:", err)
+      return null
+    }
+  },
+
+  async getUserProfile(userId: string): Promise<UserProfile | null> {
+    if (!isSupabaseConfigured) return null
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .single()
+
+      if (error) {
+        console.warn("[authService] Profile fetch warning:", error.message)
+        return null
+      }
+
+      return {
+        id: data.id,
+        email: data.email,
+        fullName: data.full_name || "",
+        companyName: data.company_name || "",
+        role: (data.role as UserRole) || "foreman",
+        phone: data.phone || "",
+      }
+    } catch (err) {
+      console.error("[authService] Error fetching profile:", err)
+      return null
+    }
+  },
+
+  async signIn(email: string, password: string) {
+    if (!isSupabaseConfigured) {
+      return { data: { user: null, session: null }, error: new Error("Supabase is not configured") as any }
+    }
+    const res = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
+    return res
+  },
+
+  async signUp(params: {
+    email: string
+    password: string
+    fullName: string
+    companyName: string
+    role: UserRole
+    phone?: string
+  }) {
+    if (!isSupabaseConfigured) {
+      return { data: { user: null, session: null }, error: new Error("Supabase is not configured") as any }
+    }
+    const res = await supabase.auth.signUp({
+      email: params.email,
+      password: params.password,
+      options: {
+        data: {
+          full_name: params.fullName,
+          company_name: params.companyName,
+          role: params.role,
+          phone: params.phone || "",
+        },
+      },
+    })
+    return res
+  },
+
+  async signOut() {
+    if (!isSupabaseConfigured) return
+    await supabase.auth.signOut()
+  },
+}

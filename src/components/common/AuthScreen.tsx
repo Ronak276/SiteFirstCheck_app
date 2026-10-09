@@ -76,17 +76,25 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
     }, 300)
   }
 
-  const handleSignInSubmit = (e: React.FormEvent) => {
+  const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-    setTimeout(() => {
-      login(loginEmail, "foreman", "Carlos Vance", "Titan Concrete & Masonry Contractors LLC")
+    try {
+      await login(
+        loginEmail,
+        "foreman",
+        loginEmail.split("@")[0] || "Carlos Vance",
+        "Titan Concrete & Masonry Contractors LLC",
+        loginPassword
+      )
       setIsLoading(false)
       onSuccess?.()
-    }, 400)
+    } catch {
+      setIsLoading(false)
+    }
   }
 
-  const handleSignUpSubmit = (e: React.FormEvent) => {
+  const handleSignUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!signupName || !signupEmail) {
       showToast("Missing Fields", "Please provide your name and email to proceed", "warning")
@@ -97,17 +105,20 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
       return
     }
     setIsLoading(true)
-    setTimeout(() => {
-      signup({
+    try {
+      await signup({
         name: signupName,
         company: signupCompany || "Titan Concrete & Masonry Contractors LLC",
         email: signupEmail,
         phone: signupPhone || "(555) 329-8800",
         role: signupRole,
+        password: signupPassword,
       })
       setIsLoading(false)
       onSuccess?.()
-    }, 400)
+    } catch {
+      setIsLoading(false)
+    }
   }
 
   const handleGoToDashboard = () => {
