@@ -1,4 +1,4 @@
-﻿import * as React from "react"
+import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
@@ -18,8 +18,6 @@ import {
   Check,
   Briefcase,
   HardHat,
-  LogOut,
-  ChevronRight,
 } from "lucide-react"
 
 interface AuthScreenProps {
@@ -116,16 +114,6 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
     }
   }
 
-  const handleGoToDashboard = () => {
-    if (role === "boss") {
-      navigate("/boss-portal")
-    } else if (role === "super_admin") {
-      navigate("/admin-portal")
-    } else {
-      navigate("/")
-    }
-  }
-
   return (
     <div className="w-full min-h-full flex flex-col justify-center items-center px-4 py-8 sm:px-6">
       {/* Centered Mobile Card Container */}
@@ -155,50 +143,6 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
             <span>{language === "en" ? "🇲🇽 Español" : "🇺🇸 English"}</span>
           </button>
         </div>
-
-        {/* If already authenticated, show session card */}
-        {isAuthenticated && (
-          <div className="rounded-2xl border border-primary/30 bg-primary/10 p-4 space-y-3 shadow-2xs animate-in fade-in">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="flex size-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs font-bold text-foreground">
-                  {language === "es" ? "Sesión Activa:" : "Active Session:"}
-                </span>
-              </div>
-              <Badge variant="outline" className="text-[10px] uppercase font-bold border-primary/30 text-primary">
-                {role === "foreman" ? "Lead Foreman" : role === "boss" ? "Boss / Owner" : "Broker Admin"}
-              </Badge>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-bold text-foreground">{foremanName}</p>
-                <p className="text-[11px] text-muted-foreground">{role === "boss" ? "Management Portal" : "Field Checklist Mode"}</p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  onClick={handleGoToDashboard}
-                  className="h-8 text-xs font-bold gap-1 rounded-xl cursor-pointer"
-                >
-                  <span>{language === "es" ? "Continuar" : "Continue"}</span>
-                  <ChevronRight className="size-3.5" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={logout}
-                  className="h-8 text-xs font-bold rounded-xl border-border/80 text-muted-foreground hover:text-destructive cursor-pointer px-2.5"
-                  title="Sign Out"
-                >
-                  <LogOut className="size-3.5" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Title */}
         <div className="space-y-1.5 text-left">

@@ -1,4 +1,4 @@
-﻿import * as React from "react"
+import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
@@ -317,6 +317,27 @@ export function ProfileSettingsScreen() {
               </h4>
               <p className="text-[10.5px] text-muted-foreground truncate">
                 {language === "es" ? "Procedimientos y reglas de seguridad" : "Official safety answers & mobile app help"}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="size-4 text-primary shrink-0" />
+        </div>
+
+        {/* Support Desk Action Card */}
+        <div
+          onClick={() => navigate("/support")}
+          className="flex items-center justify-between p-3.5 rounded-2xl border border-primary/20 bg-card hover:bg-primary/10 cursor-pointer transition-all active:scale-98 shadow-xs"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-white font-black text-xs shadow-xs">
+              <Shield className="size-5" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="font-bold text-foreground text-xs">
+                {language === "es" ? "Centro de Soporte Técnico" : "Field Support Desk"}
+              </h4>
+              <p className="text-[10.5px] text-muted-foreground truncate">
+                {language === "es" ? "Reportar problemas y tickets de seguridad" : "Report issues, sync problems & live supervisor chat"}
               </p>
             </div>
           </div>

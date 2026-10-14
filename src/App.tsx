@@ -7,6 +7,7 @@ import { BossDashboard } from "@/components/dashboards/BossDashboard"
 import { AdminPortal } from "@/components/dashboards/AdminPortal"
 import { SyncQueueScreen } from "@/components/dashboards/SyncQueueScreen"
 import { ProfileSettingsScreen } from "@/components/dashboards/ProfileSettingsScreen"
+import { SupportDeskScreen } from "@/components/dashboards/SupportDeskScreen"
 import { AuthScreen } from "@/components/common/AuthScreen"
 
 // 14 Functional Modules
@@ -27,6 +28,11 @@ import { EmergencyInfoModule } from "@/components/modules/EmergencyInfoModule"
 import { FAQKnowledgeModule } from "@/components/modules/FAQKnowledgeModule"
 
 import type { UserRole } from "@/types"
+import { SupportProvider } from "@/context/SupportContext"
+import { CreateTicketSheet } from "@/components/support/CreateTicketSheet"
+import { TicketListSheet } from "@/components/support/TicketListSheet"
+import { TicketChatSheet } from "@/components/support/TicketChatSheet"
+import { SupportFAB } from "@/components/support/SupportFAB"
 
 function ProtectedRoute({ 
   children,
@@ -53,7 +59,8 @@ export function App() {
   return (
     <BrowserRouter>
       <AppProvider>
-        <MobileFrame>
+        <SupportProvider>
+          <MobileFrame>
           <Routes>
             {/* Main App Dashboard (Protected) */}
             <Route
@@ -79,6 +86,16 @@ export function App() {
             />
 
             {/* Profile & Settings Screen */}
+
+            {/* Dedicated Support Desk Route */}
+            <Route
+              path="/support"
+              element={
+                <ProtectedRoute>
+                  <SupportDeskScreen />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/settings"
               element={
@@ -240,6 +257,7 @@ export function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </MobileFrame>
+        </SupportProvider>
       </AppProvider>
     </BrowserRouter>
   )

@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -10,6 +11,7 @@ import {
 } from "lucide-react"
 
 export function BossDashboard() {
+  const navigate = useNavigate()
   const {
     companyName,
     submissions,
@@ -57,6 +59,27 @@ export function BossDashboard() {
             <p className="text-[10px] text-muted-foreground font-bold">Cert Expirations</p>
           </div>
         </div>
+      </div>
+
+      {/* Field Support Desk Card */}
+      <div
+        onClick={() => navigate("/support")}
+        className="rounded-3xl border border-primary/25 bg-gradient-to-br from-primary/10 via-primary/5 to-card p-4 shadow-2xs hover:border-primary/50 transition-all cursor-pointer active:scale-98 flex items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="size-10 rounded-2xl bg-primary text-white flex items-center justify-center font-black shadow-xs shrink-0">
+            <Building2 className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs font-bold text-foreground">Field Support Desk</h3>
+            <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+              Review live tickets from site foremen & escalate to Super Admin
+            </p>
+          </div>
+        </div>
+        <Button variant="outline" size="xs" className="h-8 text-[11px] font-bold gap-1 shrink-0">
+          <span>Open Desk</span>
+        </Button>
       </div>
 
       {/* Filter Tabs */}

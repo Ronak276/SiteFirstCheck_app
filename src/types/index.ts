@@ -140,3 +140,5 @@ export interface EmailDispatchLog {
   priority: "normal" | "high" | "critical"
   type: string
 }
+
+export * from "./ticket"
