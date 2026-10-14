@@ -40,6 +40,8 @@ export function SupportDeskScreen() {
     isLoadingMessages,
     sendMessage,
     updateTicketStatus,
+    selectedTicket,
+    setSelectedTicket,
   } = useSupport()
 
   // Views: "list" | "create" | "chat"
@@ -69,13 +71,18 @@ export function SupportDeskScreen() {
     }
   }, [messages, activeView])
 
-  // Sync activeTicket if updated in background
+  // Sync activeTicket and selectedTicket if updated in background
   React.useEffect(() => {
     if (activeTicket) {
       const updated = tickets.find((t) => t.id === activeTicket.id)
-      if (updated) setActiveTicket(updated)
+      if (updated) {
+        setActiveTicket(updated)
+        setSelectedTicket(updated)
+      } else if (!selectedTicket || selectedTicket.id !== activeTicket.id) {
+        setSelectedTicket(activeTicket)
+      }
     }
-  }, [tickets, activeTicket?.id])
+  }, [tickets, activeTicket?.id, selectedTicket, setSelectedTicket])
 
   // If URL has ?new=true
   React.useEffect(() => {
@@ -128,6 +135,7 @@ export function SupportDeskScreen() {
         setSubject("")
         setDescription("")
         setActiveTicket(created)
+        setSelectedTicket(created)
         setActiveView("chat")
       }
     } finally {
@@ -593,6 +601,7 @@ export function SupportDeskScreen() {
               key={t.id}
               onClick={() => {
                 setActiveTicket(t)
+                setSelectedTicket(t)
                 setActiveView("chat")
               }}
               className="p-3.5 rounded-2xl border border-border/80 bg-card hover:border-primary/50 transition-all cursor-pointer shadow-2xs active:scale-98 space-y-2.5"
