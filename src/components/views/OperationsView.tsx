@@ -1,4 +1,4 @@
-import * as React from "react"
+﻿import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -20,6 +20,7 @@ import {
   Truck,
   Wrench,
   ShieldCheck,
+  HelpCircle,
 } from "lucide-react"
 
 export function OperationsView() {
@@ -47,6 +48,48 @@ export function OperationsView() {
         <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5">
           8 Modules Online
         </Badge>
+      </div>
+
+      {/* Module: FAQ & Knowledge Base */}
+      <div 
+        onClick={() => openModule("faq_knowledge")}
+        className="rounded-3xl border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all p-4 shadow-xs space-y-3 cursor-pointer active:scale-98"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground font-bold shadow-xs">
+              <HelpCircle className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground">
+                  {language === "es" ? "Preguntas Frecuentes y Guía de Campo" : "FAQ & Field Guidance"}
+                </h4>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                {language === "es"
+                  ? "Consulta preguntas frecuentes y procedimientos según tu rol de usuario."
+                  : "View official safety procedures, mobile app tips, and rules tailored to your role."}
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 shrink-0 font-bold bg-background px-2 py-0.5">
+            Knowledge Base
+          </Badge>
+        </div>
+
+        <div className="flex items-center justify-between pt-1 border-t border-primary/20">
+          <span className="text-[11px] font-medium text-muted-foreground">
+            {language === "es" ? "Sincronizado con Supabase" : "Live from Supabase"}
+          </span>
+          <Button
+            size="sm"
+            className="h-8 gap-1.5 text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl px-3 cursor-pointer"
+          >
+            <span>{language === "es" ? "Ver Preguntas" : "Open FAQs"}</span>
+            <ChevronRight className="size-3.5" />
+          </Button>
+        </div>
       </div>
 
       {/* Module: Worker Certifications & OSHA Compliance */}
@@ -345,3 +388,4 @@ export function OperationsView() {
     </div>
   )
 }
+

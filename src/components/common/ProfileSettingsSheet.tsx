@@ -1,4 +1,4 @@
-import * as React from "react"
+﻿import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
@@ -63,7 +63,7 @@ export function ProfileSettingsSheet() {
 
   const handleSelectLanguage = (newLang: "en" | "es") => {
     setLanguage(newLang)
-    showToast(newLang === "es" ? "Idioma Actualizado" : "Language Updated", newLang === "es" ? "Cambiado a Español" : "Switched to English", "success")
+    showToast(newLang === "es" ? "Idioma Actualizado" : "Language Updated", newLang === "es" ? "Cambiado a EspaÃ±ol" : "Switched to English", "success")
   }
 
   const handleOpenEmergency = () => {
@@ -80,11 +80,11 @@ export function ProfileSettingsSheet() {
           </div>
           <div>
             <SheetTitle>
-              {language === "es" ? "Perfil y Configuración" : "Profile & App Settings"}
+              {language === "es" ? "Perfil y ConfiguraciÃ³n" : "Profile & App Settings"}
             </SheetTitle>
             <SheetDescription>
               {language === "es"
-                ? "Gestiona tu perspectiva de usuario, idioma y estado de conexión"
+                ? "Gestiona tu perspectiva de usuario, idioma y estado de conexiÃ³n"
                 : "Manage your user role, language, connectivity and safety emergency shortcuts"}
             </SheetDescription>
           </div>
@@ -109,59 +109,13 @@ export function ProfileSettingsSheet() {
         </div>
 
         {/* Perspective / Role Selector */}
-        <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <UserCheck className="size-3.5 text-primary" />
-            <span>{language === "es" ? "Perspectiva de Rol" : "User Perspective / Role"}</span>
-          </label>
-
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleSelectRole("foreman")}
-              className={`p-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer ${
-                role === "foreman"
-                  ? "bg-primary text-white border-primary shadow-xs"
-                  : "bg-card text-muted-foreground border-border/80 hover:bg-muted/40"
-              }`}
-            >
-              <div className="text-xs">{t.foreman}</div>
-              <div className="text-[9.5px] opacity-85 font-normal">Field Mode</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSelectRole("boss")}
-              className={`p-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer ${
-                role === "boss"
-                  ? "bg-primary text-white border-primary shadow-xs"
-                  : "bg-card text-muted-foreground border-border/80 hover:bg-muted/40"
-              }`}
-            >
-              <div className="text-xs">{t.boss}</div>
-              <div className="text-[9.5px] opacity-85 font-normal">Management</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSelectRole("super_admin")}
-              className={`p-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer ${
-                role === "super_admin"
-                  ? "bg-primary text-white border-primary shadow-xs"
-                  : "bg-card text-muted-foreground border-border/80 hover:bg-muted/40"
-              }`}
-            >
-              <div className="text-xs">{t.superAdmin}</div>
-              <div className="text-[9.5px] opacity-85 font-normal">Broker Hub</div>
-            </button>
-          </div>
-        </div>
+        {/* User Perspective / Role Switcher (Hidden) */}
 
         {/* Language Selection */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <Globe className="size-3.5 text-primary" />
-            <span>{language === "es" ? "Idioma de la Aplicación" : "App Language"}</span>
+            <span>{language === "es" ? "Idioma de la AplicaciÃ³n" : "App Language"}</span>
           </label>
 
           <div className="grid grid-cols-2 gap-2">
@@ -175,7 +129,7 @@ export function ProfileSettingsSheet() {
               }`}
             >
               <div className="flex items-center gap-2">
-                <span className="text-base">🇺🇸</span>
+                <span className="text-base">ðŸ‡ºðŸ‡¸</span>
                 <span>English (US)</span>
               </div>
               {language === "en" && <CheckCircle2 className="size-4 text-primary" />}
@@ -191,8 +145,8 @@ export function ProfileSettingsSheet() {
               }`}
             >
               <div className="flex items-center gap-2">
-                <span className="text-base">🇲🇽</span>
-                <span>Español</span>
+                <span className="text-base">ðŸ‡²ðŸ‡½</span>
+                <span>EspaÃ±ol</span>
               </div>
               {language === "es" && <CheckCircle2 className="size-4 text-primary" />}
             </button>
@@ -250,10 +204,10 @@ export function ProfileSettingsSheet() {
                 <p className="font-bold text-foreground">
                   {isOnline
                     ? language === "es"
-                      ? "En Línea y Sincronizado"
+                      ? "En LÃ­nea y Sincronizado"
                       : "Online & Cloud Synced"
                     : language === "es"
-                    ? "Sin Conexión (Borradores Locales)"
+                    ? "Sin ConexiÃ³n (Borradores Locales)"
                     : "Offline Mode (Local Storage)"}
                 </p>
                 <p className="text-[10.5px] text-muted-foreground">
@@ -300,10 +254,10 @@ export function ProfileSettingsSheet() {
               </div>
               <div className="min-w-0">
                 <h4 className="font-bold text-rose-900 text-xs">
-                  {language === "es" ? "Acción de Emergencia 911 y Hospital" : "Emergency 911 & Trauma Center"}
+                  {language === "es" ? "AcciÃ³n de Emergencia 911 y Hospital" : "Emergency 911 & Trauma Center"}
                 </h4>
                 <p className="text-[10.5px] text-rose-700 truncate">
-                  {language === "es" ? "Hospital de trauma más cercano y marcación rápida" : "Nearest Level 1 Trauma Center & rapid dialing"}
+                  {language === "es" ? "Hospital de trauma mÃ¡s cercano y marcaciÃ³n rÃ¡pida" : "Nearest Level 1 Trauma Center & rapid dialing"}
                 </p>
               </div>
             </div>
@@ -336,16 +290,17 @@ export function ProfileSettingsSheet() {
             className="h-9 text-xs font-bold gap-1.5 rounded-xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
           >
             <LogOut className="size-3.5" />
-            <span>{language === "es" ? "Cerrar Sesión" : "Sign Out"}</span>
+            <span>{language === "es" ? "Cerrar SesiÃ³n" : "Sign Out"}</span>
           </Button>
         </div>
 
         {/* App Info Footer */}
         <div className="pt-2 text-center text-[10.5px] text-muted-foreground border-t border-border/40 space-y-0.5">
           <p className="font-semibold text-foreground">RRM Service & Safety Field Hub</p>
-          <p>Version 1.2.4 Enterprise Build • Broker SLA &lt; 8 mins</p>
+          <p>Version 1.2.4 Enterprise Build â€¢ Broker SLA &lt; 8 mins</p>
         </div>
       </div>
     </Sheet>
   )
 }
+

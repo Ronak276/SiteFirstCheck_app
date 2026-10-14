@@ -1,4 +1,4 @@
-import * as React from "react"
+﻿import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
@@ -24,6 +24,7 @@ import {
   LogOut,
   Moon,
   Sun,
+  HelpCircle,
 } from "lucide-react"
 
 export function ProfileSettingsScreen() {
@@ -66,7 +67,7 @@ export function ProfileSettingsScreen() {
 
   const handleSelectLanguage = (newLang: "en" | "es") => {
     setLanguage(newLang)
-    showToast(newLang === "es" ? "Idioma Actualizado" : "Language Updated", newLang === "es" ? "Cambiado a Español" : "Switched to English", "success")
+    showToast(newLang === "es" ? "Idioma Actualizado" : "Language Updated", newLang === "es" ? "Cambiado a EspaÃ±ol" : "Switched to English", "success")
   }
 
   const handleOpenEmergency = () => {
@@ -87,7 +88,7 @@ export function ProfileSettingsScreen() {
         </button>
 
         <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
-          {language === "es" ? "Configuración" : "Settings & Profile"}
+          {language === "es" ? "ConfiguraciÃ³n" : "Settings & Profile"}
         </Badge>
       </div>
 
@@ -121,67 +122,11 @@ export function ProfileSettingsScreen() {
         </div>
       </div>
 
-      {/* Section 1: User Perspective / Role Switcher */}
+      {/* Section 1: User Perspective / Role Switcher (Hidden as requested)
       <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <UserCheck className="size-4 text-primary" />
-            <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Perspectiva de Rol" : "User Perspective / Role"}
-            </h3>
-          </div>
-          <span className="text-[10px] text-muted-foreground font-medium">
-            {language === "es" ? "3 Perfiles" : "3 Modes"}
-          </span>
-        </div>
-
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          {language === "es"
-            ? "Cambia al instante la vista de la app entre Capataz en obra, Gerencia y Portal de Administrador."
-            : "Switch between field foreman checklist mode, management oversight, or broker admin portal."}
-        </p>
-
-        <div className="grid grid-cols-3 gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => handleSelectRole("foreman")}
-            className={`p-3 rounded-2xl border text-center font-bold transition-all cursor-pointer active:scale-95 ${
-              role === "foreman"
-                ? "bg-primary text-white border-primary shadow-xs ring-2 ring-primary/20"
-                : "bg-muted/30 text-muted-foreground border-border/80 hover:bg-muted/50"
-            }`}
-          >
-            <div className="text-xs font-bold">{t.foreman}</div>
-            <div className="text-[9.5px] opacity-85 font-normal mt-0.5">Field Mode</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectRole("boss")}
-            className={`p-3 rounded-2xl border text-center font-bold transition-all cursor-pointer active:scale-95 ${
-              role === "boss"
-                ? "bg-primary text-white border-primary shadow-xs ring-2 ring-primary/20"
-                : "bg-muted/30 text-muted-foreground border-border/80 hover:bg-muted/50"
-            }`}
-          >
-            <div className="text-xs font-bold">{t.boss}</div>
-            <div className="text-[9.5px] opacity-85 font-normal mt-0.5">Management</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectRole("super_admin")}
-            className={`p-3 rounded-2xl border text-center font-bold transition-all cursor-pointer active:scale-95 ${
-              role === "super_admin"
-                ? "bg-primary text-white border-primary shadow-xs ring-2 ring-primary/20"
-                : "bg-muted/30 text-muted-foreground border-border/80 hover:bg-muted/50"
-            }`}
-          >
-            <div className="text-xs font-bold">{t.superAdmin}</div>
-            <div className="text-[9.5px] opacity-85 font-normal mt-0.5">Broker Hub</div>
-          </button>
-        </div>
+        ...
       </div>
+      */}
 
       {/* Section 2: Bilingual Language Selection */}
       <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
@@ -189,7 +134,7 @@ export function ProfileSettingsScreen() {
           <div className="flex items-center gap-2">
             <Globe className="size-4 text-primary" />
             <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Idioma de la Aplicación" : "App Language (Bilingual)"}
+              {language === "es" ? "Idioma de la AplicaciÃ³n" : "App Language (Bilingual)"}
             </h3>
           </div>
           <Badge variant="outline" className="text-[9.5px] font-bold px-2 py-0.5">
@@ -199,7 +144,7 @@ export function ProfileSettingsScreen() {
 
         <p className="text-[11px] text-muted-foreground leading-relaxed">
           {language === "es"
-            ? "Selecciona el idioma predeterminado para pláticas de seguridad, checklists y firmas."
+            ? "Selecciona el idioma predeterminado para plÃ¡ticas de seguridad, checklists y firmas."
             : "Select language for safety briefs, OSHA protocols, inspection checklists, and sign-offs."}
         </p>
 
@@ -214,7 +159,7 @@ export function ProfileSettingsScreen() {
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <span className="text-lg">🇺🇸</span>
+              <span className="text-lg">ðŸ‡ºðŸ‡¸</span>
               <span className="text-xs">English (US)</span>
             </div>
             {language === "en" && <CheckCircle2 className="size-4 text-primary" />}
@@ -230,8 +175,8 @@ export function ProfileSettingsScreen() {
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <span className="text-lg">🇲🇽</span>
-              <span className="text-xs">Español</span>
+              <span className="text-lg">ðŸ‡²ðŸ‡½</span>
+              <span className="text-xs">EspaÃ±ol</span>
             </div>
             {language === "es" && <CheckCircle2 className="size-4 text-primary" />}
           </button>
@@ -286,13 +231,13 @@ export function ProfileSettingsScreen() {
           <div className="flex items-center gap-2">
             <Wifi className="size-4 text-primary" />
             <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Conectividad y Sincronización" : "Field Connectivity & Cloud Sync"}
+              {language === "es" ? "Conectividad y SincronizaciÃ³n" : "Field Connectivity & Cloud Sync"}
             </h3>
           </div>
           <Badge className={`text-[9.5px] font-bold px-2 py-0.5 border-0 ${
             isOnline ? "bg-emerald-500/15 text-emerald-800" : "bg-amber-500/15 text-amber-800 animate-pulse"
           }`}>
-            {isOnline ? (language === "es" ? "En Línea" : "Online") : (language === "es" ? "Sin Red" : "Offline")}
+            {isOnline ? (language === "es" ? "En LÃ­nea" : "Online") : (language === "es" ? "Sin Red" : "Offline")}
           </Badge>
         </div>
 
@@ -311,10 +256,10 @@ export function ProfileSettingsScreen() {
               <p className="font-bold text-foreground text-xs truncate">
                 {isOnline
                   ? language === "es"
-                    ? "En Línea y Sincronizado"
+                    ? "En LÃ­nea y Sincronizado"
                     : "Online & Cloud Synced"
                   : language === "es"
-                  ? "Sin Conexión (Borradores Locales)"
+                  ? "Sin ConexiÃ³n (Borradores Locales)"
                   : "Offline Mode (Local Storage)"}
               </p>
               <p className="text-[10.5px] text-muted-foreground truncate">
@@ -344,6 +289,41 @@ export function ProfileSettingsScreen() {
         </div>
       </div>
 
+      {/* Section: FAQ Knowledge Base */}
+      <div className="rounded-3xl border border-primary/30 bg-primary/5 p-4 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <HelpCircle className="size-4 text-primary" />
+            <h3 className="text-xs font-bold text-foreground">
+              {language === "es" ? "Preguntas Frecuentes y Ayuda" : "FAQ & Knowledge Base"}
+            </h3>
+          </div>
+          <Badge className="bg-primary/20 text-primary border-primary/30 font-bold text-[9.5px] px-2 py-0.5" variant="outline">
+            {role === "boss" ? "Boss View" : role === "super_admin" ? "Admin View" : "Foreman View"}
+          </Badge>
+        </div>
+
+        <div
+          onClick={() => openModule("faq_knowledge")}
+          className="flex items-center justify-between p-3.5 rounded-2xl border border-primary/20 bg-card hover:bg-primary/10 cursor-pointer transition-all active:scale-98 shadow-xs"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground font-black text-xs shadow-xs">
+              <HelpCircle className="size-5" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="font-bold text-foreground text-xs">
+                {language === "es" ? "Ver Preguntas y Respuestas" : "Open FAQs & Guidance"}
+              </h4>
+              <p className="text-[10.5px] text-muted-foreground truncate">
+                {language === "es" ? "Procedimientos y reglas de seguridad" : "Official safety answers & mobile app help"}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="size-4 text-primary shrink-0" />
+        </div>
+      </div>
+
       {/* Section 4: Jobsite Emergency 911 Action */}
       <div className="rounded-3xl border border-rose-500/30 bg-rose-500/5 p-4 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
@@ -368,10 +348,10 @@ export function ProfileSettingsScreen() {
             </div>
             <div className="min-w-0">
               <h4 className="font-bold text-rose-900 text-xs">
-                {language === "es" ? "Acción de Emergencia 911 y Hospital" : "Emergency 911 & Trauma Center"}
+                {language === "es" ? "AcciÃ³n de Emergencia 911 y Hospital" : "Emergency 911 & Trauma Center"}
               </h4>
               <p className="text-[10.5px] text-rose-700 truncate">
-                {language === "es" ? "Hospital de trauma más cercano y marcación rápida" : "Nearest Level 1 Trauma Center & rapid dialing"}
+                {language === "es" ? "Hospital de trauma mÃ¡s cercano y marcaciÃ³n rÃ¡pida" : "Nearest Level 1 Trauma Center & rapid dialing"}
               </p>
             </div>
           </div>
@@ -385,7 +365,7 @@ export function ProfileSettingsScreen() {
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" />
             <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Guía Rápida de la Aplicación" : "App Feature Tour & Overview"}
+              {language === "es" ? "GuÃ­a RÃ¡pida de la AplicaciÃ³n" : "App Feature Tour & Overview"}
             </h3>
           </div>
           <Badge variant="outline" className="text-[10px] text-primary border-primary/30 bg-primary/5">
@@ -394,7 +374,7 @@ export function ProfileSettingsScreen() {
         </div>
         <p className="text-[11px] text-muted-foreground leading-relaxed">
           {language === "es"
-            ? "Vuelve a ver la presentación de funciones clave: Checklists de 2 minutos, emisión de COI y trabajo offline."
+            ? "Vuelve a ver la presentaciÃ³n de funciones clave: Checklists de 2 minutos, emisiÃ³n de COI y trabajo offline."
             : "Replay the feature walkthrough for 2-minute safety checklists, instant COI certificates, and offline mode."}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -421,7 +401,7 @@ export function ProfileSettingsScreen() {
             className="w-full text-xs font-bold gap-1.5 h-9 rounded-xl border-amber-500/30 text-amber-600 hover:bg-amber-500/10 cursor-pointer"
           >
             <RefreshCw className="size-3.5" />
-            <span>{language === "es" ? "Probar Onboarding → Login" : "Test Onboarding → Login"}</span>
+            <span>{language === "es" ? "Probar Onboarding â†’ Login" : "Test Onboarding â†’ Login"}</span>
           </Button>
         </div>
       </div>
@@ -432,7 +412,7 @@ export function ProfileSettingsScreen() {
           <div className="flex items-center gap-2">
             <UserCheck className="size-4 text-primary" />
             <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Sesión y Cuenta de Usuario" : "Account & Authentication"}
+              {language === "es" ? "SesiÃ³n y Cuenta de Usuario" : "Account & Authentication"}
             </h3>
           </div>
           <Badge variant="outline" className="text-[9.5px] font-bold px-2 py-0.5 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10">
@@ -442,7 +422,7 @@ export function ProfileSettingsScreen() {
 
         <p className="text-[11px] text-muted-foreground leading-relaxed">
           {language === "es"
-            ? "Inicia sesión con otra cuenta de supervisor, cambia de empresa o cierra sesión de este dispositivo."
+            ? "Inicia sesiÃ³n con otra cuenta de supervisor, cambia de empresa o cierra sesiÃ³n de este dispositivo."
             : "Sign in with a different supervisor profile, switch company access, or sign out on this device."}
         </p>
 
@@ -464,7 +444,7 @@ export function ProfileSettingsScreen() {
             className="h-10 text-xs font-bold gap-1.5 rounded-2xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
           >
             <LogOut className="size-3.5" />
-            <span>{language === "es" ? "Cerrar Sesión" : "Sign Out"}</span>
+            <span>{language === "es" ? "Cerrar SesiÃ³n" : "Sign Out"}</span>
           </Button>
         </div>
       </div>
@@ -472,7 +452,7 @@ export function ProfileSettingsScreen() {
       {/* Section 5: App Information Footer */}
       <div className="p-4 rounded-3xl border border-border/80 bg-muted/20 text-center text-xs text-muted-foreground space-y-1">
         <p className="font-bold text-foreground">RRM Service & Safety Field Hub</p>
-        <p className="text-[11px]">Version 1.2.4 Enterprise Build • Client Account #RRM-9941</p>
+        <p className="text-[11px]">Version 1.2.4 Enterprise Build â€¢ Client Account #RRM-9941</p>
         <p className="text-[10.5px] font-mono text-muted-foreground pt-1">
           Broker Support: {brokerEmail}
         </p>
@@ -490,3 +470,5 @@ export function ProfileSettingsScreen() {
     </div>
   )
 }
+
+

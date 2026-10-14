@@ -1,4 +1,4 @@
-import * as React from "react"
+﻿import * as React from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { AppProvider, useApp } from "@/context/AppContext"
 import { MobileFrame } from "@/components/layout/MobileFrame"
@@ -24,6 +24,7 @@ import { JHAModule } from "@/components/modules/JHAModule"
 import { CertificationsModule } from "@/components/modules/CertificationsModule"
 import { EquipmentInspectionModule } from "@/components/modules/EquipmentInspectionModule"
 import { EmergencyInfoModule } from "@/components/modules/EmergencyInfoModule"
+import { FAQKnowledgeModule } from "@/components/modules/FAQKnowledgeModule"
 
 import type { UserRole } from "@/types"
 
@@ -212,11 +213,27 @@ export function App() {
             />
             <Route
               path="/modules/emergency-info"
-              element={
-                <ProtectedRoute>
-                  <EmergencyInfoModule />
-                </ProtectedRoute>
-              }
+                element={
+                  <ProtectedRoute>
+                    <EmergencyInfoModule />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/modules/faq-knowledge"
+                element={
+                  <ProtectedRoute>
+                    <FAQKnowledgeModule />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/modules/faq"
+                element={
+                  <ProtectedRoute>
+                    <FAQKnowledgeModule />
+                  </ProtectedRoute>
+                }
             />
 
             {/* Fallback Redirect */}
@@ -229,3 +246,5 @@ export function App() {
 }
 
 export default App
+
+

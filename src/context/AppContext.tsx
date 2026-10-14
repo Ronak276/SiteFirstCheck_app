@@ -19,7 +19,7 @@ import {
 import { TRANSLATIONS } from "@/locales/translations"
 import { ToastNotification, type ToastMessage } from "@/components/common/ToastNotification"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
-import { authService, submissionsService } from "@/services"
+import { authService, submissionsService, crewService } from "@/services"
 
 interface AppContextType {
   role: UserRole
@@ -221,7 +221,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     })
 
-    // 3. Load cloud submissions from Supabase
+    // 3. Load cloud submissions & real crew from Supabase
     const loadCloudData = async () => {
       try {
         const cloudRecords = await submissionsService.fetchAll()
@@ -234,6 +234,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (err) {
         console.warn("[AppContext] Could not fetch cloud submissions:", err)
+      }
+
+      // Load real crew/workers from Supabase
+      try {
+        const cloudCrew = await crewService.fetchAll()
+        if (cloudCrew && cloudCrew.length > 0) {
+          setCrew(cloudCrew)
+          setActiveCrewIds(cloudCrew.filter((w) => w.active).map((w) => w.id))
+        }
+      } catch (err) {
+        console.warn("[AppContext] Could not fetch real crew:", err)
       }
     }
     loadCloudData()
@@ -657,6 +668,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     setCrew((prev) => [...prev, newWorker])
     setActiveCrewIds((prev) => [...prev, newWorker.id])
+
+    // Persist to Supabase workers table
+    crewService.insertWorker(newWorker).catch((err) => {
+      console.warn("[AppContext] Could not persist worker to database:", err)
+    })
+
     showToast("Worker Added", `${name} added to jobsite crew roster`, "success")
   }
 
