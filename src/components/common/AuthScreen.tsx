@@ -18,7 +18,10 @@ import {
   Check,
   Briefcase,
   HardHat,
+  KeyRound,
+  ArrowLeft,
 } from "lucide-react"
+import { authService } from "@/services/authService"
 
 interface AuthScreenProps {
   onSuccess?: () => void
@@ -38,7 +41,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
     showToast,
   } = useApp()
 
-  const [mode, setMode] = React.useState<"signin" | "signup">("signin")
+  const [mode, setMode] = React.useState<"signin" | "signup" | "forgot">("signin")
   const [showLoginPassword, setShowLoginPassword] = React.useState(false)
   const [showSignupPassword, setShowSignupPassword] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)
@@ -47,6 +50,10 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
   const [loginEmail, setLoginEmail] = React.useState("")
   const [loginPassword, setLoginPassword] = React.useState("")
   const [rememberMe, setRememberMe] = React.useState(true)
+
+  // Forgot Password state
+  const [forgotEmail, setForgotEmail] = React.useState("")
+  const [isForgotSuccess, setIsForgotSuccess] = React.useState(false)
 
   // Sign Up state
   const [signupName, setSignupName] = React.useState("")
@@ -114,6 +121,34 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
     }
   }
 
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!forgotEmail.trim()) {
+      showToast("Email Required", "Please enter your registered email address", "warning")
+      return
+    }
+    setIsLoading(true)
+    try {
+      const res = await authService.resetPassword(forgotEmail.trim())
+      if (res.error) {
+        showToast("Reset Failed", res.error.message, "error")
+      } else {
+        setIsForgotSuccess(true)
+        showToast(
+          language === "es" ? "Correo Enviado" : "Reset Link Sent",
+          language === "es"
+            ? "Revisa tu bandeja de entrada para restablecer tu contraseña."
+            : "Check your inbox for password reset instructions.",
+          "success"
+        )
+      }
+    } catch (err: any) {
+      showToast("Reset Error", err?.message || "Could not send reset instructions", "error")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
     <div className="w-full min-h-full flex flex-col justify-center items-center px-4 py-8 sm:px-6">
       {/* Centered Mobile Card Container */}
@@ -151,46 +186,56 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
               ? language === "es"
                 ? "Iniciar Sesión"
                 : "Welcome Back"
+              : mode === "signup"
+              ? language === "es"
+                ? "Crear Cuenta"
+                : "Create Account"
               : language === "es"
-              ? "Crear Cuenta"
-              : "Create Account"}
+              ? "Recuperar Contraseña"
+              : "Reset Password"}
           </h1>
           <p className="text-xs text-muted-foreground leading-relaxed">
             {mode === "signin"
               ? language === "es"
                 ? "Accede a tus charlas de seguridad, inspecciones de obra y pólizas COI."
                 : "Sign in to access safety briefs, jobsite inspections, and COIs."
+              : mode === "signup"
+              ? language === "es"
+                ? "Regístrate para comenzar a gestionar la seguridad en obra de tu cuadrilla."
+                : "Register your crew to start submitting digital safety briefs and checklists."
               : language === "es"
-              ? "Regístrate para comenzar a gestionar la seguridad en obra de tu cuadrilla."
-              : "Register your crew to start submitting digital safety briefs and checklists."}
+              ? "Ingresa tu correo para recibir un enlace seguro y restablecer tu contraseña."
+              : "Enter your registered email address to receive password reset instructions."}
           </p>
         </div>
 
-        {/* Mode Selector Tab (Sign In vs Sign Up) */}
-        <div className="grid grid-cols-2 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-bold shadow-inner">
-          <button
-            type="button"
-            onClick={() => setMode("signin")}
-            className={`py-2.5 rounded-xl transition-all cursor-pointer ${
-              mode === "signin"
-                ? "bg-background text-foreground shadow-xs font-black"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {language === "es" ? "Iniciar Sesión" : "Sign In"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("signup")}
-            className={`py-2.5 rounded-xl transition-all cursor-pointer ${
-              mode === "signup"
-                ? "bg-background text-foreground shadow-xs font-black"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {language === "es" ? "Crear Cuenta" : "Sign Up"}
-          </button>
-        </div>
+        {/* Mode Selector Tab (Sign In vs Sign Up - only show when not in forgot mode) */}
+        {mode !== "forgot" && (
+          <div className="grid grid-cols-2 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-bold shadow-inner">
+            <button
+              type="button"
+              onClick={() => setMode("signin")}
+              className={`py-2.5 rounded-xl transition-all cursor-pointer ${
+                mode === "signin"
+                  ? "bg-background text-foreground shadow-xs font-black"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {language === "es" ? "Iniciar Sesión" : "Sign In"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("signup")}
+              className={`py-2.5 rounded-xl transition-all cursor-pointer ${
+                mode === "signup"
+                  ? "bg-background text-foreground shadow-xs font-black"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {language === "es" ? "Crear Cuenta" : "Sign Up"}
+            </button>
+          </div>
+        )}
 
         {/* ================= SIGN IN FORM ================= */}
         {mode === "signin" && (
@@ -253,6 +298,18 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                   />
                   <span>{language === "es" ? "Recordarme" : "Keep me signed in"}</span>
                 </label>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotEmail(loginEmail)
+                    setIsForgotSuccess(false)
+                    setMode("forgot")
+                  }}
+                  className="font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  {language === "es" ? "¿Olvidaste tu contraseña?" : "Forgot password?"}
+                </button>
               </div>
             </div>
 
@@ -264,6 +321,81 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
               <span>{isLoading ? (language === "es" ? "Iniciando..." : "Signing In...") : language === "es" ? "Iniciar Sesión" : "Sign In"}</span>
               <ArrowRight className="size-4" />
             </Button>
+          </form>
+        )}
+
+        {/* ================= FORGOT PASSWORD FORM ================= */}
+        {mode === "forgot" && (
+          <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
+            {isForgotSuccess ? (
+              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-2.5">
+                <div className="size-10 rounded-full bg-emerald-500/20 text-emerald-600 flex items-center justify-center mx-auto">
+                  <Check className="size-5" />
+                </div>
+                <h3 className="text-sm font-bold text-foreground">
+                  {language === "es" ? "Revisa tu correo" : "Check Your Email"}
+                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {language === "es"
+                    ? `Hemos enviado las instrucciones para restablecer tu contraseña a ${forgotEmail}.`
+                    : `We've sent a password reset link to ${forgotEmail}.`}
+                </p>
+                <Button
+                  type="button"
+                  onClick={() => setMode("signin")}
+                  className="w-full h-10 text-xs font-bold bg-primary text-white rounded-xl mt-2 cursor-pointer"
+                >
+                  {language === "es" ? "Volver a Iniciar Sesión" : "Back to Sign In"}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+                    {language === "es" ? "Correo Electrónico" : "Email Address"}
+                  </label>
+                  <div className="relative">
+                    <Mail className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      type="email"
+                      required
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder="name@company.com"
+                      className="pl-10 h-11 text-xs rounded-2xl border-border/80 bg-background"
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full h-12 text-sm font-black bg-primary hover:bg-primary/90 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
+                >
+                  <KeyRound className="size-4" />
+                  <span>
+                    {isLoading
+                      ? language === "es"
+                        ? "Enviando enlace..."
+                        : "Sending reset link..."
+                      : language === "es"
+                      ? "Enviar Instrucciones"
+                      : "Send Reset Link"}
+                  </span>
+                </Button>
+
+                <div className="text-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setMode("signin")}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <ArrowLeft className="size-3.5" />
+                    <span>{language === "es" ? "Volver a Iniciar Sesión" : "Back to Sign In"}</span>
+                  </button>
+                </div>
+              </>
+            )}
           </form>
         )}
 

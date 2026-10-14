@@ -114,4 +114,14 @@ export const authService = {
     if (!isSupabaseConfigured) return
     await supabase.auth.signOut()
   },
+
+  async resetPassword(email: string) {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: new Error("Supabase is not configured") as any }
+    }
+    const res = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/login`,
+    })
+    return res
+  },
 }
