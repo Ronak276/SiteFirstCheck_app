@@ -250,27 +250,27 @@ export function SafetyView() {
           <div className="flex items-center gap-1.5 min-w-0">
             <MapPin className="size-3.5 text-primary shrink-0" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground truncate font-semibold">
-              {activeJob.name} • Core & Shell
+              {activeJob.name} • {activeJob.trade || "Site Operations"}
             </span>
           </div>
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-800 border border-emerald-500/25 text-[10px] font-mono font-bold shrink-0">
             <span className="size-1.5 rounded-full bg-emerald-600 animate-pulse" />
-            <span>LIVE SYNC 06:12 AM</span>
+            <span>LIVE SYNC ACTIVE</span>
           </div>
         </div>
 
         <h2 className="text-base font-black tracking-tight leading-snug text-foreground">
           {language === "es"
-            ? "Lista de Verificación de Seguridad en Obra"
-            : "Concrete Pour Deck Safety Inspection"}
+            ? `Inspección Diaria de Seguridad - ${activeJob.trade || "General"}`
+            : `${activeJob.trade || "Site Safety"} Daily Field Inspection`}
         </h2>
 
         <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border/60 pt-2.5 font-medium">
           <span className="flex items-center gap-1.5">
             <Clock className="size-3.5 text-primary" />
-            Shift: 07:00 - 15:30
+            Shift: Active Day Shift
           </span>
-          <span className="text-primary font-bold">Ready for 400yd³ Pour</span>
+          <span className="text-primary font-bold">Assigned: #{activeJob.jobNumber}</span>
         </div>
       </div>
 

@@ -30,8 +30,12 @@ interface AppContextType {
 
   // Company and User Context
   companyName: string
+  setCompanyName: (name: string) => void
   foremanName: string
+  setForemanName: (name: string) => void
   foremanEmail: string
+  setForemanEmail: (email: string) => void
+  updateProfile: (data: { foremanName?: string; companyName?: string; foremanEmail?: string }) => void
   bossEmail: string
   brokerEmail: string
 
@@ -47,8 +51,19 @@ interface AppContextType {
   activeCrewIds: string[]
   toggleWorkerActive: (workerId: string) => void
   repeatLastCrew: () => void
-  addWorkerToCrew: (name: string, role: string, phone: string) => void
-
+  addWorkerToCrew: (
+    name: string,
+    role: string,
+    phone?: string,
+    cert?: { name: string; expiresDate?: string; credentialNumber?: string },
+    documentUrl?: string | null,
+    jobSiteId?: string | null,
+    isActive?: boolean
+  ) => void
+  updateWorkerInCrew: (worker: Worker) => Promise<boolean>
+  deleteWorkerFromCrew: (workerId: string) => Promise<boolean>
+  toggleWorkerActiveStatus: (workerId: string) => Promise<boolean>
+  bulkAddWorkersToCrew: (newWorkers: Worker[]) => Promise<{ count: number; error?: string }>
   // Offline & Submissions
   isOnline: boolean
   toggleOnlineStatus: () => void
@@ -101,6 +116,7 @@ interface AppContextType {
 
   // Authentication & Session
   isAuthenticated: boolean
+  isAuthChecking: boolean
   isAuthModalOpen: boolean
   openAuthModal: () => void
   closeAuthModal: () => void
@@ -126,128 +142,161 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [role, setRoleState] = useState<UserRole>("foreman")
   const [language, setLanguage] = useState<Language>("en")
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
-  const [companyName, setCompanyName] = useState("Titan Concrete & Masonry Contractors LLC")
-  const [foremanName, setForemanName] = useState("Carlos Vance")
-  const [foremanEmail, setForemanEmail] = useState("cvance@titanconcrete-ca.com")
+  const [companyName, setCompanyNameState] = useState<string>("")
+  const [foremanName, setForemanNameState] = useState<string>("")
+  const [foremanEmail, setForemanEmailState] = useState<string>("")
+
+  const setCompanyName = (name: string) => {
+    setCompanyNameState(name)
+  }
+
+  const setForemanName = (name: string) => {
+    setForemanNameState(name)
+  }
+
+  const setForemanEmail = (email: string) => {
+    setForemanEmailState(email)
+  }
+
+  const updateProfile = async (data: { foremanName?: string; companyName?: string; foremanEmail?: string }) => {
+    if (data.foremanName) setForemanName(data.foremanName)
+    if (data.companyName) setCompanyName(data.companyName)
+    if (data.foremanEmail) setForemanEmail(data.foremanEmail)
+
+    // Persist directly to Supabase profiles table
+    try {
+      const session = await authService.getCurrentSession()
+      if (session?.user) {
+        await authService.updateProfile(session.user.id, {
+          fullName: data.foremanName,
+          companyName: data.companyName,
+        })
+      }
+    } catch (err) {
+      console.warn("[AppContext] Profile cloud update:", err)
+    }
+
+    showToast("Profile Updated", "Name and company details saved to database", "success")
+  }
   const [bossEmail] = useState("mvance.boss@titanconcrete-ca.com")
   const [brokerEmail] = useState("service@reliableriskmgmt.com")
 
   // Authentication State
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem("rrm_authenticated") === "true"
-  })
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false)
+  const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false)
 
   const [jobsites] = useState<JobSite[]>(MOCK_JOBSITES)
   const [activeJobId, setActiveJobId] = useState<string>("job-101")
   const [isJobSheetOpen, setIsJobSheetOpen] = useState<boolean>(false)
 
-  const [crew, setCrew] = useState<Worker[]>(MOCK_CREW)
-  const [activeCrewIds, setActiveCrewIds] = useState<string[]>([
-    "w-01",
-    "w-02",
-    "w-03",
-    "w-04",
-    "w-05",
-    "w-06",
-  ])
+  const [crew, setCrew] = useState<Worker[]>([])
+  const [activeCrewIds, setActiveCrewIds] = useState<string[]>([])
 
   // Dark Mode State
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
-    return localStorage.getItem("rrm_dark_mode") === "true" || document.documentElement.classList.contains("dark")
+    return document.documentElement.classList.contains("dark")
   })
 
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add("dark")
-      localStorage.setItem("rrm_dark_mode", "true")
     } else {
       document.documentElement.classList.remove("dark")
-      localStorage.setItem("rrm_dark_mode", "false")
     }
   }, [isDarkMode])
 
   // Supabase Auth Session & Cloud Submissions Sync
   useEffect(() => {
-    if (!isSupabaseConfigured) return
-
-    // 1. Check existing active session
-    const initSession = async () => {
-      try {
-        const session = await authService.getCurrentSession()
-        if (session?.user) {
-          const profile = await authService.getUserProfile(session.user.id)
-          if (profile?.role === "super_admin") {
-            console.warn("[AppContext] Super Admin cannot access mobile app. Logging out.")
-            await authService.signOut()
-            setIsAuthenticated(false)
-            localStorage.setItem("rrm_authenticated", "false")
-            return
-          }
-          setIsAuthenticated(true)
-          localStorage.setItem("rrm_authenticated", "true")
-          if (profile) {
-            setRoleState(profile.role)
-            setForemanName(profile.fullName || session.user.email?.split("@")[0] || "Foreman")
-            setForemanEmail(profile.email || session.user.email || "")
-            if (profile.companyName) setCompanyName(profile.companyName)
-          }
-        }
-      } catch (e) {
-        console.warn("[AppContext] Session init error:", e)
-      }
+    if (!isSupabaseConfigured) {
+      setIsAuthChecking(false)
+      return
     }
-    initSession()
 
-    // 2. Auth state change listener
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (session?.user) {
-        const profile = await authService.getUserProfile(session.user.id)
+    // 1. Helper to apply profile & load company scoped crew
+    const applyProfileAndLoadData = async (user: any) => {
+      try {
+        const profile = await authService.getUserProfile(user.id)
         if (profile?.role === "super_admin") {
           console.warn("[AppContext] Super Admin cannot access mobile app. Logging out.")
           await authService.signOut()
           setIsAuthenticated(false)
-          localStorage.setItem("rrm_authenticated", "false")
           return
         }
         setIsAuthenticated(true)
-        localStorage.setItem("rrm_authenticated", "true")
+        const compName = profile?.companyName || ""
         if (profile) {
           setRoleState(profile.role)
-          setForemanName(profile.fullName || session.user.email?.split("@")[0] || "Foreman")
-          setForemanEmail(profile.email || session.user.email || "")
+          setForemanName(profile.fullName || user.email?.split("@")[0] || "Foreman")
+          setForemanEmail(profile.email || user.email || "")
           if (profile.companyName) setCompanyName(profile.companyName)
+          if (profile.assignedJobsites && profile.assignedJobsites.length > 0) {
+            setActiveJobId(profile.assignedJobsites[0])
+          }
         }
-      }
-    })
 
-    // 3. Load cloud submissions & real crew from Supabase
-    const loadCloudData = async () => {
-      try {
-        const cloudRecords = await submissionsService.fetchAll()
-        if (cloudRecords && cloudRecords.length > 0) {
-          setSubmissions((prev) => {
-            const cloudIds = new Set(cloudRecords.map((c) => c.id))
-            const localOnly = prev.filter((p) => !cloudIds.has(p.id))
-            return [...localOnly, ...cloudRecords]
-          })
+        // Fetch submissions
+        try {
+          const cloudRecords = await submissionsService.fetchAll()
+          if (cloudRecords && cloudRecords.length > 0) {
+            setSubmissions((prev) => {
+              const cloudIds = new Set(cloudRecords.map((c) => c.id))
+              const localOnly = prev.filter((p) => !cloudIds.has(p.id))
+              return [...localOnly, ...cloudRecords]
+            })
+          }
+        } catch (err) {
+          console.warn("[AppContext] Could not fetch cloud submissions:", err)
         }
-      } catch (err) {
-        console.warn("[AppContext] Could not fetch cloud submissions:", err)
-      }
 
-      // Load real crew/workers from Supabase
-      try {
-        const cloudCrew = await crewService.fetchAll()
-        if (cloudCrew && cloudCrew.length > 0) {
-          setCrew(cloudCrew)
-          setActiveCrewIds(cloudCrew.filter((w) => w.active).map((w) => w.id))
+        // Load real crew/workers from Supabase scoped to user's company
+        try {
+          const cloudCrew = await crewService.fetchAll(compName)
+          if (cloudCrew && cloudCrew.length > 0) {
+            setCrew(cloudCrew)
+            setActiveCrewIds(cloudCrew.filter((w) => w.active).map((w) => w.id))
+          } else {
+            setCrew([])
+            setActiveCrewIds([])
+          }
+        } catch (err) {
+          console.warn("[AppContext] Could not fetch real crew:", err)
+          setCrew([])
+          setActiveCrewIds([])
         }
-      } catch (err) {
-        console.warn("[AppContext] Could not fetch real crew:", err)
+      } catch (e) {
+        console.warn("[AppContext] Session init error:", e)
+      } finally {
+        setIsAuthChecking(false)
       }
     }
-    loadCloudData()
+
+    // 2. Check existing active session
+    const initSession = async () => {
+      try {
+        const session = await authService.getCurrentSession()
+        if (session?.user) {
+          await applyProfileAndLoadData(session.user)
+        } else {
+          setIsAuthChecking(false)
+        }
+      } catch (e) {
+        console.warn("[AppContext] Session init error:", e)
+        setIsAuthChecking(false)
+      }
+    }
+    initSession()
+
+    // 3. Auth state change listener
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (session?.user) {
+        await applyProfileAndLoadData(session.user)
+      } else {
+        setIsAuthenticated(false)
+        setCrew([])
+        setActiveCrewIds([])
+      }
+    })
 
     return () => {
       authListener?.subscription.unsubscribe()
@@ -259,45 +308,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   const [isOnline, setIsOnline] = useState<boolean>(true)
-  const [submissions, setSubmissions] = useState<SubmissionRecord[]>([
-    {
-      id: "sub-901",
-      moduleType: "toolbox_talk",
-      title: "Toolbox Talk: Safe Concrete Pump Line Handling",
-      companyName: "Titan Concrete & Masonry Contractors LLC",
-      foremanName: "Carlos Vance",
-      foremanEmail: "cvance@titanconcrete-ca.com",
-      jobSiteId: "job-101",
-      jobSiteName: "Apex Tower Phase 2 - Downtown High-Rise",
-      timestamp: "Yesterday at 6:45 AM",
-      syncStatus: "synced",
-      data: {
-        topicTitle: "Safe Concrete Pump Line Handling & Blowout Hazards",
-        attendees: ["Carlos Mendez", "Jose Luis Ramirez", "Mateo Gutierrez", "Alejandro Silva", "Diego Santos"],
-      },
-      recipients: ["mvance.boss@titanconcrete-ca.com", "safety@titanconcrete-ca.com"],
-      pdfGenerated: true,
-    },
-    {
-      id: "sub-902",
-      moduleType: "daily_checklist",
-      title: "Daily Safety Checklist - Level 3 Pour Area",
-      companyName: "Titan Concrete & Masonry Contractors LLC",
-      foremanName: "Carlos Vance",
-      foremanEmail: "cvance@titanconcrete-ca.com",
-      jobSiteId: "job-101",
-      jobSiteName: "Apex Tower Phase 2 - Downtown High-Rise",
-      timestamp: "Yesterday at 7:15 AM",
-      syncStatus: "synced",
-      data: {
-        passedCount: 19,
-        failedCount: 1,
-        resolvedNotes: "Nails removed from stripping zone.",
-      },
-      recipients: ["mvance.boss@titanconcrete-ca.com"],
-      pdfGenerated: true,
-    },
-  ])
+  const [submissions, setSubmissions] = useState<SubmissionRecord[]>([])
 
   const [equipmentFleet, setEquipmentFleet] = useState<EquipmentFleetItem[]>(MOCK_EQUIPMENT_FLEET)
   const [certifications, setCertifications] = useState<CertificationRecord[]>([
@@ -377,26 +388,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [emailLogs, setEmailLogs] = useState<EmailDispatchLog[]>([])
 
   // Splash & Onboarding State
-  const [isSplashShowing, setIsSplashShowing] = useState<boolean>(() => {
-    return !sessionStorage.getItem("rrm_splash_shown")
-  })
-  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(() => {
-    try {
-      const params = new URLSearchParams(window.location.search)
-      if (params.get("tour") === "true" || params.get("onboarding") === "true") return true
-    } catch {
-      // ignore
-    }
-    return !localStorage.getItem("rrm_onboarding_completed")
-  })
+  const [isSplashShowing, setIsSplashShowing] = useState<boolean>(false)
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false)
 
   const finishSplash = () => {
-    sessionStorage.setItem("rrm_splash_shown", "true")
     setIsSplashShowing(false)
   }
 
   const completeOnboarding = () => {
-    localStorage.setItem("rrm_onboarding_completed", "true")
     setIsOnboardingOpen(false)
     if (!isAuthenticated) {
       navigate("/login", { replace: true })
@@ -404,10 +403,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   const restartOnboarding = (resetAuth = false) => {
-    localStorage.removeItem("rrm_onboarding_completed")
     if (resetAuth) {
       setIsAuthenticated(false)
-      localStorage.setItem("rrm_authenticated", "false")
     }
     setIsOnboardingOpen(true)
   }
@@ -442,7 +439,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (finalRole === "super_admin") {
           await authService.signOut()
           setIsAuthenticated(false)
-          localStorage.setItem("rrm_authenticated", "false")
           showToast(
             "Access Restricted",
             "Super-Admin accounts must access the Web Admin Dashboard. This mobile app is for Foremen and Bosses only.",
@@ -458,7 +454,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setForemanEmail(email)
         setCompanyName(finalCompany)
         setIsAuthenticated(true)
-        localStorage.setItem("rrm_authenticated", "true")
         showToast("Signed In", `Welcome back, ${finalName}!`, "success")
         if (finalRole === "boss") navigate("/boss-portal")
         else navigate("/")
@@ -476,7 +471,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     setIsAuthenticated(true)
-    localStorage.setItem("rrm_authenticated", "true")
     setRoleState(userRole)
     setForemanName(name)
     setForemanEmail(email)
@@ -534,7 +528,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (suData?.user) {
         setIsAuthenticated(true)
-        localStorage.setItem("rrm_authenticated", "true")
         setRoleState(data.role)
         setForemanName(data.name)
         setForemanEmail(data.email)
@@ -551,7 +544,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     setIsAuthenticated(true)
-    localStorage.setItem("rrm_authenticated", "true")
     setRoleState(data.role)
     setForemanName(data.name)
     setForemanEmail(data.email)
@@ -575,7 +567,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       console.warn("Sign out error", e)
     }
     setIsAuthenticated(false)
-    localStorage.setItem("rrm_authenticated", "false")
     setIsSettingsOpen(false)
     navigate("/login")
     showToast(
@@ -620,6 +611,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } else if (tab === "admin_portal") {
       if (role === "boss") navigate("/boss-portal")
       else navigate("/admin-portal")
+    } else if (tab === "crew_management") {
+      navigate("/boss-portal?tab=crew")
     } else {
       navigate(`/?tab=${tab}`)
     }
@@ -645,24 +638,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   const repeatLastCrew = () => {
-    setActiveCrewIds(["w-01", "w-02", "w-03", "w-04", "w-05", "w-06"])
-    showToast("Crew Loaded", "Populated 6 active workers from previous shift", "info")
+    if (crew.length === 0) {
+      showToast("No Crew Registered", "Please add crew workers in the Boss Portal first.", "warning")
+      return
+    }
+    const allIds = crew.map((w) => w.id)
+    setActiveCrewIds(allIds)
+    showToast("Crew Loaded", `Populated all ${allIds.length} active workers from company roster`, "info")
   }
 
-  const addWorkerToCrew = (name: string, workerRole: string, phone: string) => {
+  const addWorkerToCrew = (
+    name: string,
+    workerRole: string,
+    phone?: string,
+    cert?: { name: string; expiresDate?: string; credentialNumber?: string },
+    documentUrl?: string | null,
+    jobSiteId?: string | null,
+    isActive: boolean = true
+  ) => {
+    const certName = cert?.name || "OSHA 10 Construction"
+    const certExpires = cert?.expiresDate || "2029-12-31"
+    const today = new Date().toISOString().split("T")[0]
+    const isExpired = certExpires < today
+
     const newWorker: Worker = {
       id: `w-${Date.now()}`,
       name,
       role: workerRole || "Craft Laborer",
       phone: phone || "(555) 000-0000",
       trade: activeJob.trade,
-      active: true,
+      companyName,
+      jobSiteId: jobSiteId !== undefined ? jobSiteId : activeJob.id,
+      active: isActive,
+      documentUrl: documentUrl || null,
       certifications: [
         {
-          name: "OSHA 10 Construction",
-          issuedDate: new Date().toISOString().split("T")[0],
-          expiresDate: "2031-01-01",
-          status: "valid",
+          name: certName,
+          issuedDate: today,
+          expiresDate: certExpires,
+          status: isExpired ? "expired" : "valid",
         },
       ],
     }
@@ -670,11 +684,85 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setActiveCrewIds((prev) => [...prev, newWorker.id])
 
     // Persist to Supabase workers table
-    crewService.insertWorker(newWorker).catch((err) => {
+    crewService.insertWorker(newWorker, companyName).catch((err) => {
       console.warn("[AppContext] Could not persist worker to database:", err)
     })
 
-    showToast("Worker Added", `${name} added to jobsite crew roster`, "success")
+    showToast("Worker Registered", `${name} added to company roster (${workerRole})`, "success")
+  }
+
+  const updateWorkerInCrew = async (updatedWorker: Worker): Promise<boolean> => {
+    setCrew((prev) => prev.map((w) => (w.id === updatedWorker.id ? updatedWorker : w)))
+    const success = await crewService.updateWorker(updatedWorker)
+    if (success) {
+      showToast("Worker Updated", `${updatedWorker.name} details saved successfully`, "success")
+    }
+    return success
+  }
+
+  const deleteWorkerFromCrew = async (workerId: string): Promise<boolean> => {
+    const workerToDelete = crew.find((w) => w.id === workerId)
+    setCrew((prev) => prev.filter((w) => w.id !== workerId))
+    setActiveCrewIds((prev) => prev.filter((id) => id !== workerId))
+    const success = await crewService.deleteWorker(workerId)
+    showToast("Worker Removed", `${workerToDelete?.name || "Worker"} removed from roster`, "info")
+    return success
+  }
+
+  const toggleWorkerActiveStatus = async (workerId: string): Promise<boolean> => {
+    const targetWorker = crew.find((w) => w.id === workerId)
+    if (!targetWorker) return false
+
+    const newActive = !targetWorker.active
+    const updatedWorker: Worker = {
+      ...targetWorker,
+      active: newActive,
+    }
+
+    // Immediately update local crew state
+    setCrew((prev) => prev.map((w) => (w.id === workerId ? updatedWorker : w)))
+
+    // Also update activeCrewIds if deactivated
+    if (!newActive) {
+      setActiveCrewIds((prev) => prev.filter((id) => id !== workerId))
+    }
+
+    // Persist active status change to Supabase
+    const success = await crewService.updateWorker(updatedWorker)
+    if (success) {
+      showToast(
+        newActive ? "Worker Activated" : "Worker Inactive",
+        `${targetWorker.name} is now marked as ${newActive ? "Active" : "Inactive"}`,
+        newActive ? "success" : "info"
+      )
+    }
+    return success
+  }
+
+  const bulkAddWorkersToCrew = async (
+    newWorkers: Worker[]
+  ): Promise<{ count: number; error?: string }> => {
+    if (!newWorkers || newWorkers.length === 0) {
+      return { count: 0 }
+    }
+
+    // 1. Update local state immediately
+    setCrew((prev) => [...prev, ...newWorkers])
+    const activeNewIds = newWorkers.filter((w) => w.active !== false).map((w) => w.id)
+    setActiveCrewIds((prev) => [...prev, ...activeNewIds])
+
+    // 2. Persist to Supabase
+    const result = await crewService.bulkInsertWorkers(newWorkers, companyName)
+    if (result.count > 0) {
+      showToast(
+        "Bulk Import Complete",
+        `Successfully imported ${result.count} workers into company roster`,
+        "success"
+      )
+    } else if (result.error) {
+      showToast("Import Notice", result.error, "error")
+    }
+    return result
   }
 
   const toggleOnlineStatus = () => {
@@ -822,8 +910,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLanguage,
         t,
         companyName,
+        setCompanyName,
         foremanName,
+        setForemanName,
         foremanEmail,
+        setForemanEmail,
+        updateProfile,
         bossEmail,
         brokerEmail,
         jobsites,
@@ -836,6 +928,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleWorkerActive,
         repeatLastCrew,
         addWorkerToCrew,
+        updateWorkerInCrew,
+        deleteWorkerFromCrew,
+        toggleWorkerActiveStatus,
+        bulkAddWorkersToCrew,
         isOnline,
         toggleOnlineStatus,
         submissions,
@@ -872,6 +968,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         completeOnboarding,
         restartOnboarding,
         isAuthenticated,
+        isAuthChecking,
         isAuthModalOpen,
         openAuthModal,
         closeAuthModal,

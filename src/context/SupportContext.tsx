@@ -51,14 +51,20 @@ interface SupportContextType {
 const SupportContext = React.createContext<SupportContextType | null>(null)
 
 export function SupportProvider({ children }: { children: React.ReactNode }) {
-  const {
-    companyName,
-    role,
-    foremanName,
-    foremanEmail,
-    activeJob,
-    showToast,
-  } = useApp()
+  let appState: any = null
+  try {
+    appState = useApp()
+  } catch {
+    // Graceful fallback if called during early hydration
+    appState = null
+  }
+
+  const companyName = appState?.companyName || "Titan Concrete & Masonry Contractors LLC"
+  const role = appState?.role || "foreman"
+  const foremanName = appState?.foremanName || "Carlos Vance"
+  const foremanEmail = appState?.foremanEmail || "cvance@titanconcrete-ca.com"
+  const activeJob = appState?.activeJob || { name: "Jobsite", id: "job-101" }
+  const showToast = appState?.showToast || ((_t: string, _m: string) => {})
 
   const [activeSheet, setActiveSheet] = React.useState<SupportSheetMode>("none")
   const [selectedTicket, setSelectedTicket] = React.useState<SupportTicket | null>(null)

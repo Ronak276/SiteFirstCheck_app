@@ -44,6 +44,7 @@ export function ProfileSettingsScreen() {
     companyName,
     foremanName,
     foremanEmail,
+    updateProfile,
     bossEmail,
     brokerEmail,
     restartOnboarding,
@@ -53,6 +54,42 @@ export function ProfileSettingsScreen() {
     showToast,
     t,
   } = useApp()
+
+  const [isEditProfileOpen, setIsEditProfileOpen] = React.useState(false)
+  const [editName, setEditName] = React.useState(foremanName)
+  const [editCompany, setEditCompany] = React.useState(companyName)
+  const [editEmail, setEditEmail] = React.useState(foremanEmail)
+
+  React.useEffect(() => {
+    setEditName(foremanName)
+    setEditCompany(companyName)
+    setEditEmail(foremanEmail)
+  }, [foremanName, companyName, foremanEmail])
+
+  const getInitials = () => {
+    if (foremanName && foremanName.trim()) {
+      const parts = foremanName.trim().split(" ")
+      if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase()
+      }
+      return parts[0].slice(0, 2).toUpperCase()
+    }
+    return role === "foreman" ? "SF" : role === "boss" ? "MG" : "AD"
+  }
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editName.trim()) {
+      showToast("Name Required", "Please enter a valid name", "warning")
+      return
+    }
+    updateProfile({
+      foremanName: editName.trim(),
+      companyName: editCompany.trim() || "Titan Concrete & Masonry Contractors LLC",
+      foremanEmail: editEmail.trim() || foremanEmail,
+    })
+    setIsEditProfileOpen(false)
+  }
 
   const handleSelectRole = (newRole: "foreman" | "boss" | "super_admin") => {
     setRole(newRole)
@@ -67,7 +104,7 @@ export function ProfileSettingsScreen() {
 
   const handleSelectLanguage = (newLang: "en" | "es") => {
     setLanguage(newLang)
-    showToast(newLang === "es" ? "Idioma Actualizado" : "Language Updated", newLang === "es" ? "Cambiado a EspaÃ±ol" : "Switched to English", "success")
+    showToast(newLang === "es" ? "Idioma Actualizado" : "Language Updated", newLang === "es" ? "Cambiado a Español" : "Switched to English", "success")
   }
 
   const handleOpenEmergency = () => {
@@ -88,7 +125,7 @@ export function ProfileSettingsScreen() {
         </button>
 
         <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
-          {language === "es" ? "ConfiguraciÃ³n" : "Settings & Profile"}
+          {language === "es" ? "Configuración" : "Settings & Profile"}
         </Badge>
       </div>
 
@@ -97,7 +134,7 @@ export function ProfileSettingsScreen() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-white font-black text-sm shadow-xs">
-              {role === "foreman" ? "SF" : role === "boss" ? "MG" : "AD"}
+              {getInitials()}
             </div>
             <div className="min-w-0">
               <h2 className="text-sm font-black text-foreground tracking-tight leading-snug truncate">
@@ -109,10 +146,89 @@ export function ProfileSettingsScreen() {
             </div>
           </div>
 
-          <Badge className="bg-primary text-white text-[10px] font-bold px-2.5 py-1 shrink-0 shadow-2xs">
-            {role === "foreman" ? t.foreman : role === "boss" ? t.boss : t.superAdmin}
-          </Badge>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => setIsEditProfileOpen(!isEditProfileOpen)}
+              className="text-[10px] font-bold h-7 rounded-lg border-primary/30 text-primary hover:bg-primary/10"
+            >
+              {isEditProfileOpen ? "Cancel" : "Edit Profile"}
+            </Button>
+            <Badge className="bg-primary text-white text-[10px] font-bold px-2 py-1 shadow-2xs">
+              {role === "foreman" ? t.foreman : role === "boss" ? t.boss : t.superAdmin}
+            </Badge>
+          </div>
         </div>
+
+        {/* Dynamic Inline Profile Editor */}
+        {isEditProfileOpen && (
+          <form onSubmit={handleSaveProfile} className="p-3.5 rounded-2xl bg-background/95 border border-primary/30 space-y-3 animate-in fade-in duration-150">
+            <h4 className="text-xs font-bold text-foreground">Edit Account & Contractor Details</h4>
+            <div className="space-y-2">
+              <div>
+                <label className="text-[10.5px] font-semibold text-muted-foreground block mb-1">
+                  Full Name / Foreman Name
+                </label>
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full rounded-xl border border-border/80 bg-background px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-primary"
+                  placeholder="Carlos Vance"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="text-[10.5px] font-semibold text-muted-foreground block mb-1">
+                  Company / Organization Name
+                </label>
+                <input
+                  type="text"
+                  value={editCompany}
+                  onChange={(e) => setEditCompany(e.target.value)}
+                  className="w-full rounded-xl border border-border/80 bg-background px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-primary"
+                  placeholder="ABC Construction LLC"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="text-[10.5px] font-semibold text-muted-foreground block mb-1">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  className="w-full rounded-xl border border-border/80 bg-background px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-primary"
+                  placeholder="foreman@company.com"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setIsEditProfileOpen(false)}
+                className="text-[11px] h-7"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="xs"
+                className="bg-primary text-white text-[11px] font-bold h-7 px-3 rounded-lg shadow-2xs"
+              >
+                Save Changes
+              </Button>
+            </div>
+          </form>
+        )}
 
         <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border/60 pt-2.5 font-medium">
           <span className="text-[10.5px] font-mono">ID: #RRM-9941</span>

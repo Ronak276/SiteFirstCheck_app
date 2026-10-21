@@ -394,42 +394,56 @@ export function ToolboxTalkModule() {
               </CardHeader>
               <CardContent className="space-y-2.5 pt-0">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {crew.map((worker) => {
-                    const isAttending = activeCrewIds.includes(worker.id)
-                    return (
-                      <div
-                        key={worker.id}
-                        onClick={() => toggleWorkerActive(worker.id)}
-                        className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer ${
-                          isAttending
-                            ? "border-primary bg-primary/5 shadow-xs"
-                            : "border-border/60 bg-muted/20 opacity-60 hover:opacity-100"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          {isAttending ? (
-                            <CheckSquare className="size-4 text-primary shrink-0" />
-                          ) : (
-                            <Square className="size-4 text-muted-foreground shrink-0" />
-                          )}
-                          <div className="truncate">
-                            <p className="text-xs font-semibold text-foreground truncate">
-                              {worker.name}
-                            </p>
-                            <p className="text-[10px] text-muted-foreground truncate">
-                              {worker.role}
-                            </p>
-                          </div>
-                        </div>
-
-                        {isAttending && (
-                          <Badge variant="success" className="text-[9px] h-4 px-1.5">
-                            Signed
-                          </Badge>
-                        )}
+                  {crew.filter((w) => w.jobSiteId === activeJob.id).length === 0 ? (
+                    <div className="sm:col-span-2 p-5 rounded-xl border border-dashed border-border/80 bg-muted/20 text-center space-y-2">
+                      <div className="mx-auto flex size-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
+                        <Users className="size-4" />
                       </div>
-                    )
-                  })}
+                      <p className="text-xs font-bold text-foreground">No Crew Assigned to #{activeJob.jobNumber}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        The Boss has not assigned workers to this site yet.
+                      </p>
+                    </div>
+                  ) : (
+                    crew
+                      .filter((w) => w.jobSiteId === activeJob.id)
+                      .map((worker) => {
+                        const isAttending = activeCrewIds.includes(worker.id)
+                        return (
+                          <div
+                            key={worker.id}
+                            onClick={() => toggleWorkerActive(worker.id)}
+                            className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer ${
+                              isAttending
+                                ? "border-primary bg-primary/5 shadow-xs"
+                                : "border-border/60 bg-muted/20 opacity-60 hover:opacity-100"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              {isAttending ? (
+                                <CheckSquare className="size-4 text-primary shrink-0" />
+                              ) : (
+                                <Square className="size-4 text-muted-foreground shrink-0" />
+                              )}
+                              <div className="truncate">
+                                <p className="text-xs font-semibold text-foreground truncate">
+                                  {worker.name}
+                                </p>
+                                <p className="text-[10px] text-muted-foreground truncate">
+                                  {worker.role}
+                                </p>
+                              </div>
+                            </div>
+
+                            {isAttending && (
+                              <Badge variant="success" className="text-[9px] h-4 px-1.5">
+                                Signed
+                              </Badge>
+                            )}
+                          </div>
+                        )
+                      })
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-2">

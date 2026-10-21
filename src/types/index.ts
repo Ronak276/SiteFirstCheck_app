@@ -39,6 +39,9 @@ export interface Worker {
   phone: string
   trade: string
   active: boolean
+  companyName?: string | null
+  jobSiteId?: string | null
+  documentUrl?: string | null
   certifications: {
     name: string
     issuedDate: string

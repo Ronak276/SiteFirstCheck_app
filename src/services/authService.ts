@@ -8,6 +8,7 @@ export interface UserProfile {
   companyName: string
   role: UserRole
   phone?: string
+  assignedJobsites?: string[]
 }
 
 export const authService = {
@@ -44,6 +45,7 @@ export const authService = {
         companyName: data.company_name || "",
         role: (data.role as UserRole) || "foreman",
         phone: data.phone || "",
+        assignedJobsites: data.assigned_jobsites || [],
       }
     } catch (err) {
       console.error("[authService] Error fetching profile:", err)
@@ -108,6 +110,30 @@ export const authService = {
     }
 
     return res
+  },
+
+  async updateProfile(userId: string, data: { fullName?: string; companyName?: string; phone?: string }): Promise<boolean> {
+    if (!isSupabaseConfigured) return false
+    try {
+      const updateData: any = { updated_at: new Date().toISOString() }
+      if (data.fullName !== undefined) updateData.full_name = data.fullName
+      if (data.companyName !== undefined) updateData.company_name = data.companyName
+      if (data.phone !== undefined) updateData.phone = data.phone
+
+      const { error } = await supabase
+        .from("profiles")
+        .update(updateData)
+        .eq("id", userId)
+
+      if (error) {
+        console.error("[authService] updateProfile error:", error.message)
+        return false
+      }
+      return true
+    } catch (err) {
+      console.error("[authService] updateProfile unexpected error:", err)
+      return false
+    }
   },
 
   async signOut() {

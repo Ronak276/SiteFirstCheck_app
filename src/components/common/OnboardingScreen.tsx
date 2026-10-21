@@ -66,13 +66,11 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
     if (currentSlide < slides.length - 1) {
       setCurrentSlide((prev) => prev + 1)
     } else {
-      localStorage.setItem("rrm_onboarding_completed", "true")
       onComplete()
     }
   }
 
   const handleSkip = () => {
-    localStorage.setItem("rrm_onboarding_completed", "true")
     onComplete()
   }
 

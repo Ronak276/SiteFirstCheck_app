@@ -12,12 +12,19 @@ import { OnboardingScreen } from "@/components/common/OnboardingScreen"
 export function MobileFrame({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   const mainRef = React.useRef<HTMLElement>(null)
-  const {
-    isSplashShowing,
-    finishSplash,
-    isOnboardingOpen,
-    completeOnboarding,
-  } = useApp()
+  
+  // Safely retrieve App Context (guards against HMR / early hydration race conditions)
+  let appState: any = null
+  try {
+    appState = useApp()
+  } catch {
+    appState = null
+  }
+
+  const isSplashShowing = appState?.isSplashShowing ?? false
+  const finishSplash = appState?.finishSplash ?? (() => {})
+  const isOnboardingOpen = appState?.isOnboardingOpen ?? false
+  const completeOnboarding = appState?.completeOnboarding ?? (() => {})
 
   const isLoginPage = location.pathname === "/login"
 

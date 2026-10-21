@@ -1,4 +1,4 @@
-﻿import * as React from "react"
+import * as React from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { AppProvider, useApp } from "@/context/AppContext"
 import { MobileFrame } from "@/components/layout/MobileFrame"
@@ -41,7 +41,18 @@ function ProtectedRoute({
   children: React.ReactNode
   allowedRoles?: UserRole[]
 }) {
-  const { isAuthenticated, isOnboardingOpen, role } = useApp()
+  const { isAuthenticated, isAuthChecking, isOnboardingOpen, role } = useApp()
+
+  if (isAuthChecking) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+          <p className="text-xs text-muted-foreground font-mono">Restoring session...</p>
+        </div>
+      </div>
+    )
+  }
 
   if (!isAuthenticated && !isOnboardingOpen) {
     return <Navigate to="/login" replace />
