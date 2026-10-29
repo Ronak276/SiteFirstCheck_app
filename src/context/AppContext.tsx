@@ -255,7 +255,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // Load jobsites from Supabase scoped to user's company
         try {
                     const cloudJobsites = await jobsitesService.fetchAll(compName)
-          console.log("[DEBUG] jobsites:", JSON.stringify(compName), cloudJobsites)
           setJobsites(cloudJobsites)
         } catch (err) {
           console.warn("[AppContext] Could not fetch jobsites:", err)
