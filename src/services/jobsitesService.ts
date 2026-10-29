@@ -1,20 +1,19 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import type { JobSite } from "@/types"
-import { MOCK_JOBSITES } from "@/data/mockData"
+
 
 export const jobsitesService = {
-  async fetchAll(): Promise<JobSite[]> {
-    if (!isSupabaseConfigured) return MOCK_JOBSITES
+  async fetchAll(companyName: string): Promise<JobSite[]> {
+    if (!isSupabaseConfigured) return []
     try {
       const { data, error } = await supabase
         .from("jobsites")
         .select("*")
+        .eq("company_name", companyName)
         .order("created_at", { ascending: false })
 
-      if (error || !data || data.length === 0) {
-        return MOCK_JOBSITES
-      }
-
+      if (error) throw error
+      if (!data) return []
       return data.map((row: any) => ({
         id: row.id,
         name: row.name,
@@ -29,15 +28,25 @@ export const jobsitesService = {
         gcEmail: row.gc_email || "",
         trade: row.trade || "General Construction",
         status: (row.status || "active") as any,
-        emergencyHospital: row.emergency_hospital || {},
-        urgentCare: row.urgent_care || {},
+        emergencyHospital: {
+          name: row.emergency_hospital?.name || "",
+          address: row.emergency_hospital?.address || "",
+          phone: row.emergency_hospital?.phone || "",
+          distanceMiles: row.emergency_hospital?.distanceMiles ?? 0,
+        },
+        urgentCare: {
+          name: row.urgent_care?.name || "",
+          address: row.urgent_care?.address || "",
+          phone: row.urgent_care?.phone || "",
+        },
         musterPoint: row.muster_point || "",
         utilityEmergency: row.utility_emergency || "",
+        accessGateInstructions: row.access_gate_instructions || "",
         activeCrewCount: row.active_crew_count || 0,
       }))
     } catch (err) {
       console.error("[jobsitesService] Error fetching jobsites:", err)
-      return MOCK_JOBSITES
+      return []
     }
   },
 
@@ -62,6 +71,7 @@ export const jobsitesService = {
         urgent_care: site.urgentCare,
         muster_point: site.musterPoint,
         utility_emergency: site.utilityEmergency,
+        access_gate_instructions: site.accessGateInstructions ?? null,
         active_crew_count: site.activeCrewCount,
       })
       if (error) {

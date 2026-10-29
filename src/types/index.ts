@@ -29,6 +29,7 @@ export interface JobSite {
   }
   musterPoint: string
   utilityEmergency: string
+  accessGateInstructions?: string
   activeCrewCount: number
 }
 

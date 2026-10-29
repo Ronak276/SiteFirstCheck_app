@@ -38,7 +38,7 @@ export function MobileFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="fixed inset-0 h-[100dvh] w-full max-w-full bg-background text-foreground flex flex-col justify-between font-sans selection:bg-primary/20 overflow-hidden">
-      <div className="w-full max-w-2xl mx-auto flex-1 flex flex-col h-full max-h-[100dvh] bg-background border-x border-border/30 shadow-xs relative overflow-hidden">
+      <div className="w-full max-w-2xl md:max-w-4xl lg:max-w-6xl mx-auto flex-1 flex flex-col h-full max-h-[100dvh] bg-background border-x border-border/30 shadow-xs relative overflow-hidden">
         {/* Global Native App Header - Fixed Top (hidden on login) */}
         {!isLoginPage && <NativeHeader />}
 

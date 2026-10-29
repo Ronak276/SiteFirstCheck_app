@@ -26,7 +26,9 @@ export function EmergencyInfoModule() {
   const [copiedAddress, setCopiedAddress] = React.useState(false)
 
   const handleCopyAddress = () => {
-    const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityStateZip} (Access: Gate 3 on Grand Ave)`
+    // const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityStateZip} (Access: Gate 3 on Grand Ave)`
+    const gate = activeJob.accessGateInstructions
+const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityStateZip}${gate ? ` (Access: ${gate})` : ""}`
     navigator.clipboard?.writeText(fullText)
     setCopiedAddress(true)
     showToast("Address Copied", "Jobsite GPS & street address copied to clipboard", "success")
@@ -127,9 +129,14 @@ export function EmergencyInfoModule() {
           <p className="text-xs font-mono text-rose-700 dark:text-rose-400 font-bold">
             {activeJob.address}, {activeJob.cityStateZip}
           </p>
-          <p className="text-[11px] text-muted-foreground leading-snug pt-0.5">
+          {/* <p className="text-[11px] text-muted-foreground leading-snug pt-0.5">
             <strong className="text-foreground">Access Gate:</strong> Gate 3 on Grand Ave (Opposite Construction Trailer)
-          </p>
+          </p> */}
+          {activeJob.accessGateInstructions && (
+  <p className="text-[11px] text-muted-foreground leading-snug pt-0.5">
+    <strong className="text-foreground">Access Gate:</strong> {activeJob.accessGateInstructions}
+  </p>
+)}
         </div>
       </div>
 

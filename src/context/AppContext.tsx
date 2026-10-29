@@ -12,14 +12,13 @@ import type {
   CertificationRecord,
 } from "@/types"
 import {
-  MOCK_JOBSITES,
   MOCK_CREW,
   MOCK_EQUIPMENT_FLEET,
-} from "@/data/mockData"
+} from "@/data/mockData"  
 import { TRANSLATIONS } from "@/locales/translations"
 import { ToastNotification, type ToastMessage } from "@/components/common/ToastNotification"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
-import { authService, submissionsService, crewService } from "@/services"
+import { authService, submissionsService, crewService, jobsitesService } from "@/services"
 
 interface AppContextType {
   role: UserRole
@@ -186,8 +185,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false)
 
-  const [jobsites] = useState<JobSite[]>(MOCK_JOBSITES)
-  const [activeJobId, setActiveJobId] = useState<string>("job-101")
+  const [jobsites, setJobsites] = useState<JobSite[]>([])
+  const [activeJobId, setActiveJobId] = useState<string>("")
   const [isJobSheetOpen, setIsJobSheetOpen] = useState<boolean>(false)
 
   const [crew, setCrew] = useState<Worker[]>([])
@@ -247,6 +246,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         } catch (err) {
           console.warn("[AppContext] Could not fetch cloud submissions:", err)
+        }
+
+        // Load jobsites from Supabase scoped to user's company
+        try {
+          const cloudJobsites = await jobsitesService.fetchAll(compName)
+          setJobsites(cloudJobsites)
+        } catch (err) {
+          console.warn("[AppContext] Could not fetch jobsites:", err)
+          setJobsites([])
         }
 
         // Load real crew/workers from Supabase scoped to user's company
@@ -576,7 +584,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     )
   }
 
-  const activeJob = jobsites.find((j) => j.id === activeJobId) || jobsites[0]
+  // const activeJob = jobsites.find((j) => j.id === activeJobId) || jobsites[0]
+    const EMPTY_JOB: JobSite = {
+    id: "",
+    name: "No jobsite assigned",
+    jobNumber: "",
+    address: "",
+    cityStateZip: "",
+    superintendent: "",
+    superPhone: "",
+    gcCompany: "",
+    gcContact: "",
+    gcPhone: "",
+    gcEmail: "",
+    trade: "",
+    status: "active",
+    emergencyHospital: { name: "", address: "", phone: "", distanceMiles: 0 },
+    urgentCare: { name: "", address: "", phone: "" },
+    musterPoint: "",
+    utilityEmergency: "",
+    accessGateInstructions: "",
+    activeCrewCount: 0,
+  }
+  const activeJob = jobsites.find((j) => j.id === activeJobId) || jobsites[0] || EMPTY_JOB
+
+
+
+  
   const t = TRANSLATIONS[language]
   const pendingCount = submissions.filter((s) => s.syncStatus === "pending" || s.syncStatus === "draft").length
 
