@@ -64,6 +64,12 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
   const [signupPassword, setSignupPassword] = React.useState("")
   const [agreeTerms, setAgreeTerms] = React.useState(true)
 
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      navigate(role === "boss" ? "/boss-portal" : "/", { replace: true })
+    }
+  }, [isAuthenticated, navigate, role])
+
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!loginEmail.trim()) {

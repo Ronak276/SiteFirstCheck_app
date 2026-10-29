@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react"
 import { useNavigate, useLocation } from "react-router-dom"
+import type { User } from "@supabase/supabase-js"
 import type {
   JobSite,
   Worker,
@@ -212,16 +213,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
+    let isActive = true
+
     // 1. Helper to apply profile & load company scoped crew
-    const applyProfileAndLoadData = async (user: any) => {
+    const applyProfileAndLoadData = async (user: User) => {
       try {
         const profile = await authService.getUserProfile(user.id)
         if (profile?.role === "super_admin") {
           console.warn("[AppContext] Super Admin cannot access mobile app. Logging out.")
           await authService.signOut()
-          setIsAuthenticated(false)
+          if (isActive) setIsAuthenticated(false)
           return
         }
+        if (!isActive) return
         setIsAuthenticated(true)
         const compName = profile?.companyName || ""
         if (profile) {
@@ -250,7 +254,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         // Load jobsites from Supabase scoped to user's company
         try {
-          const cloudJobsites = await jobsitesService.fetchAll(compName)
+                    const cloudJobsites = await jobsitesService.fetchAll(compName)
+          console.log("[DEBUG] jobsites:", JSON.stringify(compName), cloudJobsites)
           setJobsites(cloudJobsites)
         } catch (err) {
           console.warn("[AppContext] Could not fetch jobsites:", err)
@@ -275,38 +280,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } catch (e) {
         console.warn("[AppContext] Session init error:", e)
       } finally {
-        setIsAuthChecking(false)
+        if (isActive) setIsAuthChecking(false)
       }
     }
 
-    // 2. Check existing active session
-    const initSession = async () => {
-      try {
-        const session = await authService.getCurrentSession()
-        if (session?.user) {
-          await applyProfileAndLoadData(session.user)
-        } else {
+    // Read the persisted session explicitly; INITIAL_SESSION timing can vary
+    // depending on when the Supabase client finishes restoring browser storage.
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION") return
+
+      if (session?.user) {
+        window.setTimeout(() => {
+          if (isActive) void applyProfileAndLoadData(session.user)
+        }, 0)
+      } else {
+        if (isActive) {
+          setIsAuthenticated(false)
+          setCrew([])
+          setActiveCrewIds([])
           setIsAuthChecking(false)
         }
-      } catch (e) {
-        console.warn("[AppContext] Session init error:", e)
-        setIsAuthChecking(false)
-      }
-    }
-    initSession()
-
-    // 3. Auth state change listener
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (session?.user) {
-        await applyProfileAndLoadData(session.user)
-      } else {
-        setIsAuthenticated(false)
-        setCrew([])
-        setActiveCrewIds([])
       }
     })
 
+    void authService.getCurrentSession()
+      .then((session) => {
+        if (!isActive) return
+        if (session?.user) {
+          void applyProfileAndLoadData(session.user)
+        } else {
+          setIsAuthChecking(false)
+        }
+      })
+      .catch((error) => {
+        console.error("[AppContext] Failed to restore auth session:", error)
+        if (isActive) setIsAuthChecking(false)
+      })
+
     return () => {
+      isActive = false
       authListener?.subscription.unsubscribe()
     }
   }, [])
@@ -610,7 +622,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 
 
-  
+
   const t = TRANSLATIONS[language]
   const pendingCount = submissions.filter((s) => s.syncStatus === "pending" || s.syncStatus === "draft").length
 
