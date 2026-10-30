@@ -96,14 +96,28 @@ export const authService = {
     // Direct fail-safe profile insertion
     if (res.data?.user) {
       try {
-        await supabase.from("profiles").upsert({
-          id: res.data.user.id,
-          email: params.email,
-          full_name: params.fullName,
-          company_name: params.companyName,
-          role: params.role,
-          phone: params.phone || "",
-        })
+        // await supabase.from("profiles").upsert({
+        //   id: res.data.user.id,
+        //   email: params.email,
+        //   full_name: params.fullName,
+        //   company_name: params.companyName,
+        //   role: params.role,
+        //   phone: params.phone || "",
+        // })
+        const { error: profileError } = await supabase
+  .from("profiles")
+  .upsert({
+    id: res.data.user.id,
+    email: params.email,
+    full_name: params.fullName,
+    company_name: params.companyName,
+    role: params.role,
+    phone: params.phone || "",
+  })
+
+if (profileError) {
+  console.error("[authService] Profile creation failed:", profileError.message)
+}
       } catch (err) {
         console.warn("[authService] Direct profile insert note:", err)
       }

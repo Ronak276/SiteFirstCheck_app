@@ -57,7 +57,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
   // Sign Up state
   const [signupName, setSignupName] = React.useState("")
-  const [signupCompany, setSignupCompany] = React.useState("")
+  // const [signupCompany, setSignupCompany] = React.useState("")
   const [signupEmail, setSignupEmail] = React.useState("")
   const [signupPhone, setSignupPhone] = React.useState("")
   const [signupRole, setSignupRole] = React.useState<"foreman" | "boss">("foreman")
@@ -114,7 +114,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
     try {
       await signup({
         name: signupName.trim(),
-        company: signupCompany.trim() || "General Contractor",
+        company: "General Contractor",
         email: signupEmail.trim(),
         phone: signupPhone.trim(),
         role: signupRole,
@@ -193,12 +193,12 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                 ? "Iniciar Sesión"
                 : "Welcome Back"
               : mode === "signup"
-              ? language === "es"
-                ? "Crear Cuenta"
-                : "Create Account"
-              : language === "es"
-              ? "Recuperar Contraseña"
-              : "Reset Password"}
+                ? language === "es"
+                  ? "Crear Cuenta"
+                  : "Create Account"
+                : language === "es"
+                  ? "Recuperar Contraseña"
+                  : "Reset Password"}
           </h1>
           <p className="text-xs text-muted-foreground leading-relaxed">
             {mode === "signin"
@@ -206,12 +206,12 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                 ? "Accede a tus charlas de seguridad, inspecciones de obra y pólizas COI."
                 : "Sign in to access safety briefs, jobsite inspections, and COIs."
               : mode === "signup"
-              ? language === "es"
-                ? "Regístrate para comenzar a gestionar la seguridad en obra de tu cuadrilla."
-                : "Register your crew to start submitting digital safety briefs and checklists."
-              : language === "es"
-              ? "Ingresa tu correo para recibir un enlace seguro y restablecer tu contraseña."
-              : "Enter your registered email address to receive password reset instructions."}
+                ? language === "es"
+                  ? "Regístrate para comenzar a gestionar la seguridad en obra de tu cuadrilla."
+                  : "Register your crew to start submitting digital safety briefs and checklists."
+                : language === "es"
+                  ? "Ingresa tu correo para recibir un enlace seguro y restablecer tu contraseña."
+                  : "Enter your registered email address to receive password reset instructions."}
           </p>
         </div>
 
@@ -221,22 +221,20 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
             <button
               type="button"
               onClick={() => setMode("signin")}
-              className={`py-2.5 rounded-xl transition-all cursor-pointer ${
-                mode === "signin"
+              className={`py-2.5 rounded-xl transition-all cursor-pointer ${mode === "signin"
                   ? "bg-background text-foreground shadow-xs font-black"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               {language === "es" ? "Iniciar Sesión" : "Sign In"}
             </button>
             <button
               type="button"
               onClick={() => setMode("signup")}
-              className={`py-2.5 rounded-xl transition-all cursor-pointer ${
-                mode === "signup"
+              className={`py-2.5 rounded-xl transition-all cursor-pointer ${mode === "signup"
                   ? "bg-background text-foreground shadow-xs font-black"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               {language === "es" ? "Crear Cuenta" : "Sign Up"}
             </button>
@@ -385,8 +383,8 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                         ? "Enviando enlace..."
                         : "Sending reset link..."
                       : language === "es"
-                      ? "Enviar Instrucciones"
-                      : "Send Reset Link"}
+                        ? "Enviar Instrucciones"
+                        : "Send Reset Link"}
                   </span>
                 </Button>
 
@@ -425,7 +423,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
               </div>
             </div>
 
-            <div>
+            {/* <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
                 {language === "es" ? "Empresa / Contratista" : "Company / Contractor Name"}
               </label>
@@ -440,7 +438,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                   className="pl-10 h-11 text-xs rounded-2xl border-border/80 bg-background"
                 />
               </div>
-            </div>
+            </div> */}
 
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
@@ -450,11 +448,10 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                 <button
                   type="button"
                   onClick={() => setSignupRole("foreman")}
-                  className={`p-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                    signupRole === "foreman"
+                  className={`p-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${signupRole === "foreman"
                       ? "bg-primary text-white border-primary shadow-xs"
                       : "bg-background text-muted-foreground border-border/80 hover:bg-muted/40"
-                  }`}
+                    }`}
                 >
                   <HardHat className="size-4" />
                   <span className="text-xs">Site Foreman</span>
@@ -462,11 +459,10 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                 <button
                   type="button"
                   onClick={() => setSignupRole("boss")}
-                  className={`p-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                    signupRole === "boss"
+                  className={`p-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${signupRole === "boss"
                       ? "bg-primary text-white border-primary shadow-xs"
                       : "bg-background text-muted-foreground border-border/80 hover:bg-muted/40"
-                  }`}
+                    }`}
                 >
                   <Briefcase className="size-4" />
                   <span className="text-xs">Boss / Owner</span>
