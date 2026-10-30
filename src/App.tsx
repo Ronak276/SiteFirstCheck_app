@@ -26,6 +26,7 @@ import { CertificationsModule } from "@/components/modules/CertificationsModule"
 import { EquipmentInspectionModule } from "@/components/modules/EquipmentInspectionModule"
 import { EmergencyInfoModule } from "@/components/modules/EmergencyInfoModule"
 import { FAQKnowledgeModule } from "@/components/modules/FAQKnowledgeModule"
+import { WorkerAttendanceCalendarModule } from "@/components/modules/WorkerAttendanceCalendarModule"
 
 import type { UserRole } from "@/types"
 import { SupportProvider } from "@/context/SupportContext"
@@ -265,6 +266,22 @@ export function App() {
             />
 
             {/* Fallback Redirect */}
+                        <Route
+                path="/modules/worker-attendance"
+                element={
+                  <ProtectedRoute>
+                    <WorkerAttendanceCalendarModule />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/modules/attendance"
+                element={
+                  <ProtectedRoute>
+                    <WorkerAttendanceCalendarModule />
+                  </ProtectedRoute>
+                }
+              />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </MobileFrame>

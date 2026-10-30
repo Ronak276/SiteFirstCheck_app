@@ -539,14 +539,25 @@ export function BossDashboard() {
               </p>
             </div>
             
-            <Button
-              size="sm"
-              onClick={() => setIsAddWorkerSheetOpen(true)}
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigate('/modules/worker-attendance')}
+                className="text-xs sm:text-sm font-bold h-9.5 px-3 gap-1.5 border-sky-500/30 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all shrink-0"
+              >
+                <Calendar className="size-4 text-sky-600" />
+                <span className="hidden sm:inline">Attendance &</span> Roster Calendar
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => setIsAddWorkerSheetOpen(true)}
               className="text-xs sm:text-sm font-bold h-9.5 px-4 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all shrink-0"
             >
               <Plus className="size-4 stroke-[2.5]" />
               <span>Add Worker</span>
             </Button>
+            </div>
           </div>
 
           {/* Clean Quick Actions & Filters Bar */}

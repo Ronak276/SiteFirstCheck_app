@@ -92,6 +92,41 @@ export function OperationsView() {
         </div>
       </div>
 
+      {/* Module: Daily Worker Attendance & Monthly Calendar */}
+      <div className="rounded-3xl border border-sky-500/30 bg-sky-500/5 p-4 shadow-xs space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-600">
+              <Calendar className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-foreground">Daily Attendance & Monthly Roster</h4>
+                <Badge className="bg-sky-600 text-white text-[9px] px-1.5 py-0.2">Active</Badge>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                Daily crew punch-in, 30-day attendance reliability calendar, and individual worker history.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between pt-1 border-t border-sky-500/20">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-800 dark:text-sky-300">
+            <Users className="size-3.5" />
+            <span>Foreman Punch & Boss Calendar</span>
+          </div>
+          <Button
+            size="sm"
+            onClick={() => openModule('worker_attendance')}
+            className="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs h-9 px-3 cursor-pointer"
+          >
+            <span>Open Attendance</span>
+            <ChevronRight className="size-3.5" />
+          </Button>
+        </div>
+      </div>
+
       {/* Module: Worker Certifications & OSHA Compliance */}
       <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
         <div className="flex items-start justify-between gap-2">

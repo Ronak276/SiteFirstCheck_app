@@ -146,3 +146,21 @@ export interface EmailDispatchLog {
 }
 
 export * from "./ticket"
+
+export type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day';
+
+export interface WorkerAttendanceRecord {
+  id: string;
+  workerId: string;
+  workerName: string;
+  jobSiteId: string;
+  jobSiteName: string;
+  date: string;
+  status: AttendanceStatus;
+  checkInTime?: string;
+  checkOutTime?: string;
+  notes?: string;
+  markedBy: string;
+  companyName: string;
+  createdAt?: string;
+}

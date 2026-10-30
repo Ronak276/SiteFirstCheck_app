@@ -261,3 +261,34 @@ CREATE POLICY "Public worker documents access"
   TO public
   USING (bucket_id = 'worker-documents')
   WITH CHECK (bucket_id = 'worker-documents');
+
+
+-- 11. Dedicated Worker Daily Attendance Table
+CREATE TABLE IF NOT EXISTS public.worker_attendance (
+  id TEXT PRIMARY KEY,
+  worker_id TEXT NOT NULL,
+  worker_name TEXT NOT NULL,
+  job_site_id TEXT,
+  job_site_name TEXT,
+  date DATE NOT NULL,
+  status TEXT CHECK (status IN ('present', 'absent', 'late', 'half_day')) DEFAULT 'present',
+  check_in_time TEXT,
+  check_out_time TEXT,
+  notes TEXT,
+  marked_by TEXT,
+  company_name TEXT DEFAULT 'Titan Concrete & Masonry Contractors LLC',
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(worker_id, date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_worker_attendance_date ON public.worker_attendance(date DESC);
+CREATE INDEX IF NOT EXISTS idx_worker_attendance_worker_id ON public.worker_attendance(worker_id);
+CREATE INDEX IF NOT EXISTS idx_worker_attendance_job_site_id ON public.worker_attendance(job_site_id);
+
+ALTER TABLE public.worker_attendance ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON public.worker_attendance TO anon, authenticated, service_role;
+
+DROP POLICY IF EXISTS "Allow full access to worker_attendance" ON public.worker_attendance;
+CREATE POLICY "Allow full access to worker_attendance"
+  ON public.worker_attendance FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
