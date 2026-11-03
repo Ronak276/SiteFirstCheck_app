@@ -356,40 +356,40 @@ export function ToolboxTalkModule() {
                       className="group rounded-2xl border border-border/70 bg-card p-3 transition-all hover:border-primary/40 hover:bg-muted/15 active:scale-[0.99] cursor-pointer shadow-2xs flex items-center justify-between gap-3"
                     >
                       {/* Left: Number Tag & Content */}
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div className="size-8 rounded-xl bg-primary/10 text-primary font-mono font-bold text-xs flex items-center justify-center shrink-0">
                           {topic.number < 10 ? `0${topic.number}` : topic.number}
                         </div>
 
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-1 truncate">
+                        <div className="min-w-0 flex-1 overflow-hidden">
+                          <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors leading-snug truncate">
                             {title}
                           </h4>
-                          <div className="flex items-center gap-2 mt-1 text-[11px] text-muted-foreground">
-                            <span className="font-mono text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0">
+                          <div className="flex items-center gap-1.5 mt-1 text-[11px] text-muted-foreground overflow-hidden">
+                            <span className="font-mono text-[9px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded truncate max-w-[100px] shrink">
                               {topic.oshaStandard ? topic.oshaStandard.split("(")[0].trim() : "OSHA Standard"}
                             </span>
-                            <span className="text-muted-foreground/40 text-[10px]">•</span>
-                            <span className="flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground shrink-0">
-                              <Clock className="size-3 text-muted-foreground" />
-                              {topic.durationMinutes || 15} min
+                            <span className="text-muted-foreground/40 text-[10px] shrink-0">•</span>
+                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground shrink-0 whitespace-nowrap">
+                              <Clock className="size-3 text-muted-foreground shrink-0" />
+                              <span>{topic.durationMinutes || 15} min</span>
                             </span>
                           </div>
                         </div>
                       </div>
 
                       {/* Right: Status Pill & Arrow */}
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 ml-1">
                         {topic.lastCovered ? (
-                          <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md font-mono">
+                          <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md font-mono whitespace-nowrap">
                             Covered
                           </span>
                         ) : (
-                          <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+                          <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md whitespace-nowrap">
                             Ready
                           </span>
                         )}
-                        <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary transition-transform group-hover:translate-x-0.5" />
+                        <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary transition-transform group-hover:translate-x-0.5 shrink-0" />
                       </div>
                     </div>
                   )
