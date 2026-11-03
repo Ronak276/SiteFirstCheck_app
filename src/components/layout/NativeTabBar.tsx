@@ -46,8 +46,8 @@ export function NativeTabBar() {
         id: "talks",
         label: language === "es" ? "Charlas" : "Toolbox",
         icon: MessageSquare,
-        path: "/?tab=talks",
-        isActive: pathname === "/" && currentTab === "talks",
+        path: "/modules/toolbox-talk",
+        isActive: pathname === "/modules/toolbox-talk",
       },
       {
         id: "modules",
@@ -56,7 +56,9 @@ export function NativeTabBar() {
         path: "/?tab=modules",
         isActive:
           (pathname === "/" && currentTab === "modules") ||
-          (pathname.startsWith("/modules") && pathname !== "/modules/daily-checklist"),
+          (pathname.startsWith("/modules") &&
+            pathname !== "/modules/daily-checklist" &&
+            pathname !== "/modules/toolbox-talk"),
       },
     ]
 
@@ -92,7 +94,7 @@ export function NativeTabBar() {
     )
   }
 
-  // 2. FOREMAN (FIELD WORKER) TABS - UPDATED TO NEW MODULE PAGES
+  // 2. FOREMAN (FIELD WORKER) TABS - CONNECTED DIRECTLY TO NEW MODULE PAGES
   const foremanTabs = [
     {
       id: "home",
@@ -112,8 +114,8 @@ export function NativeTabBar() {
       id: "talks",
       label: language === "es" ? "Charlas" : "Toolbox",
       icon: MessageSquare,
-      path: "/?tab=talks",
-      isActive: pathname === "/" && currentTab === "talks",
+      path: "/modules/toolbox-talk",
+      isActive: pathname === "/modules/toolbox-talk",
     },
     {
       id: "modules",
@@ -121,8 +123,14 @@ export function NativeTabBar() {
       icon: LayoutGrid,
       path: "/?tab=modules",
       isActive:
-        (pathname === "/" && (currentTab === "modules" || currentTab === "safety" || currentTab === "operations" || currentTab === "requests")) ||
-        (pathname.startsWith("/modules") && pathname !== "/modules/daily-checklist"),
+        (pathname === "/" &&
+          (currentTab === "modules" ||
+            currentTab === "safety" ||
+            currentTab === "operations" ||
+            currentTab === "requests")) ||
+        (pathname.startsWith("/modules") &&
+          pathname !== "/modules/daily-checklist" &&
+          pathname !== "/modules/toolbox-talk"),
     },
     {
       id: "sync",

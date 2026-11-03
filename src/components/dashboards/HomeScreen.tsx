@@ -1,8 +1,7 @@
 import * as React from "react"
-import { useSearchParams } from "react-router-dom"
+import { useSearchParams, Navigate } from "react-router-dom"
 import { HomeDashboardView } from "@/components/views/HomeDashboardView"
 import { ModulesView } from "@/components/views/ModulesView"
-import { TalksView } from "@/components/views/TalksView"
 
 export function HomeScreen() {
   const [searchParams] = useSearchParams()
@@ -10,7 +9,9 @@ export function HomeScreen() {
 
   switch (currentTab) {
     case "talks":
-      return <TalksView />
+      return <Navigate to="/modules/toolbox-talk" replace />
+    case "checklist":
+      return <Navigate to="/modules/daily-checklist" replace />
     case "modules":
     case "safety":
     case "operations":
