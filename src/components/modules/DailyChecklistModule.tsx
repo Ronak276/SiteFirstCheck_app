@@ -3,15 +3,13 @@ import { useSearchParams } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { MOCK_DAILY_CHECKLIST_ITEMS } from "@/data/mockData"
 import type { ChecklistItem } from "@/types"
+import { checklistService } from "@/services/checklistService"
 import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { SignaturePad } from "@/components/common/SignaturePad"
-import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
 import {
-  ArrowLeft,
-  ClipboardCheck,
   CheckCircle2,
   XCircle,
   MinusCircle,
@@ -20,12 +18,9 @@ import {
   Mic,
   Send,
   Save,
-  Check,
-  FileCheck,
   Image as ImageIcon,
   Database,
   RotateCcw,
-  Sparkles,
 } from "lucide-react"
 
 export function DailyChecklistModule() {
@@ -36,7 +31,6 @@ export function DailyChecklistModule() {
     openVoiceModal,
     addSubmission,
     language,
-    t,
     bossEmail,
     showToast,
   } = useApp()
@@ -52,7 +46,7 @@ export function DailyChecklistModule() {
 
   const [draftRecovered, setDraftRecovered] = React.useState(false)
 
-  // Initialize checklist items cleanly from mock data
+  // Initialize checklist items cleanly
   const [items, setItems] = React.useState<ChecklistItem[]>(() => {
     // If query param requests resume draft or draft exists
     if (searchParams.get("resumeDraft") === "true") {
@@ -72,29 +66,51 @@ export function DailyChecklistModule() {
     }))
   })
 
-  const [activePage, setActivePage] = React.useState<1 | 2>(1)
+  const [activePage, setActivePage] = React.useState(1)
   const [signatureData, setSignatureData] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [inspectingArea, setInspectingArea] = React.useState("")
 
-  // Auto-resume draft if query requested
+  // Dynamically load site-specific checklist from Supabase whenever activeJob changes
   React.useEffect(() => {
-    if (searchParams.get("resumeDraft") === "true" && savedDraft) {
-      handleRecoverDraft()
-    }
-  }, [searchParams])
+    let isMounted = true
+    async function loadDynamicSiteChecklist() {
+      // If resuming a draft, keep the draft items
+      if (searchParams.get("resumeDraft") === "true" && savedDraft) {
+        return
+      }
+      if (!activeJob?.id) return
 
-  // Page 1 contains items 0 to 9; Page 2 contains items 10 to 19
-  const page1Items = items.slice(0, 10)
-  const page2Items = items.slice(10, 20)
-  const currentItems = activePage === 1 ? page1Items : page2Items
+      try {
+        const dynamicItems = await checklistService.fetchChecklistForJob(activeJob.id)
+        if (isMounted && dynamicItems.length > 0) {
+          setItems(dynamicItems)
+          setActivePage(1)
+        }
+      } catch (err) {
+        console.warn("[DailyChecklistModule] Error loading site checklist:", err)
+      }
+    }
+
+    loadDynamicSiteChecklist()
+    return () => {
+      isMounted = false
+    }
+  }, [activeJob?.id, searchParams, savedDraft])
+
+  const PAGE_SIZE = 10
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const safeActivePage = Math.min(Math.max(1, activePage), totalPages)
+
+  const currentItems = items.slice(
+    (safeActivePage - 1) * PAGE_SIZE,
+    safeActivePage * PAGE_SIZE
+  )
 
   const passedCount = items.filter((i) => i.status === "pass").length
   const failedCount = items.filter((i) => i.status === "fail").length
   const naCount = items.filter((i) => i.status === "na").length
   const unansweredCount = items.filter((i) => i.status === "unanswered").length
-  const page1Answered = page1Items.filter((i) => i.status !== "unanswered").length
-  const page2Answered = page2Items.filter((i) => i.status !== "unanswered").length
 
   const handleStatusChange = (id: string, status: "pass" | "fail" | "na") => {
     setItems((prev) =>
@@ -130,22 +146,17 @@ export function DailyChecklistModule() {
 
   const handleRecoverDraft = () => {
     if (!savedDraft) return
-    const draftData = savedDraft.data || {}
-    if (draftData.items && draftData.items.length) {
-      setItems(draftData.items)
+    if (savedDraft.data?.items) {
+      setItems(savedDraft.data.items)
     }
-    if (draftData.inspectingArea) {
-      setInspectingArea(draftData.inspectingArea)
+    if (savedDraft.data?.inspectingArea) {
+      setInspectingArea(savedDraft.data.inspectingArea)
     }
     if (savedDraft.signatureUri) {
       setSignatureData(savedDraft.signatureUri)
     }
     setDraftRecovered(true)
-    showToast(
-      "Draft Recovered",
-      `Restored inspection draft with ${draftData.failedCount || 0} flagged items.`,
-      "success"
-    )
+    showToast("Draft Restored", "Your previous inspection progress has been loaded.", "success")
   }
 
   const handleDiscardDraft = () => {
@@ -153,6 +164,7 @@ export function DailyChecklistModule() {
       localStorage.removeItem("service_safety_draft_daily_checklist")
     } catch {}
     setSavedDraft(null)
+    setDraftRecovered(false)
     setItems(
       MOCK_DAILY_CHECKLIST_ITEMS.map((item) => ({
         ...item,
@@ -161,12 +173,14 @@ export function DailyChecklistModule() {
         photoUri: undefined,
       }))
     )
-    showToast("Draft Discarded", "Reset inspection to clean state.", "info")
+    showToast("Draft Cleared", "Started a new fresh inspection audit.", "info")
   }
 
   const handlePassAllRemaining = () => {
     setItems((prev) =>
-      prev.map((item) => (item.status === "unanswered" ? { ...item, status: "pass" } : item))
+      prev.map((item) =>
+        item.status === "unanswered" ? { ...item, status: "pass" } : item
+      )
     )
     showToast("Remaining Passed", "Marked all remaining unanswered items as Pass / OK", "info")
   }
@@ -210,7 +224,7 @@ export function DailyChecklistModule() {
     await addSubmission(
       {
         moduleType: "daily_checklist",
-        title: `Daily Safety Inspection Checklist (2-Page Verified) - ${activeJob.name}`,
+        title: `Daily Safety Inspection Checklist (${items.length} Items Verified) - ${activeJob.name}`,
         data: {
           inspectingArea: inspectingArea || "Main Structural Pour & Staging Zone",
           trade: activeJob.trade,
@@ -245,7 +259,7 @@ export function DailyChecklistModule() {
               {language === "es" ? "Checklist Diario de Seguridad" : "Daily Site Safety Checklist"}
             </h2>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5">
-              2-Page Digital Inspection • {activeJob.trade || "General Construction"}
+              {items.length}-Item Digital Inspection • {activeJob.name}
             </p>
           </div>
           <Badge className="bg-primary/15 text-primary border border-primary/30 text-[9.5px] font-bold">
@@ -254,7 +268,7 @@ export function DailyChecklistModule() {
         </div>
       </div>
 
-      {/* DRAFT RECOVERY ALERT BANNER (EXHIBIT A4 COMPLIANCE) */}
+      {/* DRAFT RECOVERY ALERT BANNER */}
       {savedDraft && !draftRecovered && (
         <div className="p-3.5 rounded-2xl border border-amber-500/50 bg-amber-500/10 space-y-2.5 animate-in fade-in duration-200 shadow-2xs">
           <div className="flex items-center justify-between">
@@ -338,66 +352,89 @@ export function DailyChecklistModule() {
         </div>
       </div>
 
-      {/* 2-Page Segmented Tab Selector - Sleek Native Segmented Control */}
-      <div className="grid grid-cols-2 p-1 bg-muted/60 rounded-xl border border-border/70 text-xs">
-        <button
-          type="button"
-          onClick={() => setActivePage(1)}
-          className={`py-2 px-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            activePage === 1
-              ? "bg-background text-foreground shadow-xs font-bold"
-              : "text-muted-foreground hover:text-foreground font-medium"
-          }`}
-        >
-          <span
-            className={`size-4.5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 transition-colors ${
-              activePage === 1
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted-foreground/20 text-muted-foreground"
-            }`}
-          >
-            1
-          </span>
-          <span className="truncate">
-            {language === "es" ? "EPP y Herramientas" : "PPE & Tools"}
-          </span>
-          <span className="text-[10px] font-mono text-muted-foreground font-normal shrink-0">
-            {page1Answered}/10
-          </span>
-        </button>
+      {/* Dynamic Segmented Tab Selector */}
+      {totalPages === 2 ? (
+        <div className="grid grid-cols-2 p-1 bg-muted/60 rounded-xl border border-border/70 text-xs">
+          {[1, 2].map((pageNum) => {
+            const pageItemsSlice = items.slice((pageNum - 1) * PAGE_SIZE, pageNum * PAGE_SIZE)
+            const answeredCount = pageItemsSlice.filter((i) => i.status !== "unanswered").length
+            const isFirst = pageNum === 1
+            const label = isFirst
+              ? (language === "es" ? "EPP y Herramientas" : "Part 1 • 1-10")
+              : (language === "es" ? "Caídas y Andamios" : `Part 2 • 11-${items.length}`)
 
-        <button
-          type="button"
-          onClick={() => setActivePage(2)}
-          className={`py-2 px-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            activePage === 2
-              ? "bg-background text-foreground shadow-xs font-bold"
-              : "text-muted-foreground hover:text-foreground font-medium"
-          }`}
-        >
-          <span
-            className={`size-4.5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 transition-colors ${
-              activePage === 2
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted-foreground/20 text-muted-foreground"
-            }`}
-          >
-            2
-          </span>
-          <span className="truncate">
-            {language === "es" ? "Caídas y Andamios" : "Falls & Rigging"}
-          </span>
-          <span className="text-[10px] font-mono text-muted-foreground font-normal shrink-0">
-            {page2Answered}/10
-          </span>
-        </button>
-      </div>
+            return (
+              <button
+                key={pageNum}
+                type="button"
+                onClick={() => setActivePage(pageNum)}
+                className={`py-2 px-2 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  safeActivePage === pageNum
+                    ? "bg-background text-foreground shadow-xs font-bold"
+                    : "text-muted-foreground hover:text-foreground font-medium"
+                }`}
+              >
+                <span
+                  className={`size-4.5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 transition-colors ${
+                    safeActivePage === pageNum
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted-foreground/20 text-muted-foreground"
+                  }`}
+                >
+                  {pageNum}
+                </span>
+                <span className="truncate">{label}</span>
+                <span className="text-[10px] font-mono text-muted-foreground font-normal shrink-0">
+                  {answeredCount}/{pageItemsSlice.length}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      ) : totalPages > 2 ? (
+        <div className="flex gap-1.5 p-1 bg-muted/60 rounded-xl border border-border/70 text-xs overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          {Array.from({ length: totalPages }).map((_, i) => {
+            const pageNum = i + 1
+            const pageItemsSlice = items.slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE)
+            const answeredCount = pageItemsSlice.filter((it) => it.status !== "unanswered").length
+            const startIdx = i * PAGE_SIZE + 1
+            const endIdx = Math.min((i + 1) * PAGE_SIZE, items.length)
+
+            return (
+              <button
+                key={pageNum}
+                type="button"
+                onClick={() => setActivePage(pageNum)}
+                className={`py-1.5 px-3 rounded-lg transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
+                  safeActivePage === pageNum
+                    ? "bg-background text-foreground shadow-xs font-bold"
+                    : "text-muted-foreground hover:text-foreground font-medium"
+                }`}
+              >
+                <span
+                  className={`size-4 rounded-full flex items-center justify-center text-[9.5px] font-bold shrink-0 ${
+                    safeActivePage === pageNum
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted-foreground/20 text-muted-foreground"
+                  }`}
+                >
+                  {pageNum}
+                </span>
+                <span>Part {pageNum} ({startIdx}-{endIdx})</span>
+                <span className="text-[9.5px] font-mono text-muted-foreground font-normal">
+                  {answeredCount}/{pageItemsSlice.length}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
 
       {/* Checklist Items for Current Page */}
       <div className="space-y-3">
         {currentItems.map((item, idx) => {
-          const itemNumber = activePage === 1 ? idx + 1 : idx + 11
-          const label = language === "es" ? item.labelEs : item.labelEn
+          const itemNumber = (safeActivePage - 1) * PAGE_SIZE + idx + 1
+          const label = language === "es" && item.labelEs ? item.labelEs : item.labelEn
           const isFailed = item.status === "fail"
           const isPassed = item.status === "pass"
 
@@ -417,9 +454,16 @@ export function DailyChecklistModule() {
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted text-[11px] font-bold text-muted-foreground font-mono mt-0.5">
                     {itemNumber}
                   </span>
-                  <p className="text-xs font-semibold text-foreground leading-snug">
-                    {label}
-                  </p>
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-semibold text-foreground leading-snug">
+                      {label}
+                    </p>
+                    {item.oshaRef && (
+                      <span className="text-[9.5px] font-mono text-muted-foreground block">
+                        Standard: {item.oshaRef}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -520,29 +564,31 @@ export function DailyChecklistModule() {
       </div>
 
       {/* Page Switcher Navigation */}
-      <div className="flex items-center justify-between pt-2">
-        {activePage === 1 ? (
-          <Button
-            type="button"
-            onClick={() => setActivePage(2)}
-            className="w-full text-xs font-bold gap-1 rounded-2xl h-11"
-          >
-            Continue to Page 2 (Items 11-20) & Sign-Off &rarr;
-          </Button>
-        ) : (
+      <div className="flex items-center justify-between pt-2 gap-2">
+        {safeActivePage > 1 && (
           <Button
             type="button"
             variant="outline"
-            onClick={() => setActivePage(1)}
-            className="text-xs gap-1 rounded-2xl h-10"
+            onClick={() => setActivePage((p) => Math.max(1, p - 1))}
+            className="flex-1 text-xs gap-1 rounded-2xl h-11"
           >
-            &larr; Back to Page 1
+            &larr; Previous Page
+          </Button>
+        )}
+
+        {safeActivePage < totalPages && (
+          <Button
+            type="button"
+            onClick={() => setActivePage((p) => Math.min(totalPages, p + 1))}
+            className="flex-1 text-xs font-bold gap-1 rounded-2xl h-11"
+          >
+            Continue to Page {safeActivePage + 1} &rarr;
           </Button>
         )}
       </div>
 
-      {/* Digital Signature & Submission on Page 2 */}
-      {activePage === 2 && (
+      {/* Digital Signature & Submission (Shown on final page or single-page checklist) */}
+      {safeActivePage === totalPages && (
         <div className="space-y-4 pt-2 animate-in fade-in duration-200">
           <Card className="rounded-3xl border-border/80 shadow-xs">
             <CardContent className="p-4 space-y-3">
@@ -552,7 +598,7 @@ export function DailyChecklistModule() {
                     Foreman Inspection Verification
                   </h5>
                   <p className="text-[11px] text-muted-foreground">
-                    I certify that this 2-page safety audit was conducted in the field today.
+                    I certify that this {items.length}-item safety audit was conducted in the field today.
                   </p>
                 </div>
                 <Badge variant="outline" className="text-[9.5px] font-bold">OSHA Attestation</Badge>

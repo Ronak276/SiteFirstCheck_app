@@ -21,6 +21,7 @@ export interface JobSite {
     address: string
     phone: string
     distanceMiles: number
+    customChecklist?: ChecklistItem[]
   }
   urgentCare: {
     name: string
@@ -76,6 +77,7 @@ export interface ChecklistItem {
   notes?: string
   photoUri?: string
   severity?: "low" | "medium" | "high" | "critical"
+  oshaRef?: string
 }
 
 export interface SubmissionRecord {
