@@ -35,6 +35,8 @@ export function RequestsView() {
   } = useApp()
 
   const [gcName, setGcName] = React.useState("Turner / Hensel Phelps JV")
+  const [holderAddress, setHolderAddress] = React.useState("100 Wilshire Blvd, Suite 1400, Los Angeles, CA 90017")
+  const [ccEmail, setCcEmail] = React.useState("management@titanconcrete-ca.com, safety@titanconcrete-ca.com")
   const [projectName, setProjectName] = React.useState("Skyline Tower Phase 2 - Job #8841")
   const [recipientEmail, setRecipientEmail] = React.useState("compliance@turner-construction.com")
   const [isAdditionalInsured, setIsAdditionalInsured] = React.useState(true)
@@ -99,7 +101,7 @@ export function RequestsView() {
           Need Insurance Certificate (COI) Right Now?
         </h3>
         <p className="text-xs text-muted-foreground leading-relaxed font-medium">
-          Arrived at the job site? Submit this form and our back-office insurance desk will immediately issue & email your COI to the General Contractor.
+          Arrived at the job site? Submit this request and our back-office insurance desk will generate and deliver your COI to the General Contractor.
         </p>
       </div>
 

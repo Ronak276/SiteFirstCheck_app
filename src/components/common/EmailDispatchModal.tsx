@@ -3,19 +3,38 @@ import { useApp } from "@/context/AppContext"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Mail, CheckCircle2, FileText, Bell, ShieldCheck } from "lucide-react"
+import { Mail, CheckCircle2, FileText, Bell, ShieldCheck, Download } from "lucide-react"
+import { openReportPrintPreview } from "@/lib/pdfGenerator"
 
 export function EmailDispatchModal() {
   const {
     isEmailModalOpen,
     closeEmailModal,
     latestDispatchedEmail,
+    submissions,
+    activeJob,
+    companyName,
+    foremanName,
     language,
   } = useApp()
 
   if (!latestDispatchedEmail) return null
 
   const isClaim = latestDispatchedEmail.type === "claim_alert"
+
+  const handleDownloadPDF = () => {
+    const matchedSub = submissions.find((s) => s.moduleType === latestDispatchedEmail.type) || submissions[0] || {
+      id: `rep-${Date.now()}`,
+      title: latestDispatchedEmail.subject,
+      timestamp: "Today",
+      companyName,
+      foremanName,
+      moduleType: latestDispatchedEmail.type || "daily_checklist",
+      data: {},
+      recipients: latestDispatchedEmail.to,
+    }
+    openReportPrintPreview(matchedSub as any, activeJob)
+  }
 
   return (
     <Sheet open={isEmailModalOpen} onOpenChange={closeEmailModal} side="bottom">
@@ -67,11 +86,11 @@ export function EmailDispatchModal() {
           </div>
         </div>
 
-        {/* Attached PDF Badge */}
-        <div className="flex items-center justify-between p-3 rounded-2xl border border-primary/20 bg-primary/5 shadow-2xs">
-          <div className="flex items-center gap-2.5 min-w-0">
+        {/* Attached PDF Badge with 1-Click View/Download Button */}
+        <div className="flex items-center justify-between p-3.5 rounded-2xl border border-primary/20 bg-primary/5 shadow-2xs">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
             <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
-              <FileText className="size-4" />
+              <FileText className="size-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-foreground truncate">
@@ -80,10 +99,14 @@ export function EmailDispatchModal() {
               <p className="text-[10px] text-muted-foreground truncate">Digital Signature & Field Timestamp Certified</p>
             </div>
           </div>
-          <Badge variant="success" className="text-[10px] gap-1 shrink-0 ml-2">
-            <ShieldCheck className="size-3" />
-            Verified
-          </Badge>
+          <Button
+            size="xs"
+            onClick={handleDownloadPDF}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1 rounded-xl shrink-0 cursor-pointer shadow-xs"
+          >
+            <Download className="size-3.5" />
+            <span>Download PDF</span>
+          </Button>
         </div>
 
         {/* High Priority Alert Notice if Claim */}
@@ -107,7 +130,7 @@ export function EmailDispatchModal() {
       </div>
 
       <SheetFooter className="mt-3">
-        <Button onClick={closeEmailModal} className="w-full h-11 text-sm font-bold shadow-md">
+        <Button onClick={closeEmailModal} className="w-full h-11 text-sm font-bold shadow-md cursor-pointer">
           {language === "es" ? "Aceptar y Volver" : "Got It, Return to App"}
         </Button>
       </SheetFooter>

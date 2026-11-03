@@ -36,6 +36,30 @@ export function ClaimAlertModule() {
   } = useApp()
 
   const [claimType, setClaimType] = React.useState<"auto" | "wc" | "gl" | "equipment">("auto")
+  const handleCategoryChange = (type: "auto" | "wc" | "gl" | "equipment") => {
+    setClaimType(type)
+    if (type === "wc") {
+      setDescription("Employee sustained ankle sprain while descending formwork access. First aid applied on site; routed to designated occupational medical clinic for evaluation.")
+      setOtherPartyName("Dr. Robert Chen (Occupational MD)")
+      setOtherPartyPhone("(213) 555-2825")
+      setOtherPartyInsurance("Downtown Urgent Care & Occ Health")
+    } else if (type === "gl") {
+      setDescription("Concrete splatter reached visitor parking perimeter fence during pump wash-out. Photographed vehicle surface; owner contact collected for cleaning.")
+      setOtherPartyName("Adjacent Property / Vehicle Contact")
+      setOtherPartyPhone("(213) 555-7721")
+      setOtherPartyInsurance("Third Party Property")
+    } else if (type === "equipment") {
+      setDescription("Rented telehandler hydraulic fitting failure in staging yard. Fluid containment pads deployed immediately; equipment tagged out of service.")
+      setOtherPartyName("Equipment Rental Field Service")
+      setOtherPartyPhone("(800) 555-8736")
+      setOtherPartyInsurance("Inland Marine Policy #UR-8812")
+    } else {
+      setDescription("While backing into unloading stall, Company F-550 truck was grazed by delivery flatbed. No injuries reported.")
+      setOtherPartyName("Mark Johnson (Driver)")
+      setOtherPartyPhone("(213) 555-9011")
+      setOtherPartyInsurance("Travelers Policy #TRV-89104")
+    }
+  }
   const [incidentDate, setIncidentDate] = React.useState(new Date().toISOString().split("T")[0])
   const [incidentTime, setIncidentTime] = React.useState("08:30 AM")
   const [incidentLocation, setIncidentLocation] = React.useState(`${activeJob.name} - South Gate Entrance`)
@@ -120,7 +144,7 @@ export function ClaimAlertModule() {
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
               {language === "es"
-                ? "Notificación legal inmediata, contención de riesgos y transmisión instantánea a aseguradora y gerencia."
+                ? "Notificación legal inmediata, contención de riesgos y transmisión al corredor y gerencia para seguimiento inmediato."
                 : "Immediate legal notification, risk containment, and incident broadcasting protocol to carrier and boss."}
             </p>
           </div>
@@ -141,7 +165,7 @@ export function ClaimAlertModule() {
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => setClaimType("auto")}
+            onClick={() => handleCategoryChange("auto")}
             className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
               claimType === "auto"
                 ? "border-primary bg-primary/10 text-primary shadow-xs ring-2 ring-primary/25"
@@ -154,7 +178,7 @@ export function ClaimAlertModule() {
 
           <button
             type="button"
-            onClick={() => setClaimType("wc")}
+            onClick={() => handleCategoryChange("wc")}
             className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
               claimType === "wc"
                 ? "border-primary bg-primary/10 text-primary shadow-xs ring-2 ring-primary/25"
@@ -167,7 +191,7 @@ export function ClaimAlertModule() {
 
           <button
             type="button"
-            onClick={() => setClaimType("gl")}
+            onClick={() => handleCategoryChange("gl")}
             className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
               claimType === "gl"
                 ? "border-primary bg-primary/10 text-primary shadow-xs ring-2 ring-primary/25"
@@ -180,7 +204,7 @@ export function ClaimAlertModule() {
 
           <button
             type="button"
-            onClick={() => setClaimType("equipment")}
+            onClick={() => handleCategoryChange("equipment")}
             className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
               claimType === "equipment"
                 ? "border-primary bg-primary/10 text-primary shadow-xs ring-2 ring-primary/25"

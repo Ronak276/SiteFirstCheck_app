@@ -6,6 +6,7 @@ import {
   ChevronDown,
   WifiOff,
   Briefcase,
+  PhoneCall,
 } from "lucide-react"
 
 export function NativeHeader() {
@@ -60,7 +61,18 @@ export function NativeHeader() {
           )}
         </div>
 
-        {/* Profile Avatar Trigger Button */}
+        {/* Quick 1-Tap Emergency SOS Trigger */}
+          <button
+            type="button"
+            onClick={() => navigate("/modules/emergency-info")}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-90 text-white font-black text-[11px] shadow-xs active:scale-95 transition-all cursor-pointer ring-2 ring-red-500/30 shrink-0"
+            title="Jobsite Emergency & Trauma SOS"
+          >
+            <PhoneCall className="size-3 animate-pulse" />
+            <span>SOS</span>
+          </button>
+
+          {/* Profile Avatar Trigger Button */}
         <div className="flex items-center gap-2 shrink-0">
           {!isOnline && (
             <Badge className="bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[10px] font-bold h-7 px-2 animate-pulse shrink-0">
@@ -136,3 +148,4 @@ export function NativeHeader() {
     </header>
   )
 }
+

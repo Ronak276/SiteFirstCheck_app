@@ -131,40 +131,26 @@ export function ToolboxTalkModule() {
 
   return (
     <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
-      {/* Top Header Navigation Bar */}
-      <div className="flex items-center justify-between pb-0.5">
-        <button
-          type="button"
-          onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
-        >
-          <ArrowLeft className="size-3.5" />
-          <span>{language === "es" ? "Volver" : "Back"}</span>
-        </button>
-      </div>
-
-      {/* Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-2xl bg-primary/15 text-primary shrink-0 mt-0.5">
-            <BookOpen className="size-5" />
+      {/* Sleek Subtitle Header Card */}
+      <div className="rounded-2xl bg-gradient-to-r from-primary/10 via-primary/5 to-card p-3 border border-primary/20 shadow-2xs flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-2 rounded-xl bg-primary/15 text-primary shrink-0">
+            <BookOpen className="size-4" />
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Pláticas de Seguridad Semanales" : "Weekly Toolbox Safety Talks"}
-              </h2>
-              <Badge variant="secondary" className="text-[9.5px] font-bold shrink-0">
-                {activeJob.trade.split("&")[0]}
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-foreground truncate">
+              {language === "es" ? "Pláticas de Seguridad Semanales" : "Weekly Toolbox Safety Talks"}
+            </h2>
+            <p className="text-[11px] text-muted-foreground truncate">
               {language === "es"
-                ? "Reúna a su cuadrilla los viernes durante 15 minutos. Seleccione un tema, revise los puntos clave y registre la asistencia."
-                : "Gather your crew weekly for a 15-minute safety talk. Select a topic, review key hazard controls, and record crew attendance."}
+                ? "15 min de charla semanal con registro de firmas"
+                : "15-minute weekly safety talk & crew attendance"}
             </p>
           </div>
         </div>
+        <Badge variant="secondary" className="text-[9.5px] font-bold shrink-0">
+          {activeJob.trade ? activeJob.trade.split("&")[0].trim() : "Safety"}
+        </Badge>
       </div>
 
       {/* Main Content Area */}
@@ -187,39 +173,39 @@ export function ToolboxTalkModule() {
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 border border-border/50 text-xs font-semibold">
+              <div className="grid grid-cols-3 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setFilterMode("recommended")}
-                  className={`flex-1 py-1.5 rounded-lg text-center transition-all ${
+                  className={`py-1.5 rounded-lg text-center transition-all truncate ${
                     filterMode === "recommended"
                       ? "bg-background text-foreground shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {language === "es" ? "Recomendados" : "Recommended Today"}
+                  {language === "es" ? "Recomendados" : "Recommended"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFilterMode("recent")}
-                  className={`flex-1 py-1.5 rounded-lg text-center transition-all ${
+                  className={`py-1.5 rounded-lg text-center transition-all truncate ${
                     filterMode === "recent"
                       ? "bg-background text-foreground shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {language === "es" ? "Recientes" : "Recently Used"}
+                  {language === "es" ? "Recientes" : "Recent"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFilterMode("all")}
-                  className={`flex-1 py-1.5 rounded-lg text-center transition-all ${
+                  className={`py-1.5 rounded-lg text-center transition-all truncate ${
                     filterMode === "all"
                       ? "bg-background text-foreground shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {language === "es" ? "Todos (26)" : "All Topics (26)"}
+                  {language === "es" ? "Todos (26)" : "All (26)"}
                 </button>
               </div>
             </div>
@@ -232,41 +218,43 @@ export function ToolboxTalkModule() {
                   <div
                     key={topic.id}
                     onClick={() => setSelectedTopic(topic)}
-                    className="group rounded-2xl border border-border bg-card p-3.5 transition-all hover:border-primary/50 hover:bg-muted/30 cursor-pointer shadow-xs"
+                    className="group rounded-2xl border border-border/70 bg-card p-3 transition-all hover:border-primary/40 hover:bg-muted/15 active:scale-[0.99] cursor-pointer shadow-2xs flex items-center justify-between gap-3"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-xs font-mono">
-                          #{topic.number}
-                        </span>
-                        <div>
-                          <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors leading-snug">
-                            {title}
-                          </h4>
-                          <div className="flex items-center gap-2 mt-1.5 text-[11px] text-muted-foreground">
-                            <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-[10px]">
-                              {topic.oshaStandard}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Clock className="size-3" />
-                              15 min
-                            </span>
-                          </div>
-                        </div>
+                    {/* Left: Number Tag & Content */}
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="size-8 rounded-xl bg-primary/10 text-primary font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                        {topic.number < 10 ? `0${topic.number}` : topic.number}
                       </div>
 
-                      <div className="flex flex-col items-end gap-1.5 shrink-0">
-                        {topic.lastCovered ? (
-                          <Badge variant="outline" className="text-[9px] h-5 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 border-emerald-500/20">
-                            Covered {topic.lastCovered}
-                          </Badge>
-                        ) : (
-                          <Badge variant="warning" className="text-[9px] h-5">
-                            Not Covered Yet
-                          </Badge>
-                        )}
-                        <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary transition-transform group-hover:translate-x-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-1 truncate">
+                          {title}
+                        </h4>
+                        <div className="flex items-center gap-2 mt-1 text-[11px] text-muted-foreground">
+                          <span className="font-mono text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0">
+                            {topic.oshaStandard.split("(")[0].trim()}
+                          </span>
+                          <span className="text-muted-foreground/40 text-[10px]">•</span>
+                          <span className="flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground shrink-0">
+                            <Clock className="size-3 text-muted-foreground" />
+                            15 min
+                          </span>
+                        </div>
                       </div>
+                    </div>
+
+                    {/* Right: Status Pill & Arrow */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {topic.lastCovered ? (
+                        <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md font-mono">
+                          Covered
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+                          Ready
+                        </span>
+                      )}
+                      <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary transition-transform group-hover:translate-x-0.5" />
                     </div>
                   </div>
                 )

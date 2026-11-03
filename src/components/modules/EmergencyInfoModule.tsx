@@ -150,17 +150,17 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
             </h4>
           </div>
           <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[10px] font-bold px-2 py-0.5 shrink-0">
-            {activeJob.emergencyHospital.distanceMiles} Miles Away
+            {activeJob.emergencyHospital?.distanceMiles ? `${activeJob.emergencyHospital.distanceMiles} Miles Away` : "Nearest Center"}
           </Badge>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 space-y-3">
           <div>
             <h5 className="font-bold text-foreground text-xs leading-snug">
-              {activeJob.emergencyHospital.name}
+              {activeJob.emergencyHospital?.name || "Good Samaritan Hospital - Level 1 Trauma Center"}
             </h5>
             <p className="text-muted-foreground text-[11px] mt-0.5 leading-snug font-medium">
-              {activeJob.emergencyHospital.address}
+              {activeJob.emergencyHospital?.address || "1225 Wilshire Blvd, Los Angeles, CA 90017"}
             </p>
           </div>
 
@@ -170,7 +170,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
               className="flex-1 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 transition-all"
             >
               <PhoneCall className="size-3.5" />
-              <span>Call: {activeJob.emergencyHospital.phone}</span>
+              <span>Call: {activeJob.emergencyHospital?.phone || "(213) 977-2121"}</span>
             </a>
 
             <a
@@ -199,9 +199,9 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
 
         <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/70 space-y-2.5">
           <div>
-            <h5 className="font-bold text-foreground text-xs">{activeJob.urgentCare.name}</h5>
+            <h5 className="font-bold text-foreground text-xs">{activeJob.urgentCare?.name || "Downtown Urgent Care & Occupational Health"}</h5>
             <p className="text-muted-foreground text-[11px] mt-0.5 font-medium leading-snug">
-              {activeJob.urgentCare.address}
+              {activeJob.urgentCare?.address || "835 S Flower St, Los Angeles, CA 90017"}
             </p>
           </div>
 

@@ -1,8 +1,10 @@
 import * as React from "react"
+import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { openReportPrintPreview } from "@/lib/pdfGenerator"
 import {
   RefreshCw,
   Wifi,
@@ -14,10 +16,13 @@ import {
   Database,
   ArrowUpRight,
   ShieldCheck,
+  RotateCcw,
 } from "lucide-react"
 
 export function SyncQueueScreen() {
+  const navigate = useNavigate()
   const {
+    activeJob,
     isOnline,
     toggleOnlineStatus,
     submissions,
@@ -38,7 +43,7 @@ export function SyncQueueScreen() {
   })
 
   return (
-    <div className="p-4 space-y-4 animate-in fade-in duration-200">
+    <div className="p-4 space-y-4 animate-in fade-in duration-200 pb-16">
       {/* Offline Status & Connectivity Simulator Card */}
       <div
         className={`p-4 rounded-3xl border transition-all text-xs space-y-3 ${
@@ -109,8 +114,9 @@ export function SyncQueueScreen() {
       {/* Segmented Filter */}
       <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-semibold">
         <button
+          type="button"
           onClick={() => setFilterStatus("all")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 py-1.5 rounded-xl text-center transition-all cursor-pointer ${
             filterStatus === "all"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
@@ -119,8 +125,9 @@ export function SyncQueueScreen() {
           All ({submissions.length})
         </button>
         <button
+          type="button"
           onClick={() => setFilterStatus("pending")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 py-1.5 rounded-xl text-center transition-all cursor-pointer ${
             filterStatus === "pending"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
@@ -129,8 +136,9 @@ export function SyncQueueScreen() {
           Pending
         </button>
         <button
+          type="button"
           onClick={() => setFilterStatus("draft")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 py-1.5 rounded-xl text-center transition-all cursor-pointer ${
             filterStatus === "draft"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
@@ -139,8 +147,9 @@ export function SyncQueueScreen() {
           Drafts
         </button>
         <button
+          type="button"
           onClick={() => setFilterStatus("synced")}
-          className={`flex-1 py-1.5 rounded-xl text-center transition-all ${
+          className={`flex-1 py-1.5 rounded-xl text-center transition-all cursor-pointer ${
             filterStatus === "synced"
               ? "bg-background text-foreground shadow-xs font-bold"
               : "text-muted-foreground hover:text-foreground"
@@ -152,69 +161,110 @@ export function SyncQueueScreen() {
 
       {/* Submission Queue Items List */}
       <div className="space-y-3">
-        {filtered.map((item) => {
-          const isPending = item.syncStatus === "pending"
-          const isDraft = item.syncStatus === "draft"
-          const isSynced = item.syncStatus === "synced"
+        {filtered.length === 0 ? (
+          <div className="p-8 rounded-3xl border border-dashed border-border text-center space-y-2 bg-muted/20">
+            <Database className="size-8 text-muted-foreground mx-auto opacity-50" />
+            <h4 className="text-xs font-bold text-foreground">No Submissions in this Filter</h4>
+            <p className="text-[11px] text-muted-foreground">
+              Saved drafts and queued forms will appear here in local storage.
+            </p>
+          </div>
+        ) : (
+          filtered.map((item) => {
+            const isPending = item.syncStatus === "pending"
+            const isDraft = item.syncStatus === "draft"
+            const isSynced = item.syncStatus === "synced"
 
-          return (
-            <div
-              key={item.id}
-              className={`p-3.5 rounded-2xl border transition-all space-y-2.5 text-xs ${
-                isPending
-                  ? "border-amber-500/40 bg-amber-500/5 shadow-xs"
-                  : isDraft
-                  ? "border-primary/40 bg-primary/5"
-                  : "border-border bg-card"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    {isSynced ? (
-                      <Badge variant="success" className="text-[9px] gap-1">
-                        <CheckCircle2 className="size-2.5" /> Synced to Server
-                      </Badge>
-                    ) : isPending ? (
-                      <Badge variant="warning" className="text-[9px] gap-1 animate-pulse">
-                        <Clock className="size-2.5" /> Pending Sync Queue
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-[9px] gap-1 border-primary/30 text-primary">
-                        <Database className="size-2.5" /> Local Draft Saved
-                      </Badge>
-                    )}
-                    <span className="text-[10px] font-mono text-muted-foreground">
-                      {item.timestamp}
-                    </span>
+            return (
+              <div
+                key={item.id}
+                className={`p-3.5 rounded-2xl border transition-all space-y-2.5 text-xs ${
+                  isPending
+                    ? "border-amber-500/40 bg-amber-500/5 shadow-xs"
+                    : isDraft
+                    ? "border-primary/40 bg-primary/5"
+                    : "border-border bg-card"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                      {isSynced ? (
+                        <Badge variant="success" className="text-[9px] gap-1">
+                          <CheckCircle2 className="size-2.5" /> Synced to Server
+                        </Badge>
+                      ) : isPending ? (
+                        <Badge variant="warning" className="text-[9px] gap-1 animate-pulse">
+                          <Clock className="size-2.5" /> Pending Sync Queue
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-[9px] gap-1 border-primary/30 text-primary font-bold">
+                          <Database className="size-2.5" /> Local Draft Saved
+                        </Badge>
+                      )}
+                      <span className="text-[10px] font-mono text-muted-foreground">
+                        {item.timestamp}
+                      </span>
+                    </div>
+
+                    <h4 className="font-bold text-foreground leading-snug">{item.title}</h4>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Job: {item.jobSiteName}
+                    </p>
                   </div>
 
-                  <h4 className="font-bold text-foreground leading-snug">{item.title}</h4>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Job: {item.jobSiteName}
-                  </p>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isDraft && (
+                      <Button
+                        size="xs"
+                        onClick={() => {
+                          if (item.moduleType === "daily_checklist") {
+                            navigate("/modules/daily-checklist?resumeDraft=true")
+                          } else if (item.moduleType === "toolbox_talk") {
+                            navigate("/modules/toolbox-talk")
+                          }
+                        }}
+                        className="text-xs h-7 gap-1 bg-primary text-primary-foreground font-bold hover:bg-primary/90 shrink-0 cursor-pointer"
+                      >
+                        <RotateCcw className="size-3" />
+                        Resume Draft
+                      </Button>
+                    )}
+
+                    {!isSynced && !isDraft && isOnline && (
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => syncSingleItem(item.id)}
+                        className="text-xs h-7 gap-1 border-primary/30 text-primary hover:bg-primary/10 shrink-0 cursor-pointer"
+                      >
+                        <RefreshCw className="size-3" />
+                        Sync
+                      </Button>
+                    )}
+
+                    {isSynced && (
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => openReportPrintPreview(item, activeJob, item.signatureUri)}
+                        className="text-xs h-7 gap-1 text-primary border-primary/30 hover:bg-primary/10 shrink-0 font-bold cursor-pointer"
+                      >
+                        <FileText className="size-3" />
+                        View PDF
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
-                {!isSynced && isOnline && (
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    onClick={() => syncSingleItem(item.id)}
-                    className="text-xs h-7 gap-1 border-primary/30 text-primary hover:bg-primary/10 shrink-0"
-                  >
-                    <RefreshCw className="size-3" />
-                    Sync
-                  </Button>
-                )}
+                <div className="flex items-center justify-between pt-1 border-t border-border/50 text-[10px] text-muted-foreground">
+                  <span>Foreman: {item.foremanName}</span>
+                  <span>Recipients: {item.recipients?.length || 1} destinations</span>
+                </div>
               </div>
-
-              <div className="flex items-center justify-between pt-1 border-t border-border/50 text-[10px] text-muted-foreground">
-                <span>Foreman: {item.foremanName}</span>
-                <span>Recipients: {item.recipients.length} destinations</span>
-              </div>
-            </div>
-          )
-        })}
+            )
+          })
+        )}
       </div>
     </div>
   )

@@ -113,13 +113,13 @@ export function AddEquipmentModule() {
                 {language === "es" ? "Agregar Equipo a Póliza" : "Add Equipment to Policy"}
               </h2>
               <Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 text-[9.5px] font-bold shrink-0">
-                Instant Binder
+                Endorsement Request
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
               {language === "es"
-                ? "Agregue nuevos vehículos, remolques o maquinaria pesada a la póliza con confirmación automática."
-                : "Bind newly delivered heavy equipment, boom trucks, or trailers onto floater schedule instantly."}
+                ? "Envíe los detalles de maquinaria pesada o remolques para solicitar su inclusión en la póliza comercial."
+                : "Submit newly delivered heavy equipment, boom trucks, or trailers to risk management back-office to request policy endorsement."}
             </p>
           </div>
         </div>
@@ -365,12 +365,12 @@ export function AddEquipmentModule() {
           className="w-full h-12 text-xs font-black bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
         >
           <CheckCircle2 className="size-4" />
-          <span>{isSubmitting ? "Binding Coverage..." : "SUBMIT & BIND COVERAGE NOW"}</span>
+          <span>{isSubmitting ? "Transmitting Details..." : "SUBMIT EQUIPMENT ADDITION REQUEST"}</span>
         </Button>
 
         <p className="text-center text-[10.5px] text-muted-foreground flex items-center justify-center gap-1 font-medium">
           <Lock className="size-3 text-emerald-600" />
-          <span>Sends verified equipment package to insurance dispatch desk</span>
+          <span>Transmits equipment specifications to broker back-office for endorsement</span>
         </p>
 
         {/* Pre-operation checklist status */}

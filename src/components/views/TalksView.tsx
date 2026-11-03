@@ -75,7 +75,7 @@ export function TalksView() {
     return crew.filter((w) => w.jobSiteId === activeJob.id)
   }, [crew, activeJob.id])
 
-  const displayedCrew = showAllPool ? crew : siteCrew
+  const displayedCrew = (siteCrew.length > 0 ? siteCrew : crew)
 
   const handleAddQuickWorker = (e: React.FormEvent) => {
     e.preventDefault()

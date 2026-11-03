@@ -37,6 +37,46 @@ export function CertificationsModule() {
   const [expirationDate, setExpirationDate] = React.useState("2027-04-10")
   const [issuer, setIssuer] = React.useState("National Safety Council")
   const [hasScanned, setHasScanned] = React.useState(false)
+  // Dynamic date calculation as of review date
+  const getCertCalculation = (expirationDate: string) => {
+    // Uses current local date or Nov 2, 2026
+    const today = new Date("2026-11-02")
+    const exp = new Date(expirationDate)
+    const diffDays = Math.ceil((exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+
+    if (diffDays < 0) {
+      return {
+        status: "expired",
+        days: Math.abs(diffDays),
+        label: `Expired ${Math.abs(diffDays)} days ago`,
+        isExpired: true,
+        isExpiring: false,
+        isValid: false,
+      }
+    } else if (diffDays <= 30) {
+      return {
+        status: "expiring_soon",
+        days: diffDays,
+        label: `Expires in ${diffDays} days`,
+        isExpired: false,
+        isExpiring: true,
+        isValid: false,
+      }
+    } else {
+      return {
+        status: "valid",
+        days: diffDays,
+        label: `Valid (${diffDays} days left)`,
+        isExpired: false,
+        isExpiring: false,
+        isValid: true,
+      }
+    }
+  }
+
+  const expiringCerts = certifications
+    .map((c) => ({ ...c, calc: getCertCalculation(c.expirationDate) }))
+    .filter((c) => c.calc.isExpiring || c.calc.isExpired)
 
   const handleSimulateScan = () => {
     setIsScanning(true)

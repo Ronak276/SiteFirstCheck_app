@@ -155,7 +155,7 @@ if (profileError) {
     await supabase.auth.signOut()
   },
 
-  async resetPassword(email: string) {
+    async resetPassword(email: string) {
     if (!isSupabaseConfigured) {
       return { data: null, error: new Error("Supabase is not configured") as any }
     }
@@ -164,4 +164,12 @@ if (profileError) {
     })
     return res
   },
-}
+
+  async updatePassword(newPassword: string) {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: new Error("Supabase is not configured") as any }
+    }
+    const res = await supabase.auth.updateUser({ password: newPassword })
+    return res
+  },
+};

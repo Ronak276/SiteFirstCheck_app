@@ -370,12 +370,12 @@ export function OperationsView() {
             <div>
               <h4 className="text-xs font-bold text-foreground">Crew Referral Program</h4>
               <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                Refer a journeyman finisher, pump hand, or insured sub. Receive Apex heavy-duty swag pack + $100 preloaded gear card.
+                Refer a prospective construction company or trade contractor. Our team will follow up on the lead and ship a 12-pack custom ANSI T-Shirt reward box directly to your crew!
               </p>
             </div>
           </div>
           <Badge className="bg-amber-600 text-white font-bold text-[9.5px] shrink-0 px-2 py-0.5">
-            $100 Field Reward
+            Crew T-Shirt Box
           </Badge>
         </div>
 
@@ -384,7 +384,7 @@ export function OperationsView() {
           className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5 h-11 rounded-2xl shadow-xs active:scale-98 transition-transform"
         >
           <Share2 className="size-4" />
-          SEND INVITE LINK
+          REFER A COMPANY & CLAIM T-SHIRTS
         </Button>
 
         <div
@@ -393,7 +393,7 @@ export function OperationsView() {
         >
           <div className="flex items-center gap-2 text-muted-foreground min-w-0">
             <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-            <span className="truncate text-[11px] font-medium">Dave's Referral Total: 3 Placed</span>
+            <span className="truncate text-[11px] font-medium">Company Referrals: 3 Submitted</span>
           </div>
           <span className="font-mono font-bold text-primary shrink-0 ml-2">
             {copiedCode ? "COPIED!" : "Code: DAVE-CREW4"}

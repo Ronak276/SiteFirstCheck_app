@@ -139,12 +139,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [role, setRoleState] = useState<UserRole>("foreman")
+  // Local Storage Session & Identity Persistence
+  const savedSession = React.useMemo(() => {
+    try {
+      const raw = localStorage.getItem("service_safety_session")
+      if (raw) return JSON.parse(raw)
+    } catch {}
+    return null
+  }, [])
+
+  const [role, setRoleState] = useState<UserRole>(() => savedSession?.role || "foreman")
   const [language, setLanguage] = useState<Language>("en")
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
-  const [companyName, setCompanyNameState] = useState<string>("")
-  const [foremanName, setForemanNameState] = useState<string>("")
-  const [foremanEmail, setForemanEmailState] = useState<string>("")
+  const [companyName, setCompanyNameState] = useState<string>(() => savedSession?.companyName || "Titan Concrete & Masonry Contractors LLC")
+  const [foremanName, setForemanNameState] = useState<string>(() => savedSession?.foremanName || "Carlos Vance")
+  const [foremanEmail, setForemanEmailState] = useState<string>(() => savedSession?.foremanEmail || "carlos.foreman@titanconcrete-ca.com")
 
   const setCompanyName = (name: string) => {
     setCompanyNameState(name)
@@ -254,11 +263,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         // Load jobsites from Supabase scoped to user's company
         try {
-                    const cloudJobsites = await jobsitesService.fetchAll(compName)
-          setJobsites(cloudJobsites)
+          const cloudJobsites = await jobsitesService.fetchAll(compName)
+          if (cloudJobsites && cloudJobsites.length > 0) {
+            setJobsites(cloudJobsites)
+            if (!activeJobId || !cloudJobsites.some((j: any) => j.id === activeJobId)) {
+              setActiveJobId(cloudJobsites[0].id)
+            }
+          }
         } catch (err) {
-          console.warn("[AppContext] Could not fetch jobsites:", err)
-          setJobsites([])
+          console.warn("[AppContext] Could not fetch jobsites from cloud:", err)
         }
 
         // Load real crew/workers from Supabase scoped to user's company
@@ -266,16 +279,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const cloudCrew = await crewService.fetchAll(compName)
           if (cloudCrew && cloudCrew.length > 0) {
             setCrew(cloudCrew)
-            setActiveCrewIds(cloudCrew.filter((w) => w.active).map((w) => w.id))
-          } else {
-            setCrew([])
-            setActiveCrewIds([])
+            setActiveCrewIds(cloudCrew.filter((w: any) => w.active).map((w: any) => w.id))
           }
         } catch (err) {
-          console.warn("[AppContext] Could not fetch real crew:", err)
-          setCrew([])
-          setActiveCrewIds([])
+          console.warn("[AppContext] Could not fetch real crew from cloud:", err)
         }
+        
       } catch (e) {
         console.warn("[AppContext] Session init error:", e)
       } finally {
@@ -439,9 +448,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (
     email: string,
-    userRole: UserRole = "foreman",
-    name = "Carlos Vance",
-    company = "Titan Concrete & Masonry Contractors LLC",
+    userRole?: UserRole,
+    name?: string,
+    company?: string,
     password?: string
   ) => {
     if (password && isSupabaseConfigured && !password.includes("••••")) {
@@ -452,7 +461,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (data?.user) {
         const profile = await authService.getUserProfile(data.user.id)
-        const finalRole = profile?.role || userRole
+        const finalRole: UserRole = profile?.role || userRole || (email.toLowerCase().includes("boss") ? "boss" : "foreman")
 
         // Restrict Super-Admin from Mobile App
         if (finalRole === "super_admin") {
@@ -466,40 +475,53 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           throw new Error("Super-Admin accounts cannot log into the mobile app.")
         }
 
-        const finalName = profile?.fullName || name
-        const finalCompany = profile?.companyName || company
+        const finalName = profile?.fullName || name || (finalRole === "boss" ? "Dan Vance" : "Carlos Vance")
+        const finalCompany = profile?.companyName || company || "Titan Concrete & Masonry Contractors LLC"
         setRoleState(finalRole)
         setForemanName(finalName)
         setForemanEmail(email)
         setCompanyName(finalCompany)
         setIsAuthenticated(true)
-        showToast("Signed In", `Welcome back, ${finalName}!`, "success")
+
+        localStorage.setItem("service_safety_session", JSON.stringify({
+          role: finalRole,
+          foremanName: finalName,
+          foremanEmail: email,
+          companyName: finalCompany
+        }))
+
+        showToast("Signed In", `Welcome back, ${finalName}! (${finalRole === "boss" ? "Management Console" : "Field Foreman"})`, "success")
         if (finalRole === "boss") navigate("/boss-portal")
         else navigate("/")
         return
       }
     }
 
-    if (userRole === "super_admin") {
-      showToast(
-        "Access Restricted",
-        "Super-Admin accounts must use the Web Admin Dashboard.",
-        "error"
-      )
-      return
-    }
+    // Auto-determine role based on email/profile for demo or offline mode
+    const isBoss = email.toLowerCase().includes("boss") || email.toLowerCase().includes("dan") || email.toLowerCase().includes("mvance")
+    const finalRole: UserRole = userRole || (isBoss ? "boss" : "foreman")
+    const finalName = name || (finalRole === "boss" ? "Dan Vance" : "Carlos Vance")
+    const finalCompany = company || "Titan Concrete & Masonry Contractors LLC"
 
     setIsAuthenticated(true)
-    setRoleState(userRole)
-    setForemanName(name)
+    setRoleState(finalRole)
+    setForemanName(finalName)
     setForemanEmail(email)
-    setCompanyName(company)
+    setCompanyName(finalCompany)
+
+    localStorage.setItem("service_safety_session", JSON.stringify({
+      role: finalRole,
+      foremanName: finalName,
+      foremanEmail: email,
+      companyName: finalCompany
+    }))
+
     showToast(
       language === "es" ? "Sesión Iniciada" : "Signed In Successfully",
-      `${language === "es" ? "Bienvenido de nuevo" : "Welcome back"}, ${name}!`,
+      `${language === "es" ? "Bienvenido de nuevo" : "Welcome back"}, ${finalName}! (${finalRole === "boss" ? "Management Console" : "Field Foreman"})`,
       "success"
     )
-    if (userRole === "boss") {
+    if (finalRole === "boss") {
       navigate("/boss-portal")
     } else {
       navigate("/")
@@ -632,7 +654,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (location.pathname.startsWith("/modules/")) return "modules"
     const params = new URLSearchParams(location.search)
     const tab = params.get("tab")
-    if (!tab || tab === "today" || tab === "safety") return "safety"
+    if (!tab || tab === "home") return "home"
+    if (tab === "today" || tab === "safety") return "safety"
     if (tab === "request") return "requests"
     if (tab === "company") return "operations"
     return tab

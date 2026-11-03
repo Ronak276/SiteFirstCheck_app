@@ -34,13 +34,14 @@ export function SafetyView() {
     addSubmission,
     openModule,
     bossEmail,
+    foremanName,
     language,
   } = useApp()
 
   const [activeStep, setActiveStep] = React.useState<1 | 2>(1)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [signatureData, setSignatureData] = React.useState("")
-  const [photoCount, setPhotoCount] = React.useState(1)
+  const [photoCount, setPhotoCount] = React.useState(0)
 
   // Step 1 Checkpoint States
   const [check1, setCheck1] = React.useState<CheckStatus>("pass")
@@ -52,7 +53,7 @@ export function SafetyView() {
   const [check5, setCheck5] = React.useState<CheckStatus>("pass")
   const [check6, setCheck6] = React.useState<CheckStatus>("pass")
   const [check7, setCheck7] = React.useState<CheckStatus>("pass")
-  const [check8, setCheck8] = React.useState<CheckStatus>("corrected") // Formwork shoring pin & wedges remediated
+  const [check8, setCheck8] = React.useState<CheckStatus>("pass") // Formwork shoring pin & wedges remediated
 
   // Dynamic Progress Calculations
   const step1Items = [check1, check2, check3, check4]
@@ -203,6 +204,7 @@ export function SafetyView() {
 
   const handleCompleteChecklist = async () => {
     setIsSubmitting(true)
+    localStorage.setItem("service_safety_draft_daily_checklist", JSON.stringify({ timestamp: new Date().toLocaleTimeString(), data: { passedCount: step1Passed + step2Passed, failedCount: step1Flagged + step2Flagged } }));
     await addSubmission(
       {
         moduleType: "daily_checklist",
@@ -722,7 +724,7 @@ export function SafetyView() {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-foreground">Dave Miller (Electronic Signature)</span>
+            <span className="font-semibold text-foreground">{foremanName || "Foreman"} (Electronic Signature)</span>
             <span className="text-muted-foreground text-[10.5px] font-mono">OSHA ID: #28192-CA</span>
           </div>
           <SignaturePad onSave={setSignatureData} />
@@ -764,3 +766,4 @@ export function SafetyView() {
     </div>
   )
 }
+
