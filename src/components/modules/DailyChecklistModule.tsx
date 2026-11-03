@@ -6,6 +6,12 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { SignaturePad } from "@/components/common/SignaturePad"
+import { submissionsService } from "@/services/submissionsService"
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { useAppDispatch, useAppSelector } from "@/store"
 import {
   fetchSiteChecklist,
@@ -32,6 +38,8 @@ import {
   Database,
   RotateCcw,
   Radio,
+  ZoomIn,
+  Trash2,
 } from "lucide-react"
 
 export function DailyChecklistModule() {
@@ -100,11 +108,75 @@ export function DailyChecklistModule() {
     dispatch(updateItemNotes({ id, notes }))
   }
 
-  const handleSimulatePhotoUpload = (id: string) => {
-    const photoUri =
-      "https://images.unsplash.com/photo-1541888946425-d0fbb18615f8?auto=format&fit=crop&w=400&q=80"
-    dispatch(attachItemPhoto({ id, photoUri }))
-    showToast("Photo Attached", "Captured hazard photo attached to deficiency report", "success")
+  const [uploadingItemId, setUploadingItemId] = React.useState<string | null>(null)
+  const [previewPhoto, setPreviewPhoto] = React.useState<{ uri: string; label: string } | null>(null)
+
+  const processImageFile = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        const img = new Image()
+        img.onload = () => {
+          const canvas = document.createElement("canvas")
+          let { width, height } = img
+          const maxDim = 1200
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width)
+              width = maxDim
+            } else {
+              width = Math.round((width * maxDim) / height)
+              height = maxDim
+            }
+          }
+          canvas.width = width
+          canvas.height = height
+          const ctx = canvas.getContext("2d")
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height)
+            resolve(canvas.toDataURL("image/jpeg", 0.82))
+          } else {
+            resolve(e.target?.result as string)
+          }
+        }
+        img.onerror = () => resolve(e.target?.result as string)
+        img.src = e.target?.result as string
+      }
+      reader.onerror = reject
+      reader.readAsDataURL(file)
+    })
+  }
+
+  const handleFileUpload = async (itemId: string, file: File) => {
+    setUploadingItemId(itemId)
+    try {
+      // 1. Process image to high-quality compressed data URI
+      const compressedDataUri = await processImageFile(file)
+
+      // 2. Attempt Supabase Storage upload
+      let finalUri = compressedDataUri
+      try {
+        const storageUrl = await submissionsService.uploadPhoto(file, "deficiencies")
+        if (storageUrl) {
+          finalUri = storageUrl
+        }
+      } catch (uploadErr) {
+        console.warn("[DailyChecklistModule] Supabase upload fallback to local data URI:", uploadErr)
+      }
+
+      dispatch(attachItemPhoto({ id: itemId, photoUri: finalUri }))
+      showToast("Photo Attached", "Real evidence photo attached to deficiency report", "success")
+    } catch (err) {
+      console.error("[DailyChecklistModule] Photo processing failed:", err)
+      showToast("Upload Error", "Failed to process selected image file", "error")
+    } finally {
+      setUploadingItemId(null)
+    }
+  }
+
+  const handleRemovePhoto = (itemId: string) => {
+    dispatch(attachItemPhoto({ id: itemId, photoUri: "" }))
+    showToast("Photo Removed", "Evidence photo cleared from item", "info")
   }
 
   const handleVoiceNote = (id: string) => {
@@ -509,24 +581,94 @@ export function DailyChecklistModule() {
                     className="text-xs bg-background/90 rounded-xl"
                   />
 
-                  {/* Photo Upload Simulation */}
-                  <div className="flex items-center justify-between">
+                  {/* Real File Upload & Photo Attachment */}
+                  <div className="pt-1">
+                    <input
+                      type="file"
+                      id={`photo-input-${item.id}`}
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) {
+                          handleFileUpload(item.id, file)
+                        }
+                        e.target.value = ""
+                      }}
+                    />
+
                     {item.photoUri ? (
-                      <div className="flex items-center gap-2 text-xs text-emerald-600 font-medium">
-                        <ImageIcon className="size-4" />
-                        <span>Hazard Photo Attached</span>
+                      <div className="flex items-center justify-between p-2 rounded-xl bg-background/80 border border-emerald-500/30 gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className="size-11 rounded-lg border border-border overflow-hidden bg-muted shrink-0 cursor-pointer relative group"
+                            onClick={() => setPreviewPhoto({ uri: item.photoUri!, label: item.labelEn })}
+                            title="Click to view full photo"
+                          >
+                            <img
+                              src={item.photoUri}
+                              alt="Deficiency"
+                              className="size-full object-cover group-hover:scale-105 transition-transform"
+                            />
+                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                              <ZoomIn className="size-3.5" />
+                            </div>
+                          </div>
+                          <div className="min-w-0 text-left">
+                            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 block truncate flex items-center gap-1">
+                              <CheckCircle2 className="size-3 shrink-0" />
+                              Hazard Photo Attached
+                            </span>
+                            <span className="text-[10px] text-muted-foreground block truncate">
+                              Tap thumbnail to preview
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <label
+                            htmlFor={`photo-input-${item.id}`}
+                            className="h-7 px-2 text-[11px] font-medium rounded-lg border border-border bg-card hover:bg-muted text-foreground flex items-center gap-1 cursor-pointer transition-colors"
+                            title="Replace photo"
+                          >
+                            <Camera className="size-3 text-primary" />
+                            <span>Retake</span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePhoto(item.id)}
+                            className="h-7 px-2 text-[11px] font-medium rounded-lg text-rose-600 hover:bg-rose-500/10 flex items-center gap-1 cursor-pointer transition-colors"
+                            title="Remove photo"
+                          >
+                            <Trash2 className="size-3" />
+                          </button>
+                        </div>
                       </div>
                     ) : (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        onClick={() => handleSimulatePhotoUpload(item.id)}
-                        className="text-xs gap-1.5 bg-background border-rose-300 dark:border-rose-800 rounded-xl"
-                      >
-                        <Camera className="size-3.5 text-rose-600" />
-                        Snap / Attach Photo
-                      </Button>
+                      <div className="flex items-center justify-between">
+                        <label
+                          htmlFor={`photo-input-${item.id}`}
+                          className={`h-8 px-3 text-xs font-semibold rounded-xl border border-rose-300 dark:border-rose-800 bg-background hover:bg-rose-500/10 text-rose-700 dark:text-rose-400 flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs ${
+                            uploadingItemId === item.id ? "opacity-60 pointer-events-none" : ""
+                          }`}
+                        >
+                          {uploadingItemId === item.id ? (
+                            <>
+                              <div className="size-3.5 border-2 border-rose-600 border-t-transparent rounded-full animate-spin" />
+                              <span>Uploading photo...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Camera className="size-3.5 text-rose-600" />
+                              <span>Snap / Attach Photo</span>
+                            </>
+                          )}
+                        </label>
+                        <span className="text-[10px] text-muted-foreground italic">
+                          Real device photo upload
+                        </span>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -605,6 +747,23 @@ export function DailyChecklistModule() {
           </div>
         </div>
       )}
+      {/* Lightbox Dialog for Full Image Preview */}
+      <Dialog open={Boolean(previewPhoto)} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
+        <DialogHeader>
+          <DialogTitle className="text-sm font-bold text-foreground">
+            {previewPhoto?.label || "Hazard Evidence Photo"}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="mt-2 rounded-2xl overflow-hidden bg-black/90 flex items-center justify-center max-h-[70vh]">
+          {previewPhoto && (
+            <img
+              src={previewPhoto.uri}
+              alt={previewPhoto.label}
+              className="max-h-[65vh] max-w-full object-contain"
+            />
+          )}
+        </div>
+      </Dialog>
     </div>
   )
 }
