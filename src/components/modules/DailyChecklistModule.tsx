@@ -267,6 +267,7 @@ export function DailyChecklistModule() {
           totalItems: items.length,
           items,
           failedItems: items.filter((i) => i.status === "fail"),
+          signatureUri: signatureData,
         },
         recipients: [bossEmail],
         signatureUri: signatureData,
