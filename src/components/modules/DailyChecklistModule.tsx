@@ -1,14 +1,24 @@
 import * as React from "react"
 import { useSearchParams } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
-import { MOCK_DAILY_CHECKLIST_ITEMS } from "@/data/mockData"
-import type { ChecklistItem } from "@/types"
-import { checklistService } from "@/services/checklistService"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { SignaturePad } from "@/components/common/SignaturePad"
+import { useAppDispatch, useAppSelector } from "@/store"
+import {
+  fetchSiteChecklist,
+  updateItemStatus,
+  updateItemNotes,
+  attachItemPhoto,
+  passAllRemaining as passAllAction,
+  setActivePage,
+  setInspectingArea,
+  setSignatureData,
+  setItems,
+  resetInspection,
+} from "@/store/checklistSlice"
 import {
   CheckCircle2,
   XCircle,
@@ -21,10 +31,21 @@ import {
   Image as ImageIcon,
   Database,
   RotateCcw,
+  Radio,
 } from "lucide-react"
 
 export function DailyChecklistModule() {
   const [searchParams] = useSearchParams()
+  const dispatch = useAppDispatch()
+
+  const {
+    items,
+    activePage,
+    inspectingArea,
+    signatureData,
+    realtimeConnected,
+  } = useAppSelector((state) => state.checklist)
+
   const {
     closeModule,
     activeJob,
@@ -45,58 +66,17 @@ export function DailyChecklistModule() {
   })
 
   const [draftRecovered, setDraftRecovered] = React.useState(false)
-
-  // Initialize checklist items cleanly
-  const [items, setItems] = React.useState<ChecklistItem[]>(() => {
-    // If query param requests resume draft or draft exists
-    if (searchParams.get("resumeDraft") === "true") {
-      try {
-        const raw = localStorage.getItem("service_safety_draft_daily_checklist")
-        if (raw) {
-          const parsed = JSON.parse(raw)
-          if (parsed.data?.items) return parsed.data.items
-        }
-      } catch {}
-    }
-    return MOCK_DAILY_CHECKLIST_ITEMS.map((item) => ({
-      ...item,
-      status: "unanswered",
-      notes: undefined,
-      photoUri: undefined,
-    }))
-  })
-
-  const [activePage, setActivePage] = React.useState(1)
-  const [signatureData, setSignatureData] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
-  const [inspectingArea, setInspectingArea] = React.useState("")
 
-  // Dynamically load site-specific checklist from Supabase whenever activeJob changes
+  // Load site-specific checklist via Redux async thunk
   React.useEffect(() => {
-    let isMounted = true
-    async function loadDynamicSiteChecklist() {
-      // If resuming a draft, keep the draft items
-      if (searchParams.get("resumeDraft") === "true" && savedDraft) {
-        return
-      }
-      if (!activeJob?.id) return
-
-      try {
-        const dynamicItems = await checklistService.fetchChecklistForJob(activeJob.id)
-        if (isMounted && dynamicItems.length > 0) {
-          setItems(dynamicItems)
-          setActivePage(1)
-        }
-      } catch (err) {
-        console.warn("[DailyChecklistModule] Error loading site checklist:", err)
-      }
+    if (searchParams.get("resumeDraft") === "true" && savedDraft) {
+      return
     }
-
-    loadDynamicSiteChecklist()
-    return () => {
-      isMounted = false
+    if (activeJob?.id) {
+      dispatch(fetchSiteChecklist(activeJob.id))
     }
-  }, [activeJob?.id, searchParams, savedDraft])
+  }, [dispatch, activeJob?.id, searchParams, savedDraft])
 
   const PAGE_SIZE = 10
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
@@ -113,28 +93,17 @@ export function DailyChecklistModule() {
   const unansweredCount = items.filter((i) => i.status === "unanswered").length
 
   const handleStatusChange = (id: string, status: "pass" | "fail" | "na") => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status } : item))
-    )
+    dispatch(updateItemStatus({ id, status }))
   }
 
   const handleNotesChange = (id: string, notes: string) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, notes } : item))
-    )
+    dispatch(updateItemNotes({ id, notes }))
   }
 
   const handleSimulatePhotoUpload = (id: string) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              photoUri: "https://images.unsplash.com/photo-1541888946425-d0fbb18615f8?auto=format&fit=crop&w=400&q=80",
-            }
-          : item
-      )
-    )
+    const photoUri =
+      "https://images.unsplash.com/photo-1541888946425-d0fbb18615f8?auto=format&fit=crop&w=400&q=80"
+    dispatch(attachItemPhoto({ id, photoUri }))
     showToast("Photo Attached", "Captured hazard photo attached to deficiency report", "success")
   }
 
@@ -147,13 +116,13 @@ export function DailyChecklistModule() {
   const handleRecoverDraft = () => {
     if (!savedDraft) return
     if (savedDraft.data?.items) {
-      setItems(savedDraft.data.items)
+      dispatch(setItems(savedDraft.data.items))
     }
     if (savedDraft.data?.inspectingArea) {
-      setInspectingArea(savedDraft.data.inspectingArea)
+      dispatch(setInspectingArea(savedDraft.data.inspectingArea))
     }
     if (savedDraft.signatureUri) {
-      setSignatureData(savedDraft.signatureUri)
+      dispatch(setSignatureData(savedDraft.signatureUri))
     }
     setDraftRecovered(true)
     showToast("Draft Restored", "Your previous inspection progress has been loaded.", "success")
@@ -165,23 +134,15 @@ export function DailyChecklistModule() {
     } catch {}
     setSavedDraft(null)
     setDraftRecovered(false)
-    setItems(
-      MOCK_DAILY_CHECKLIST_ITEMS.map((item) => ({
-        ...item,
-        status: "unanswered",
-        notes: undefined,
-        photoUri: undefined,
-      }))
-    )
+    dispatch(resetInspection())
+    if (activeJob?.id) {
+      dispatch(fetchSiteChecklist(activeJob.id))
+    }
     showToast("Draft Cleared", "Started a new fresh inspection audit.", "info")
   }
 
   const handlePassAllRemaining = () => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.status === "unanswered" ? { ...item, status: "pass" } : item
-      )
-    )
+    dispatch(passAllAction())
     showToast("Remaining Passed", "Marked all remaining unanswered items as Pass / OK", "info")
   }
 
@@ -262,9 +223,21 @@ export function DailyChecklistModule() {
               {items.length}-Item Digital Inspection • {activeJob.name}
             </p>
           </div>
-          <Badge className="bg-primary/15 text-primary border border-primary/30 text-[9.5px] font-bold">
-            OSHA 1926
-          </Badge>
+          <div className="flex items-center gap-1.5">
+            {realtimeConnected && (
+              <Badge
+                variant="outline"
+                className="text-[9px] gap-1 text-emerald-600 bg-emerald-500/10 border-emerald-500/20"
+                title="Live real-time snapshot sync active"
+              >
+                <Radio className="size-2.5 text-emerald-600 animate-pulse" />
+                Live Sync
+              </Badge>
+            )}
+            <Badge className="bg-primary/15 text-primary border border-primary/30 text-[9.5px] font-bold">
+              OSHA 1926
+            </Badge>
+          </div>
         </div>
       </div>
 
@@ -314,7 +287,7 @@ export function DailyChecklistModule() {
           </label>
           <Input
             value={inspectingArea}
-            onChange={(e) => setInspectingArea(e.target.value)}
+            onChange={(e) => dispatch(setInspectingArea(e.target.value))}
             className="text-xs h-9 rounded-xl border-border/80"
             placeholder="e.g. Deck Level 3 East Pour Area, Foundation Trenches, West Gate"
           />
@@ -367,7 +340,7 @@ export function DailyChecklistModule() {
               <button
                 key={pageNum}
                 type="button"
-                onClick={() => setActivePage(pageNum)}
+                onClick={() => dispatch(setActivePage(pageNum))}
                 className={`py-2 px-2 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   safeActivePage === pageNum
                     ? "bg-background text-foreground shadow-xs font-bold"
@@ -404,7 +377,7 @@ export function DailyChecklistModule() {
               <button
                 key={pageNum}
                 type="button"
-                onClick={() => setActivePage(pageNum)}
+                onClick={() => dispatch(setActivePage(pageNum))}
                 className={`py-1.5 px-3 rounded-lg transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
                   safeActivePage === pageNum
                     ? "bg-background text-foreground shadow-xs font-bold"
@@ -569,7 +542,7 @@ export function DailyChecklistModule() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => setActivePage((p) => Math.max(1, p - 1))}
+            onClick={() => dispatch(setActivePage(Math.max(1, safeActivePage - 1)))}
             className="flex-1 text-xs gap-1 rounded-2xl h-11"
           >
             &larr; Previous Page
@@ -579,7 +552,7 @@ export function DailyChecklistModule() {
         {safeActivePage < totalPages && (
           <Button
             type="button"
-            onClick={() => setActivePage((p) => Math.min(totalPages, p + 1))}
+            onClick={() => dispatch(setActivePage(Math.min(totalPages, safeActivePage + 1)))}
             className="flex-1 text-xs font-bold gap-1 rounded-2xl h-11"
           >
             Continue to Page {safeActivePage + 1} &rarr;
@@ -604,7 +577,7 @@ export function DailyChecklistModule() {
                 <Badge variant="outline" className="text-[9.5px] font-bold">OSHA Attestation</Badge>
               </div>
 
-              <SignaturePad onSave={setSignatureData} />
+              <SignaturePad onSave={(sig) => dispatch(setSignatureData(sig))} />
             </CardContent>
           </Card>
 
