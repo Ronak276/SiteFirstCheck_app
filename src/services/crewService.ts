@@ -161,17 +161,25 @@ export const crewService = {
         job_site_id: worker.jobSiteId,
         phone: worker.phone,
         active: worker.active,
-        document_url: worker.documentUrl || null,
-        certifications: worker.certifications,
+        certifications: worker.certifications || [],
+      }
+      if (worker.documentUrl) {
+        payload.document_url = worker.documentUrl
       }
       const { error } = await supabase.from("workers").upsert(payload, { onConflict: "id" })
       if (error) {
-        console.error("[crewService] Insert worker failed:", error.message)
+        // If error is missing document_url column, retry without it
+        if (error.message?.includes("document_url")) {
+          delete payload.document_url
+          const retry = await supabase.from("workers").upsert(payload, { onConflict: "id" })
+          if (!retry.error) return true
+        }
+        console.warn("[crewService] Insert worker warning (fallback to local state):", error.message)
         return false
       }
       return true
     } catch (err) {
-      console.error("[crewService] Error adding worker:", err)
+      console.warn("[crewService] Warning adding worker to cloud (fallback to local state):", err)
       return false
     }
   },

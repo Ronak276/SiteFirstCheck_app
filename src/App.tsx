@@ -42,7 +42,16 @@ function ProtectedRoute({
   children: React.ReactNode
   allowedRoles?: UserRole[]
 }) {
-  const { isAuthenticated, isAuthChecking, isOnboardingOpen, role } = useApp()
+  let appState: any = null
+  try {
+    appState = useApp()
+  } catch {
+    appState = null
+  }
+  const isAuthenticated = appState?.isAuthenticated ?? false
+  const isAuthChecking = appState?.isAuthChecking ?? false
+  const isOnboardingOpen = appState?.isOnboardingOpen ?? false
+  const role = appState?.role ?? "foreman"
 
   if (isAuthChecking) {
     return (

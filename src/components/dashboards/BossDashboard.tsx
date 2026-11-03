@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Sheet } from "@/components/ui/sheet"
+import { openReportPrintPreview } from "@/lib/pdfGenerator"
 import {
   Building2,
   FileText,
@@ -483,45 +484,64 @@ export function BossDashboard() {
         </div>
       </div>
 
-      {/* 3 Clear Segment Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-muted/70 border border-border/70 text-xs font-bold">
+      {/* 4 Clear Segment Tabs */}
+      <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-muted/70 border border-border/70 text-xs font-bold">
         <button
           type="button"
           onClick={() => setActiveTab("crew")}
-          className={`py-2 px-2 rounded-xl text-center flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+          className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
             activeTab === "crew"
               ? "bg-background text-foreground shadow-xs border border-border"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Users className="size-3.5 text-primary" />
-          <span className="truncate">Crew Roster ({crew.length})</span>
+          <Users className="size-3.5 text-primary shrink-0" />
+          <span className="truncate">Crew ({crew.length})</span>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveTab("feed")}
-          className={`py-2 px-2 rounded-xl text-center flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-            activeTab === "feed"
+          onClick={() => {
+            setActiveTab("feed")
+            setFilterType("toolbox")
+          }}
+          className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
+            activeTab === "feed" && filterType === "toolbox"
               ? "bg-background text-foreground shadow-xs border border-border"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <FileText className="size-3.5 text-primary" />
-          <span className="truncate">Signed Logs</span>
+          <FileCheck className="size-3.5 text-primary shrink-0" />
+          <span className="truncate">Toolbox Talks</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab("feed")
+            setFilterType("all")
+          }}
+          className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
+            activeTab === "feed" && filterType !== "toolbox"
+              ? "bg-background text-foreground shadow-xs border border-border"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <FileText className="size-3.5 text-primary shrink-0" />
+          <span className="truncate">All Logs</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("certifications")}
-          className={`py-2 px-2 rounded-xl text-center flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+          className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
             activeTab === "certifications"
               ? "bg-background text-foreground shadow-xs border border-border"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Award className="size-3.5 text-amber-600" />
-          <span className="truncate">Cert Tracking</span>
+          <Award className="size-3.5 text-amber-600 shrink-0" />
+          <span className="truncate">Certs</span>
         </button>
       </div>
 
@@ -831,12 +851,17 @@ export function BossDashboard() {
                     variant="outline"
                     size="xs"
                     onClick={() => {
-                      alert(`Downloading Signed Report: ${sub.title}.pdf`)
+                      if (sub.data?.documentUrl && !sub.data.documentUrl.startsWith("data:")) {
+                        window.open(sub.data.documentUrl, "_blank")
+                      } else {
+                        // Safely render full signed report with formatting, signatures and crew list
+                        openReportPrintPreview(sub, jobsites.find(j => j.id === sub.jobSiteId))
+                      }
                     }}
                     className="text-[11px] h-7 gap-1"
                   >
                     <Download className="size-3" />
-                    PDF
+                    Open PDF
                   </Button>
                 </div>
               </div>
