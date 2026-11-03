@@ -237,22 +237,6 @@ export function DailyChecklistModule() {
 
   return (
     <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
-      {/* Top Action Bar */}
-      {unansweredCount > 0 && (
-        <div className="flex items-center justify-end pb-0.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={handlePassAllRemaining}
-            className="text-[11px] font-bold h-7 rounded-xl border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
-          >
-            <CheckCircle2 className="size-3 mr-1" />
-            Pass Remaining ({unansweredCount})
-          </Button>
-        </div>
-      )}
-
       {/* Screen Title Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
         <div className="flex items-center justify-between gap-2">
@@ -322,22 +306,35 @@ export function DailyChecklistModule() {
           />
         </div>
 
-        {/* Stats Bar */}
-        <div className="flex items-center justify-around bg-muted/40 p-2 rounded-xl border border-border/50 text-xs">
-          <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-            <CheckCircle2 className="size-3.5" />
-            {passedCount} Passed
-          </span>
-          <span className="text-muted-foreground">|</span>
-          <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
-            <XCircle className="size-3.5" />
-            {failedCount} Deficiencies
-          </span>
-          <span className="text-muted-foreground">|</span>
-          <span className="flex items-center gap-1 text-muted-foreground">
-            <MinusCircle className="size-3.5" />
-            {naCount} N/A
-          </span>
+        {/* Stats Bar with Integrated Pass Remaining Action */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-muted/40 p-2.5 rounded-xl border border-border/50 text-xs">
+          <div className="flex items-center justify-around sm:justify-start gap-2.5">
+            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+              <CheckCircle2 className="size-3.5" />
+              {passedCount} Passed
+            </span>
+            <span className="text-muted-foreground/60">|</span>
+            <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
+              <XCircle className="size-3.5" />
+              {failedCount} Flagged
+            </span>
+            <span className="text-muted-foreground/60">|</span>
+            <span className="flex items-center gap-1 text-muted-foreground">
+              <MinusCircle className="size-3.5" />
+              {naCount} N/A
+            </span>
+          </div>
+
+          {unansweredCount > 0 && (
+            <button
+              type="button"
+              onClick={handlePassAllRemaining}
+              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-2xs cursor-pointer shrink-0"
+            >
+              <CheckCircle2 className="size-3" />
+              <span>Pass Remaining ({unansweredCount})</span>
+            </button>
+          )}
         </div>
       </div>
 
