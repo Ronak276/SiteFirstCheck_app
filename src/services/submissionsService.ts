@@ -33,6 +33,7 @@ export const submissionsService = {
         syncStatus: (row.sync_status || "synced") as any,
         recipients: row.recipients || [],
         data: row.data || {},
+        signatureUri: row.signature_uri || row.data?.signatureUri || row.data?.signature,
         pdfGenerated: true,
       }))
     } catch (err) {

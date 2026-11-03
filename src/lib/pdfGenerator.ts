@@ -320,8 +320,8 @@ export function generateComplianceReportHTML(
     </div>
     <div class="signature-box">
       ${
-        foremanSignature || submission.signatureUri
-          ? `<img src="${foremanSignature || submission.signatureUri}" class="sig-img" alt="Foreman Signature" />`
+        foremanSignature || submission.signatureUri || submission.data?.signatureUri
+          ? `<img src="${foremanSignature || submission.signatureUri || submission.data?.signatureUri}" class="sig-img" alt="Foreman Signature" />`
           : `<div class="sig-line"></div>`
       }
       <div style="font-size: 9pt; font-weight: bold; color: #0f172a;">${submission.foremanName || "Carlos Vance"}</div>

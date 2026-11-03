@@ -20,6 +20,7 @@ import { TRANSLATIONS } from "@/locales/translations"
 import { ToastNotification, type ToastMessage } from "@/components/common/ToastNotification"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import { authService, submissionsService, crewService, jobsitesService } from "@/services"
+import { sendBrandedAuditEmail } from "@/services/brandedEmailService"
 
 interface AppContextType {
   role: UserRole
@@ -874,12 +875,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         console.warn("[AppContext] Supabase insertion error:", err)
       })
 
+      // Dispatch official branded email with attached PDF
+      sendBrandedAuditEmail(newRecord, activeJob).then((sent) => {
+        if (sent) {
+          console.log("[AppContext] Branded email with PDF sent successfully")
+        } else {
+          console.warn("[AppContext] Branded email dispatch returned false")
+        }
+      }).catch((err) => {
+        console.warn("[AppContext] Failed to send branded email:", err)
+      })
+
+      const titleClean = newRecord.title.includes(activeJob.name)
+        ? newRecord.title
+        : `${newRecord.title} - ${activeJob.name}`
+
       const dispatchLog: EmailDispatchLog = {
         id: `email-${Date.now()}`,
         to: newRecord.recipients.length ? newRecord.recipients : [bossEmail],
         cc: [brokerEmail],
-        subject: `[SAFETY COMPLIANCE] ${newRecord.title} - ${activeJob.name}`,
-        bodySummary: `Foreman ${foremanName} submitted '${newRecord.title}' for project ${activeJob.name} (${activeJob.jobNumber}). Attached signed PDF report and digital field timestamp.`,
+        subject: `[SAFETY COMPLIANCE] ${titleClean}`,
+        bodySummary: `Foreman ${foremanName} submitted safety audit for project ${activeJob.name}. Certified digital report dispatched.`,
         timestamp: "Just now",
         priority: newRecord.moduleType === "claim_alert" ? "critical" : "normal",
         type: newRecord.moduleType,
