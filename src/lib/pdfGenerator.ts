@@ -583,8 +583,8 @@ export function openReportPrintPreview(
  */
 export function generateComplianceReportHTML(
   submission: SubmissionRecord,
-  _jobSite?: JobSite,
-  _foremanSignature?: string
+  jobSite?: any,
+  foremanSignature?: string
 ): string {
   const dateStr = submission.timestamp || new Date().toLocaleString('en-US', {
     month: 'short',
@@ -871,7 +871,7 @@ export function generateComplianceReportHTML(
           attendees.length > 0
             ? attendees
                 .map(
-                  (att, i) => `
+                  (att: any, i: number) => `
             <tr>
               <td>${i + 1}</td>
               <td style="font-weight: 700;">${att}</td>

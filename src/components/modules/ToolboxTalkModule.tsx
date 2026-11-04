@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
-import { generateComplianceReportHTML } from "@/lib/pdfGenerator"
+import { generateComplianceReportHTML, openReportPrintPreview } from "@/lib/pdfGenerator"
 import {
   ArrowLeft,
   BookOpen,
@@ -29,6 +29,10 @@ import {
   Loader2,
   Check,
   UserPlus,
+  Lock,
+  CalendarCheck2,
+  FileText,
+  ExternalLink,
 } from "lucide-react"
 
 export function ToolboxTalkModule() {
@@ -64,6 +68,22 @@ export function ToolboxTalkModule() {
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [customNotes, setCustomNotes] = React.useState("")
   const [activeTab, setActiveTab] = React.useState<"details" | "attendance" | "sign">("details")
+  // Weekly Schedule & Site Lock State
+  const [scheduleConfig, setScheduleConfig] = React.useState<{
+    scheduleDay: string
+    enforceDayOfWeek: boolean
+    oneTalkPerWeek: boolean
+  }>({
+    scheduleDay: "Friday",
+    enforceDayOfWeek: true,
+    oneTalkPerWeek: true,
+  })
+  const [siteWeeklyRecord, setSiteWeeklyRecord] = React.useState<{
+    isCompletedThisWeek: boolean
+    latestSubmission?: any
+  }>({ isCompletedThisWeek: false })
+  const [isLoadingLockStatus, setIsLoadingLockStatus] = React.useState(true)
+
 
   // 1. Fetch live topics from Supabase
   React.useEffect(() => {
@@ -81,6 +101,64 @@ export function ToolboxTalkModule() {
       mounted = false
     }
   }, [])
+  // 1b. Fetch Schedule & Verify Site Weekly Submission Status
+  React.useEffect(() => {
+    let mounted = true
+    async function verifyWeeklyLock() {
+      setIsLoadingLockStatus(true)
+      try {
+        const [config, checkResult] = await Promise.all([
+          toolboxService.fetchScheduleConfig(),
+          toolboxService.checkSiteWeeklySubmission(activeJob.id),
+        ])
+        if (mounted) {
+          setScheduleConfig(config)
+          setSiteWeeklyRecord(checkResult)
+        }
+      } catch (err) {
+        console.warn("[ToolboxTalkModule] Error checking weekly lock:", err)
+      } finally {
+        if (mounted) setIsLoadingLockStatus(false)
+      }
+    }
+    verifyWeeklyLock()
+    return () => {
+      mounted = false
+    }
+  }, [activeJob.id])
+
+
+
+  // Check if today matches the admin scheduled day
+  const isScheduledDayToday = React.useMemo(() => {
+    if (!scheduleConfig.scheduleDay || scheduleConfig.scheduleDay === "Any") return true
+    const currentDayName = new Date().toLocaleDateString("en-US", { weekday: "long" })
+    return currentDayName.toLowerCase() === scheduleConfig.scheduleDay.toLowerCase()
+  }, [scheduleConfig.scheduleDay])
+
+  const isLockedForSite = Boolean(
+    scheduleConfig.oneTalkPerWeek && siteWeeklyRecord.isCompletedThisWeek
+  )
+
+  const isLockedForDay = Boolean(
+    scheduleConfig.enforceDayOfWeek && !isScheduledDayToday && !isLockedForSite
+  )
+
+
+  // Helper to check if a specific topic was the one completed this week
+  const isTopicCompletedThisWeek = React.useCallback(
+    (topic: ToolboxTopic) => {
+      if (!isLockedForSite || !siteWeeklyRecord.latestSubmission) return false
+      const subData = siteWeeklyRecord.latestSubmission.data || {}
+      return (
+        subData.topicId === topic.id ||
+        subData.topicNumber === topic.number ||
+        siteWeeklyRecord.latestSubmission.title?.includes(topic.titleEn) ||
+        siteWeeklyRecord.latestSubmission.title?.includes(topic.titleEs)
+      )
+    },
+    [isLockedForSite, siteWeeklyRecord.latestSubmission]
+  )
 
   // Check if topic was covered today
   const isCoveredToday = React.useCallback((lastCovered?: string) => {
@@ -290,6 +368,59 @@ export function ToolboxTalkModule() {
 
       {/* Main Content Area */}
       <div className="space-y-4">
+        {/* TOP STATUS ALERT BANNER (If Locked for Site or Day, show banner above topics) */}
+        {isLockedForSite && (
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3 shadow-2xs">
+            <div className="flex items-start gap-3">
+              <div className="size-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <CalendarCheck2 className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="font-mono text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full">
+                    Completed for this Week
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-muted-foreground">
+                    1-Per-Week Lock
+                  </span>
+                </div>
+                <p className="text-xs font-bold text-foreground">
+                  Toolbox Talk completed for this site. Topics are locked in view-only mode until next week.
+                </p>
+              </div>
+            </div>
+
+            {siteWeeklyRecord.latestSubmission && (
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <Button
+                  size="sm"
+                  onClick={() => openReportPrintPreview(siteWeeklyRecord.latestSubmission, activeJob)}
+                  className="h-8 rounded-xl bg-primary text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer flex-1"
+                >
+                  <FileText className="size-3.5" />
+                  View Signed PDF
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {isLockedForDay && (
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 flex items-center gap-3">
+            <div className="size-8 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <Lock className="size-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-bold text-foreground">
+                Scheduled for {scheduleConfig.scheduleDay}s Only
+              </div>
+              <div className="text-[11px] text-muted-foreground">
+                Topics are locked for attendance until {scheduleConfig.scheduleDay}.
+              </div>
+            </div>
+          </div>
+        )}
+
         {!selectedTopic ? (
           /* Step 1 & 2: Select Topic (1 of 26) */
           <div className="space-y-4">
@@ -363,8 +494,14 @@ export function ToolboxTalkModule() {
                   return (
                     <div
                       key={topic.id}
-                      onClick={() => setSelectedTopic(topic)}
-                      className="group rounded-2xl border border-border/70 bg-card p-3 transition-all hover:border-primary/40 hover:bg-muted/15 active:scale-[0.99] cursor-pointer shadow-2xs flex items-center justify-between gap-3"
+                      onClick={() => {
+                        setSelectedTopic(topic)
+                      }}
+                      className={`group rounded-2xl border p-3 transition-all active:scale-[0.99] cursor-pointer shadow-2xs flex items-center justify-between gap-3 ${
+                        isTopicCompletedThisWeek(topic)
+                          ? "border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-500/60"
+                          : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/15"
+                      }`}
                     >
                       {/* Left: Number Tag & Content */}
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -391,7 +528,17 @@ export function ToolboxTalkModule() {
 
                       {/* Right: Status Pill & Arrow */}
                       <div className="flex items-center gap-1.5 shrink-0 ml-1">
-                        {isCoveredToday(topic.lastCovered) ? (
+                        {isTopicCompletedThisWeek(topic) ? (
+                          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 rounded-md font-mono whitespace-nowrap flex items-center gap-1 shadow-2xs">
+                            <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
+                            Completed
+                          </span>
+                        ) : isLockedForSite || isLockedForDay ? (
+                          <span className="text-[10px] font-semibold text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap">
+                            <Lock className="size-2.5 text-muted-foreground" />
+                            Locked
+                          </span>
+                        ) : isCoveredToday(topic.lastCovered) ? (
                           <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md font-mono whitespace-nowrap">
                             Covered
                           </span>
@@ -448,6 +595,37 @@ export function ToolboxTalkModule() {
                 </span>
               </div>
             </div>
+
+            {/* If Locked, show clear Read-Only Banner */}
+            {isLockedForSite && (
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Check className="size-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-foreground">
+                      {isTopicCompletedThisWeek(selectedTopic)
+                        ? "Certified Topic for this Week"
+                        : "Weekly Briefing Completed (Read-Only Mode)"}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      Attendance is locked to prevent duplicate submissions. You can read talking points or view signed PDF.
+                    </div>
+                  </div>
+                </div>
+                {siteWeeklyRecord.latestSubmission && (
+                  <Button
+                    size="xs"
+                    onClick={() => openReportPrintPreview(siteWeeklyRecord.latestSubmission, activeJob)}
+                    className="h-8 rounded-xl bg-primary text-white text-[11px] font-bold gap-1 shrink-0 cursor-pointer shadow-xs"
+                  >
+                    <FileText className="size-3" />
+                    View Signed PDF
+                  </Button>
+                )}
+              </div>
+            )}
 
             {/* Step Navigation Tabs */}
             <div className="grid grid-cols-3 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold">
@@ -768,36 +946,56 @@ export function ToolboxTalkModule() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleSaveDraft}
-                    disabled={isSubmitting}
-                    className="flex-1 text-xs gap-1.5"
-                  >
-                    <Save className="size-3.5" />
-                    {t.saveDraft}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={handleCompleteAndSend}
-                    disabled={isSubmitting || !signatureData}
-                    className="flex-1 text-xs gap-1.5 font-bold shadow-md bg-primary text-white"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="size-3.5 animate-spin" />
-                        Dispatching to Boss...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="size-3.5" />
-                        Complete & Email Boss
-                      </>
+                {isLockedForSite ? (
+                  <div className="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-center space-y-2">
+                    <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                      ✓ Weekly Attendance Already Certified & Locked
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Submissions are locked for {activeJob.name} to avoid duplicate Cal/OSHA logs.
+                    </p>
+                    {siteWeeklyRecord.latestSubmission && (
+                      <Button
+                        onClick={() => openReportPrintPreview(siteWeeklyRecord.latestSubmission, activeJob)}
+                        className="w-full h-9 rounded-xl bg-primary text-white font-bold text-xs gap-1.5"
+                      >
+                        <FileText className="size-3.5" />
+                        View Official Signed PDF
+                      </Button>
                     )}
-                  </Button>
-                </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3 pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleSaveDraft}
+                      disabled={isSubmitting}
+                      className="flex-1 text-xs gap-1.5"
+                    >
+                      <Save className="size-3.5" />
+                      {t.saveDraft}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={handleCompleteAndSend}
+                      disabled={isSubmitting || !signatureData}
+                      className="flex-1 text-xs gap-1.5 font-bold shadow-md bg-primary text-white"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="size-3.5 animate-spin" />
+                          Dispatching...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="size-3.5" />
+                          Complete & Email Boss
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </div>

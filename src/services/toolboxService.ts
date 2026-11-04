@@ -104,5 +104,90 @@ export const toolboxService = {
       return null
     }
   },
-}
 
+  /**
+   * Fetch company-wide weekly Toolbox Talk schedule & lock settings
+   */
+  async fetchScheduleConfig(): Promise<{
+    scheduleDay: string
+    enforceDayOfWeek: boolean
+    oneTalkPerWeek: boolean
+  }> {
+    const fallback = {
+      scheduleDay: "Friday",
+      enforceDayOfWeek: true,
+      oneTalkPerWeek: true,
+    }
+
+    if (!isSupabaseConfigured) return fallback
+
+    try {
+      const { data, error } = await supabase
+        .from("jobsites")
+        .select("emergency_hospital")
+        .eq("id", "global-toolbox-schedule")
+        .maybeSingle()
+
+      if (error || !data?.emergency_hospital) {
+        return fallback
+      }
+
+      const conf = data.emergency_hospital
+      return {
+        scheduleDay: conf.scheduleDay || "Friday",
+        enforceDayOfWeek: conf.enforceDayOfWeek !== false,
+        oneTalkPerWeek: conf.oneTalkPerWeek !== false,
+      }
+    } catch (err) {
+      console.error("[toolboxService] Error fetching schedule config:", err)
+      return fallback
+    }
+  },
+
+  /**
+   * Check if the active jobsite already has a toolbox talk submitted this week
+   */
+  async checkSiteWeeklySubmission(jobSiteId: string): Promise<{
+    isCompletedThisWeek: boolean
+    latestSubmission?: any
+  }> {
+    if (!isSupabaseConfigured || !jobSiteId) {
+      return { isCompletedThisWeek: false }
+    }
+
+    try {
+      // Calculate current week Monday 00:00:00 to Sunday 23:59:59
+      const now = new Date()
+      const day = now.getDay()
+      const diffToMonday = now.getDate() - day + (day === 0 ? -6 : 1) // adjust when day is sunday
+      const monday = new Date(now.setDate(diffToMonday))
+      monday.setHours(0, 0, 0, 0)
+
+      const { data, error } = await supabase
+        .from("submissions")
+        .select("*")
+        .eq("module_type", "toolbox_talk")
+        .eq("job_site_id", jobSiteId)
+        .gte("created_at", monday.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(1)
+
+      if (error) {
+        console.error("[toolboxService] checkSiteWeeklySubmission error:", error.message)
+        return { isCompletedThisWeek: false }
+      }
+
+      if (data && data.length > 0) {
+        return {
+          isCompletedThisWeek: true,
+          latestSubmission: data[0],
+        }
+      }
+
+      return { isCompletedThisWeek: false }
+    } catch (err) {
+      console.error("[toolboxService] checkSiteWeeklySubmission exception:", err)
+      return { isCompletedThisWeek: false }
+    }
+  },
+}
