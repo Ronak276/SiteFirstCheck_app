@@ -1,5 +1,8 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
+import { coiService } from "@/services/coiService"
+import { downloadAcord25Pdf } from "@/lib/acord25Generator"
+import type { CoiRequestRecord } from "@/types"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -7,68 +10,168 @@ import { Textarea } from "@/components/ui/textarea"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
 import {
   ArrowLeft,
-  FileCheck,
+  FileCheck2,
   Building,
   Mail,
   Send,
-  Sparkles,
-  Mic,
   ShieldCheck,
   MapPin,
   Clock,
   Zap,
   CheckCircle2,
+  AlertTriangle,
+  Plus,
+  Users,
+  FileText,
+  Loader2,
 } from "lucide-react"
 
 export function CustomerCOIModule() {
   const {
     closeModule,
     activeJob,
+    jobsites,
+    setActiveJobId,
     companyName,
-    brokerEmail,
-    openVoiceModal,
-    addSubmission,
+    foremanName,
+    bossEmail,
+    showToast,
+    role,
     language,
   } = useApp()
 
-  const [holderName, setHolderName] = React.useState(activeJob.gcCompany)
-  const [holderAddress, setHolderAddress] = React.useState("100 Wilshire Blvd, Suite 1400, Los Angeles, CA 90017")
-  const [projectName, setProjectName] = React.useState(activeJob.name)
-  const [projectAddress, setProjectAddress] = React.useState(`${activeJob.address}, ${activeJob.cityStateZip}`)
-  const [deliveryEmail, setDeliveryEmail] = React.useState(activeJob.gcEmail)
-  const [ccEmail, setCcEmail] = React.useState("management@titanconcrete-ca.com")
+  // Tab State
+  const [activeTab, setActiveTab] = React.useState<"new" | "history">(role === "boss" ? "history" : "new")
+
+  // Form State - dynamically seeded from the active jobsite from Supabase
+  const [holderName, setHolderName] = React.useState(activeJob.gcCompany || "")
+  const [holderAddress, setHolderAddress] = React.useState(
+    activeJob.address && activeJob.cityStateZip
+      ? `${activeJob.address}, ${activeJob.cityStateZip}`
+      : activeJob.address || ""
+  )
+  const [holderContactName, setHolderContactName] = React.useState(activeJob.gcContact || "")
+  const [deliveryEmail, setDeliveryEmail] = React.useState(activeJob.gcEmail || "")
+  const [ccList, setCcList] = React.useState<string[]>([bossEmail].filter(Boolean))
+  const [newCcEmail, setNewCcEmail] = React.useState("")
+
+  // Coverages Requested
+  const [gl, setGl] = React.useState(true)
+  const [wc, setWc] = React.useState(true)
+  const [auto, setAuto] = React.useState(true)
+  const [umbrella, setUmbrella] = React.useState(true)
+
+  // Endorsements
+  const [additionalInsured, setAdditionalInsured] = React.useState(true)
+  const [waiverSubrogation, setWaiverSubrogation] = React.useState(true)
+  const [primaryNonContributory, setPrimaryNonContributory] = React.useState(true)
+
+  const [urgency, setUrgency] = React.useState<"normal" | "crew_stopped">("normal")
   const [specialWording, setSpecialWording] = React.useState(
     "Include Primary & Non-Contributory wording and Waiver of Subrogation in favor of General Contractor."
   )
-  const [urgency, setUrgency] = React.useState<"normal" | "rush" | "urgent">("rush")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
-  const handleVoiceSpecialWording = () => {
-    openVoiceModal("Special Insurance Endorsement Wording", (transcript) => {
-      setSpecialWording(transcript)
-    })
+  // History State
+  const [history, setHistory] = React.useState<CoiRequestRecord[]>([])
+  const [isLoadingHistory, setIsLoadingHistory] = React.useState(false)
+
+  React.useEffect(() => {
+    if (activeJob) {
+      setHolderName(activeJob.gcCompany || "")
+      setHolderAddress(
+        activeJob.address && activeJob.cityStateZip
+          ? `${activeJob.address}, ${activeJob.cityStateZip}`
+          : activeJob.address || ""
+      )
+      setHolderContactName(activeJob.gcContact || "")
+      setDeliveryEmail(activeJob.gcEmail || "")
+    }
+    loadHistory()
+  }, [activeJob?.id])
+
+  const loadHistory = async () => {
+    setIsLoadingHistory(true)
+    // If Boss role: fetch all company-wide requests. If Foreman: fetch only current site requests.
+    const siteFilter = role === "boss" ? undefined : activeJob?.id
+    const data = await coiService.fetchRequests(siteFilter)
+    setHistory(data)
+    setIsLoadingHistory(false)
+  }
+
+  const handleAddCc = () => {
+    if (!newCcEmail || !newCcEmail.includes("@")) {
+      showToast("Invalid Email", "Please enter a valid email address.", "warning")
+      return
+    }
+    if (!ccList.includes(newCcEmail.trim())) {
+      setCcList([...ccList, newCcEmail.trim()])
+    }
+    setNewCcEmail("")
+  }
+
+  const handleRemoveCc = (email: string) => {
+    setCcList(ccList.filter((e) => e !== email))
   }
 
   const handleSubmitCOI = async () => {
+    if (!holderName.trim()) {
+      showToast("Required Field", "Please specify the Certificate Holder (GC/Client).", "error")
+      return
+    }
+    if (!deliveryEmail.trim() || !deliveryEmail.includes("@")) {
+      showToast("Required Field", "Please provide a valid delivery email.", "error")
+      return
+    }
+
     setIsSubmitting(true)
-    await addSubmission({
-      moduleType: "customer_coi",
-      title: `COI Request: Certificate for ${holderName} (${activeJob.name})`,
-      data: {
-        certificateHolder: holderName,
-        holderAddress,
-        projectName,
-        projectAddress,
-        deliveryEmail,
-        ccEmail,
-        specialWording,
+
+    try {
+      await coiService.submitRequest({
+        companyName: companyName || "Titan Concrete & Masonry Contractors LLC",
+        jobSiteId: activeJob.id || "TST-2026-TEST",
+        jobSiteName: activeJob.name,
+        jobNumber: activeJob.jobNumber || "TST-2026",
+        requestedByName: role === "boss" ? "Office Management" : (foremanName || "Rohan"),
+        requestedByRole: role === "boss" ? "boss" : "foreman",
+        holderName: holderName.trim(),
+        holderAddress: holderAddress.trim(),
+        holderContactName: holderContactName.trim(),
+        holderEmail: deliveryEmail.trim(),
+        ccEmails: ccList,
+        coverages: {
+          gl,
+          wc,
+          auto,
+          umbrella,
+          glLimit: "$1M Occ / $2M Agg",
+          autoLimit: "$1M CSL",
+          umbrellaLimit: "$5M Excess",
+          wcLimit: "$1M Statutory",
+        },
+        endorsements: {
+          additionalInsured,
+          waiverSubrogation,
+          primaryNonContributory,
+        },
         urgency,
-        contractor: companyName,
-      },
-      recipients: [brokerEmail, deliveryEmail, ccEmail],
-    })
-    setIsSubmitting(false)
-    closeModule()
+        notes: specialWording.trim(),
+      })
+
+      showToast(
+        "COI Request Transmitted",
+        `Sent to Underwriter Queue for ${holderName}. ACORD 25 certificate will be generated and delivered.`,
+        "success"
+      )
+
+      await loadHistory()
+      setActiveTab("history")
+    } catch (err: any) {
+      console.error("[CustomerCOIModule] Submit error:", err)
+      showToast("Submission Error", err?.message || "Could not transmit request", "error")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -78,246 +181,548 @@ export function CustomerCOIModule() {
         <button
           type="button"
           onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3.5 py-1.5 rounded-full border border-border/60"
+          className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer py-1"
         >
-          <ArrowLeft className="size-3.5" />
-          <span>{language === "es" ? "Volver" : "Back"}</span>
+          <ArrowLeft className="size-4" />
+          <span>Back</span>
         </button>
+        <span className="text-[11px] font-mono text-muted-foreground tracking-wider uppercase font-semibold">
+          MOD-COI-01
+        </span>
       </div>
 
       {/* Screen Title Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-2xl bg-primary/15 text-primary shrink-0 mt-0.5">
-            <FileCheck className="size-5" />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Solicitar COI para Cliente / GC" : "Request COI for Customer / GC"}
-              </h2>
-              <InvisibleAIPill label="100% Match" confidence="100%" />
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="inline-flex items-center font-mono font-bold text-[10px] bg-primary text-white px-2 py-0.5 rounded-full shadow-2xs">
+                ACORD 25
+              </span>
+              <span className="text-[11px] text-muted-foreground font-semibold">
+                Insurance Compliance
+              </span>
             </div>
-            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+            <h2 className="text-sm font-black text-foreground tracking-tight leading-snug truncate">
+              {language === "es" ? "Solicitud de Certificado COI" : "Customer COI Request"}
+            </h2>
+            <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5 truncate">
               {language === "es"
-                ? "¿Necesita comprobante de seguro para comenzar a trabajar hoy? Lo transmitiremos directamente al equipo de emisión."
-                : "Need proof of insurance for the General Contractor today? We'll transmit this directly to the Reliable Risk issuance team."}
+                ? "Emita certificado de seguro para el contratista general"
+                : "Issue proof of insurance certificate for GC & Project Client"}
             </p>
           </div>
-        </div>
-      </div>
-
-      {/* 1. Certificate Holder Card */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
-        <div className="flex items-center gap-2">
-          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
-            1
-          </span>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Certificate Holder (General Contractor / Owner)
-          </h3>
-        </div>
-
-        <div className="space-y-3">
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
-              <Building className="size-3 text-muted-foreground" />
-              <span>Holder / Additional Insured Legal Name:</span>
-            </label>
-            <Input
-              value={holderName}
-              onChange={(e) => setHolderName(e.target.value)}
-              className="text-xs h-10 rounded-2xl border-border/80"
-              placeholder="e.g. Turner Construction Company Inc."
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
-              <MapPin className="size-3 text-muted-foreground" />
-              <span>Holder Mailing Address:</span>
-            </label>
-            <Input
-              value={holderAddress}
-              onChange={(e) => setHolderAddress(e.target.value)}
-              className="text-xs h-10 rounded-2xl border-border/80"
-              placeholder="Street address, City, State, ZIP"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Project Details Card */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
-              2
-            </span>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground truncate">
-              Project Details
-            </h3>
-          </div>
-          <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9.5px] font-bold px-2 py-0.5 shrink-0">
-            <CheckCircle2 className="size-2.5 mr-1 text-emerald-600" />
-            Auto-Filled
+          <Badge variant="outline" className="text-[10px] font-bold bg-background/80 shrink-0 border-primary/30">
+            {activeJob.jobNumber || "TST-2026"}
           </Badge>
         </div>
-
-        <div className="space-y-3">
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Project / Job Name:
-            </label>
-            <Input
-              value={projectName}
-              onChange={(e) => setProjectName(e.target.value)}
-              className="text-xs h-10 rounded-2xl border-border/80"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Jobsite Location:
-            </label>
-            <Input
-              value={projectAddress}
-              onChange={(e) => setProjectAddress(e.target.value)}
-              className="text-xs h-10 rounded-2xl border-border/80"
-            />
-          </div>
-        </div>
       </div>
 
-      {/* 3. Delivery & Endorsements Card */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
-        <div className="flex items-center gap-2">
-          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
-            3
-          </span>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Delivery & Endorsements
-          </h3>
+      {/* Role-Adaptive Tab Switcher */}
+      {role === "boss" ? (
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setActiveTab("history")}
+            className={`py-1.5 rounded-lg text-center transition-all ${
+              activeTab === "history"
+                ? "bg-background text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Company Live Monitor ({history.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("new")}
+            className={`py-1.5 rounded-lg text-center transition-all ${
+              activeTab === "new"
+                ? "bg-background text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            + Office Create Request
+          </button>
         </div>
+      ) : (
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setActiveTab("new")}
+            className={`py-1.5 rounded-lg text-center transition-all ${
+              activeTab === "new"
+                ? "bg-background text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Submit Request to Underwriter
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("history")}
+            className={`py-1.5 rounded-lg text-center transition-all ${
+              activeTab === "history"
+                ? "bg-background text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Site Status ({history.length})
+          </button>
+        </div>
+      )}
 
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
-                <Mail className="size-3 text-muted-foreground" />
-                <span>GC Delivery Email:</span>
-              </label>
-              <Input
-                type="email"
-                value={deliveryEmail}
-                onChange={(e) => setDeliveryEmail(e.target.value)}
-                className="text-xs h-10 rounded-2xl border-border/80"
-                placeholder="gc-safety@turner.com"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
-                <Mail className="size-3 text-muted-foreground" />
-                <span>Send Copy To (CC):</span>
-              </label>
-              <Input
-                type="email"
-                value={ccEmail}
-                onChange={(e) => setCcEmail(e.target.value)}
-                className="text-xs h-10 rounded-2xl border-border/80"
-              />
-            </div>
-          </div>
+      {activeTab === "new" ? (
+        <div className="space-y-4">
+          {/* Role-Specific Header Banner */}
+          {role === "boss" ? (
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-2.5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-900 dark:text-amber-300 text-xs flex items-center gap-1.5">
+                  <ShieldCheck className="size-4 text-amber-600" /> Executive COI Management Console
+                </span>
+                <Badge variant="outline" className="text-[9.5px] font-bold border-amber-500/40 text-amber-700 bg-amber-500/20">
+                  Boss / Office Mode
+                </Badge>
+              </div>
+              
+              {/* Boss Jobsite Selector Dropdown */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-foreground flex items-center justify-between">
+                  <span>Select Target Project / Jobsite:</span>
+                  <span className="text-[10px] font-mono text-amber-700 dark:text-amber-400">All Company Sites</span>
+                </label>
+                <select
+                  value={activeJob.id}
+                  onChange={(e) => setActiveJobId(e.target.value)}
+                  className="w-full text-xs font-semibold h-9 rounded-xl border border-amber-500/40 bg-background px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                >
+                  {jobsites.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.name} (#{j.jobNumber || "SITE"})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          {/* Special Wording */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-muted-foreground">
-                Special Endorsements / Description:
-              </label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={handleVoiceSpecialWording}
-                className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
-              >
-                <Mic className="size-3" />
-                <span>Voice Dictate</span>
-              </Button>
+              <div className="text-[10.5px] text-muted-foreground pt-1.5 border-t border-amber-500/20 flex items-center justify-between">
+                <span>Authorized Officer: <span className="font-semibold text-foreground">{companyName} Management</span></span>
+                <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 font-bold">✓ Direct Underwriter Link</span>
+              </div>
             </div>
-            <Textarea
-              value={specialWording}
-              onChange={(e) => setSpecialWording(e.target.value)}
-              className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
-              rows={3}
-            />
-          </div>
+          ) : (
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3.5 text-xs space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-foreground flex items-center gap-1.5">
+                  <Building className="size-3.5 text-primary" /> {activeJob.name}
+                </span>
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  Job #{activeJob.jobNumber}
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <MapPin className="size-3 text-muted-foreground" /> {activeJob.address}, {activeJob.cityStateZip}
+              </p>
+              <p className="text-[10.5px] text-muted-foreground pt-1 border-t border-border/40">
+                Certified Lead / Requester: <span className="font-semibold text-foreground">{foremanName} (Field Foreman)</span>
+              </p>
+            </div>
+          )}
 
           {/* Urgency Selector */}
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Required Issuance Speed:
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-foreground">Turnaround Priority</label>
+            <div className="grid grid-cols-2 gap-2">
+              <div
                 onClick={() => setUrgency("normal")}
-                className={`h-9.5 rounded-xl border text-xs font-bold flex items-center justify-center transition-all cursor-pointer shadow-2xs ${
+                className={`p-3 rounded-2xl border text-xs cursor-pointer transition-all flex items-center gap-2.5 ${
                   urgency === "normal"
-                    ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/25"
-                    : "border-border/80 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                    ? "border-primary bg-primary/10 font-bold text-foreground shadow-xs"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted/20"
                 }`}
               >
-                Standard (24h)
-              </button>
-              <button
-                type="button"
-                onClick={() => setUrgency("rush")}
-                className={`h-9.5 rounded-xl border text-xs font-bold flex items-center justify-center transition-all cursor-pointer shadow-2xs ${
-                  urgency === "rush"
-                    ? "border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-2 ring-amber-500/25"
-                    : "border-border/80 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                <Clock className="size-4 text-primary shrink-0" />
+                <div>
+                  <div>Standard Issuance</div>
+                  <div className="text-[10px] font-normal opacity-70">24-48h Broker Queue</div>
+                </div>
+              </div>
+
+              <div
+                onClick={() => setUrgency("crew_stopped")}
+                className={`p-3 rounded-2xl border text-xs cursor-pointer transition-all flex items-center gap-2.5 ${
+                  urgency === "crew_stopped"
+                    ? "border-red-500 bg-red-500/10 font-bold text-red-700 dark:text-red-400 shadow-xs"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted/20"
                 }`}
               >
-                ⚡ Rush (2h)
-              </button>
-              <button
-                type="button"
-                onClick={() => setUrgency("urgent")}
-                className={`h-9.5 rounded-xl border text-xs font-bold flex items-center justify-center transition-all cursor-pointer shadow-2xs ${
-                  urgency === "urgent"
-                    ? "border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-300 ring-2 ring-rose-500/25"
-                    : "border-border/80 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-                }`}
-              >
-                🚨 Gate Hold
-              </button>
+                <AlertTriangle className="size-4 text-red-600 shrink-0" />
+                <div>
+                  <div>🚨 Crew Stopped on Site</div>
+                  <div className="text-[10px] font-normal opacity-70">Urgent 2h Expedited</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Certificate Holder Box */}
+          <div className="rounded-3xl border border-border bg-card p-4 space-y-3 shadow-2xs">
+            <div className="flex items-center justify-between pb-1 border-b border-border/60">
+              <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                <FileCheck2 className="size-4 text-primary" /> Certificate Holder Details
+              </span>
+              <InvisibleAIPill label="Contract Extracted" confidence="100%" />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">
+                Client / General Contractor Legal Name *
+              </label>
+              <Input
+                value={holderName}
+                onChange={(e) => setHolderName(e.target.value)}
+                placeholder="e.g. Turner Construction Company"
+                className="text-xs h-9.5 rounded-xl"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground flex items-center gap-1">
+                <MapPin className="size-3 text-muted-foreground" /> Holder Official Mailing Address
+              </label>
+              <Input
+                value={holderAddress}
+                onChange={(e) => setHolderAddress(e.target.value)}
+                placeholder="Mailing Address, City, State, Zip"
+                className="text-xs h-9.5 rounded-xl"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">
+                  Attention Person
+                </label>
+                <Input
+                  value={holderContactName}
+                  onChange={(e) => setHolderContactName(e.target.value)}
+                  placeholder="e.g. Mark Miller, PM"
+                  className="text-xs h-9.5 rounded-xl"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-foreground flex items-center gap-1">
+                  <Mail className="size-3 text-primary" /> Delivery Email *
+                </label>
+                <Input
+                  type="email"
+                  value={deliveryEmail}
+                  onChange={(e) => setDeliveryEmail(e.target.value)}
+                  placeholder="gc-pm@turner.com"
+                  className="text-xs h-9.5 rounded-xl"
+                />
+              </div>
+            </div>
+
+            {/* CC List */}
+            <div className="space-y-1.5 pt-1">
+              <label className="text-xs font-semibold text-foreground flex items-center gap-1">
+                <Users className="size-3 text-muted-foreground" /> CC Recipients (Will also receive certificate PDF)
+              </label>
+              <div className="flex gap-2">
+                <Input
+                  type="email"
+                  placeholder="Add superintendent or PM email..."
+                  value={newCcEmail}
+                  onChange={(e) => setNewCcEmail(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      handleAddCc()
+                    }
+                  }}
+                  className="text-xs h-8.5 rounded-xl flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddCc}
+                  className="h-8.5 text-xs gap-1 rounded-xl"
+                >
+                  <Plus className="size-3" /> Add
+                </Button>
+              </div>
+
+              {ccList.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {ccList.map((email) => (
+                    <span
+                      key={email}
+                      className="inline-flex items-center gap-1 text-[10.5px] bg-muted px-2 py-0.5 rounded-md font-mono"
+                    >
+                      {email}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCc(email)}
+                        className="text-muted-foreground hover:text-red-500 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Coverage & Endorsements */}
+          <div className="rounded-3xl border border-border bg-card p-4 space-y-3 shadow-2xs">
+            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <ShieldCheck className="size-4 text-primary" /> Policy Limits & Endorsement Wording
+            </span>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <label className="flex items-center gap-2 cursor-pointer p-2 rounded-xl border border-border/60 bg-muted/15">
+                <input
+                  type="checkbox"
+                  checked={gl}
+                  onChange={(e) => setGl(e.target.checked)}
+                  className="rounded size-3.5 text-primary"
+                />
+                <div>
+                  <div className="font-bold">General Liability</div>
+                  <div className="text-[10px] text-muted-foreground">$1M Occ / $2M Agg</div>
+                </div>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer p-2 rounded-xl border border-border/60 bg-muted/15">
+                <input
+                  type="checkbox"
+                  checked={auto}
+                  onChange={(e) => setAuto(e.target.checked)}
+                  className="rounded size-3.5 text-primary"
+                />
+                <div>
+                  <div className="font-bold">Automobile Liability</div>
+                  <div className="text-[10px] text-muted-foreground">$1M CSL Any Auto</div>
+                </div>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer p-2 rounded-xl border border-border/60 bg-muted/15">
+                <input
+                  type="checkbox"
+                  checked={umbrella}
+                  onChange={(e) => setUmbrella(e.target.checked)}
+                  className="rounded size-3.5 text-primary"
+                />
+                <div>
+                  <div className="font-bold">Umbrella / Excess</div>
+                  <div className="text-[10px] text-muted-foreground">$5,000,000 Limit</div>
+                </div>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer p-2 rounded-xl border border-border/60 bg-muted/15">
+                <input
+                  type="checkbox"
+                  checked={wc}
+                  onChange={(e) => setWc(e.target.checked)}
+                  className="rounded size-3.5 text-primary"
+                />
+                <div>
+                  <div className="font-bold">Workers' Comp</div>
+                  <div className="text-[10px] text-muted-foreground">$1M Statutory EL</div>
+                </div>
+              </label>
+            </div>
+
+            {/* Endorsement Toggles */}
+            <div className="pt-2 border-t border-border/50 space-y-1.5 text-[11px]">
+              <span className="font-semibold text-muted-foreground block">
+                Required Endorsement Clauses:
+              </span>
+              <div className="flex flex-col gap-1.5">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={additionalInsured}
+                    onChange={(e) => setAdditionalInsured(e.target.checked)}
+                    className="rounded size-3.5 text-primary"
+                  />
+                  <span>Additional Insured (CG 20 10 / CG 20 37) in favor of Holder</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={waiverSubrogation}
+                    onChange={(e) => setWaiverSubrogation(e.target.checked)}
+                    className="rounded size-3.5 text-primary"
+                  />
+                  <span>Waiver of Subrogation applies where required by written contract</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={primaryNonContributory}
+                    onChange={(e) => setPrimaryNonContributory(e.target.checked)}
+                    className="rounded size-3.5 text-primary"
+                  />
+                  <span>Coverage is Primary and Non-Contributory</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="space-y-1 pt-1">
+              <label className="text-xs font-semibold text-foreground">
+                Special Contract Wording or Instructions
+              </label>
+              <Textarea
+                value={specialWording}
+                onChange={(e) => setSpecialWording(e.target.value)}
+                placeholder="e.g. Mention specific job number and contract phase in Description box..."
+                className="text-xs rounded-xl h-18 resize-none"
+              />
+            </div>
+          </div>
+
+          {/* Submit Action */}
+          <div className="space-y-2 pt-1">
+            <Button
+              type="button"
+              onClick={handleSubmitCOI}
+              disabled={isSubmitting || !holderName || !deliveryEmail}
+              className="w-full h-12 text-xs font-black bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  <span>Transmitting to Underwriter...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="size-4" />
+                  <span>Submit to Underwriter Queue</span>
+                </>
+              )}
+            </Button>
+
+            <div className="p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs flex items-center justify-between text-muted-foreground">
+              <span className="flex items-center gap-1.5 text-[11px] font-medium">
+                <Zap className="size-3.5 text-amber-600" />
+                Underwriter SLA: Auto-generates ACORD 25 &amp; emails Certificate Holder
+              </span>
+              <span className="text-[10px] font-mono font-bold text-foreground">SLA GUARANTEED</span>
             </div>
           </div>
         </div>
-      </div>
+      ) : (
+        /* History & Issued Certificates */
+        <div className="space-y-3">
+          {/* Boss Top Summary Metrics */}
+          {role === "boss" && (
+            <div className="grid grid-cols-3 gap-2">
+              <div className="p-2.5 rounded-2xl border border-border/80 bg-card text-center shadow-2xs">
+                <div className="text-[10px] font-bold text-muted-foreground">TOTAL REQUESTS</div>
+                <div className="text-lg font-black text-foreground mt-0.5">{history.length}</div>
+              </div>
+              <div className="p-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-center shadow-2xs">
+                <div className="text-[10px] font-bold text-amber-800 dark:text-amber-300">IN QUEUE</div>
+                <div className="text-lg font-black text-amber-700 dark:text-amber-400 mt-0.5">
+                  {history.filter((r) => r.status !== "issued").length}
+                </div>
+              </div>
+              <div className="p-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-center shadow-2xs">
+                <div className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">ACTIVE ACORD 25</div>
+                <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
+                  {history.filter((r) => r.status === "issued").length}
+                </div>
+              </div>
+            </div>
+          )}
 
-      {/* Submit Button */}
-      <div className="space-y-2.5 pt-1">
-        <Button
-          type="button"
-          onClick={handleSubmitCOI}
-          disabled={isSubmitting || !holderName || !deliveryEmail}
-          className="w-full h-12 text-xs font-black bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
-        >
-          <Send className="size-4" />
-          <span>{isSubmitting ? "Submitting Request..." : "Submit Certificate Request to Broker Team"}</span>
-        </Button>
+          {isLoadingHistory ? (
+            <div className="p-8 text-center space-y-2">
+              <Loader2 className="size-6 animate-spin mx-auto text-primary" />
+              <p className="text-xs text-muted-foreground">Loading company certificates...</p>
+            </div>
+          ) : history.length === 0 ? (
+            <div className="p-8 text-center space-y-2 border border-dashed rounded-3xl border-border">
+              <FileText className="size-8 mx-auto text-muted-foreground opacity-50" />
+              <p className="text-xs font-bold text-foreground">No COI Requests Recorded Yet</p>
+              <p className="text-[11px] text-muted-foreground">
+                Tap "New Outgoing Request" above to request an ACORD 25 certificate for this jobsite.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {history.map((req) => (
+                <div
+                  key={req.id}
+                  className="p-4 rounded-3xl border border-border/70 bg-card space-y-3 shadow-2xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="text-[10px] font-mono font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+                          ACORD 25
+                        </span>
+                        {req.urgency === "crew_stopped" && (
+                          <span className="text-[9.5px] font-bold text-red-600 bg-red-500/10 px-1.5 py-0.5 rounded">
+                            🚨 Crew Stopped
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="text-xs font-bold text-foreground leading-snug">
+                        {req.holderName}
+                      </h4>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        {req.holderAddress}
+                      </p>
+                    </div>
 
-        <div className="p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs flex items-center justify-between text-muted-foreground">
-          <span className="flex items-center gap-1.5 text-[11px] font-medium">
-            <Zap className="size-3.5 text-amber-600" />
-            Fast-Track Broker SLA: &lt; 8 min dispatch
-          </span>
-          <span className="text-[10px] font-mono font-bold text-foreground">SLA GUARANTEED</span>
+                    {req.status === "issued" ? (
+                      <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 rounded-md font-mono flex items-center gap-1 shrink-0">
+                        <CheckCircle2 className="size-3" />
+                        Issued & Active
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/15 border border-amber-500/35 px-2 py-0.5 rounded-md font-mono flex items-center gap-1 shrink-0">
+                        <Clock className="size-3" />
+                        Underwriter Queue
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="text-[11px] text-muted-foreground space-y-0.5 border-t border-border/40 pt-2">
+                    <div>
+                      Delivery Email: <span className="font-semibold text-foreground font-mono">{req.holderEmail}</span>
+                    </div>
+                    {req.ccEmails?.length > 0 && (
+                      <div>
+                        CC: <span className="font-mono">{req.ccEmails.join(", ")}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/40">
+                    <span className="text-[10.5px] text-muted-foreground">
+                      Requested by: {req.requestedByName}
+                    </span>
+                    <Button
+                      size="sm"
+                      onClick={() => downloadAcord25Pdf(req)}
+                      className="h-8 rounded-xl bg-primary text-white text-xs font-bold gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <FileText className="size-3.5" />
+                      View Official ACORD 25 PDF
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      )}
     </div>
   )
 }
