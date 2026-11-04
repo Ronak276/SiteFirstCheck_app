@@ -49,6 +49,7 @@ export function ToolboxTalkModule() {
     language,
     t,
     bossEmail,
+    foremanName,
     showToast,
   } = useApp()
 
@@ -296,7 +297,7 @@ export function ToolboxTalkModule() {
           id: `talk-${Date.now()}`,
           ...submissionPayload,
           companyName: activeJob.companyName || "Service Safety",
-          foremanName: "Site Foreman",
+          foremanName: foremanName || "Rohan",
           foremanEmail: bossEmail,
           jobSiteId: activeJob.id,
           jobSiteName: activeJob.name,
@@ -394,7 +395,16 @@ export function ToolboxTalkModule() {
               <div className="flex items-center justify-between gap-2 pt-1">
                 <Button
                   size="sm"
-                  onClick={() => openReportPrintPreview(siteWeeklyRecord.latestSubmission, activeJob)}
+                  onClick={() => {
+                  const sub = siteWeeklyRecord.latestSubmission;
+                  const normalized = {
+                    ...sub,
+                    foremanName: sub.foreman_name || sub.foremanName || foremanName || "Rohan",
+                    timestamp: sub.created_at ? new Date(sub.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }) : sub.timestamp,
+                    signatureUri: sub.signature_uri || sub.signatureUri || sub.data?.signatureUri || sub.data?.signature,
+                  };
+                  openReportPrintPreview(normalized, activeJob);
+                }}
                   className="h-8 rounded-xl bg-primary text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer flex-1"
                 >
                   <FileText className="size-3.5" />
@@ -495,12 +505,35 @@ export function ToolboxTalkModule() {
                     <div
                       key={topic.id}
                       onClick={() => {
-                        setSelectedTopic(topic)
+                        const isCompleted = isTopicCompletedThisWeek(topic);
+                        const isLocked = isLockedForSite || isLockedForDay;
+
+                        // Agar completed topic hai -> Details & Signed PDF open karne do
+                        if (isCompleted) {
+                          setSelectedTopic(topic);
+                          return;
+                        }
+
+                        // Agar locked hai (dusra topic) -> Open mat hone do, toast alert dikhao
+                        if (isLocked) {
+                          showToast(
+                            "Topic Locked",
+                            isLockedForSite
+                              ? "A safety talk has already been completed for this jobsite this week."
+                              : `Toolbox Talks are scheduled for ${scheduleConfig.scheduleDay}s only.`,
+                            "warning"
+                          );
+                          return;
+                        }
+
+                        setSelectedTopic(topic);
                       }}
-                      className={`group rounded-2xl border p-3 transition-all active:scale-[0.99] cursor-pointer shadow-2xs flex items-center justify-between gap-3 ${
+                      className={`group rounded-2xl border p-3 transition-all active:scale-[0.99] shadow-2xs flex items-center justify-between gap-3 ${
                         isTopicCompletedThisWeek(topic)
-                          ? "border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-500/60"
-                          : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/15"
+                          ? "border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-500/60 cursor-pointer"
+                          : isLockedForSite || isLockedForDay
+                          ? "border-border/60 bg-muted/20 opacity-70 cursor-not-allowed"
+                          : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/15 cursor-pointer"
                       }`}
                     >
                       {/* Left: Number Tag & Content */}
@@ -660,7 +693,7 @@ export function ToolboxTalkModule() {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                3. Sign & Dispatch
+                {isLockedForSite ? "3. Certified PDF" : "3. Sign & Dispatch"}
               </button>
             </div>
 
@@ -753,7 +786,7 @@ export function ToolboxTalkModule() {
                         </CardTitle>
                       </div>
 
-                      {jobsiteCrew.length > 0 && (
+                      {!isLockedForSite && jobsiteCrew.length > 0 && (
                         <Button
                           variant="outline"
                           size="xs"
@@ -802,7 +835,7 @@ export function ToolboxTalkModule() {
                           return (
                             <div
                               key={worker.id}
-                              onClick={() => toggleWorkerActive(worker.id)}
+                              onClick={() => { if (!isLockedForSite) toggleWorkerActive(worker.id); }}
                               className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer ${
                                 isAttending
                                   ? "border-primary bg-primary/5 shadow-xs"
@@ -836,50 +869,63 @@ export function ToolboxTalkModule() {
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/50">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        onClick={() => setShowAddWorkerModal(true)}
-                        className="text-xs gap-1"
-                      >
-                        <UserPlus className="size-3" />
-                        + {t.addWorker}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        onClick={handleVoiceAddAttendees}
-                        className="text-xs gap-1 text-primary border-primary/30"
-                      >
-                        <Mic className="size-3" />
-                        {language === "es" ? "Dictar por Voz" : "Voice Attendee"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="xs"
-                        onClick={() => setShowQRModal(true)}
-                        className="text-xs gap-1 ml-auto"
-                      >
-                        <QrCode className="size-3.5" />
-                        {language === "es" ? "Código QR" : "QR Crew Sign-In"}
-                      </Button>
-                    </div>
+                    {!isLockedForSite ? (
+                      <>
+                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/50">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            onClick={() => setShowAddWorkerModal(true)}
+                            className="text-xs gap-1"
+                          >
+                            <UserPlus className="size-3" />
+                            + {t.addWorker}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            onClick={handleVoiceAddAttendees}
+                            className="text-xs gap-1 text-primary border-primary/30"
+                          >
+                            <Mic className="size-3" />
+                            {language === "es" ? "Dictar por Voz" : "Voice Attendee"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="xs"
+                            onClick={() => setShowQRModal(true)}
+                            className="text-xs gap-1 ml-auto"
+                          >
+                            <QrCode className="size-3.5" />
+                            {language === "es" ? "Código QR" : "QR Crew Sign-In"}
+                          </Button>
+                        </div>
 
-                    <div className="pt-2">
-                      <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
-                        Meeting Discussion Notes / Questions Raised:
-                      </label>
-                      <Input
-                        placeholder="e.g., Crew discussed correct 4:1 ladder lean ratio and tying off tops."
-                        value={customNotes}
-                        onChange={(e) => setCustomNotes(e.target.value)}
-                        className="text-xs"
-                      />
-                    </div>
+                        <div className="pt-2">
+                          <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                            Meeting Discussion Notes / Questions Raised:
+                          </label>
+                          <Input
+                            placeholder="e.g., Crew discussed correct 4:1 ladder lean ratio and tying off tops."
+                            value={customNotes}
+                            onChange={(e) => setCustomNotes(e.target.value)}
+                            className="text-xs"
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs flex items-center justify-between">
+                        <span className="text-emerald-700 dark:text-emerald-300 font-medium">
+                          ✓ Attendance verified & submitted for Cal/OSHA log
+                        </span>
+                        <Badge variant="outline" className="border-emerald-500 text-emerald-600 text-[10px]">
+                          Locked
+                        </Badge>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -896,7 +942,7 @@ export function ToolboxTalkModule() {
                     disabled={jobsiteCrew.length > 0 && attendingCrew.length === 0}
                     className="flex-1 text-xs font-bold gap-2"
                   >
-                    Proceed to Sign <ChevronRight className="size-3.5" />
+                    {isLockedForSite ? "View Signed Certification" : "Proceed to Sign"} <ChevronRight className="size-3.5" />
                   </Button>
                 </div>
               </div>
@@ -905,96 +951,116 @@ export function ToolboxTalkModule() {
             {/* TAB 3: Sign, Record Timestamp & Dispatch to Boss */}
             {activeTab === "sign" && (
               <div className="space-y-3">
-                <Card>
-                  <CardContent className="p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h5 className="text-xs font-bold text-foreground">
-                          Sign & Record Talk (Logs Timestamp)
-                        </h5>
-                        <p className="text-[11px] text-muted-foreground">
-                          I attest that I conducted this safety meeting on {activeJob.name} with the marked crew.
-                        </p>
-                      </div>
-                      <InvisibleAIPill label="Timestamped" confidence="100%" />
-                    </div>
-
-                    {/* Exact Timestamp preview */}
-                    <div className="p-2.5 rounded-xl bg-muted/40 border border-border text-xs flex items-center justify-between font-mono">
-                      <span className="text-muted-foreground flex items-center gap-1.5">
-                        <Clock className="size-3.5 text-primary" /> Audit Time:
-                      </span>
-                      <span className="font-semibold text-foreground">
-                        {new Date().toLocaleDateString()} {new Date().toLocaleTimeString()}
-                      </span>
-                    </div>
-
-                    <SignaturePad onSave={setSignatureData} />
-                  </CardContent>
-                </Card>
-
-                {/* Dispatch Details Card */}
-                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3 text-xs space-y-1">
-                  <span className="font-bold text-primary flex items-center gap-1.5">
-                    <Send className="size-3.5" /> Email Attendance Log & Minutes to Boss:
-                  </span>
-                  <p className="text-muted-foreground text-[11px]">
-                    Recipient: <span className="font-semibold text-foreground font-mono">{bossEmail}</span>
-                  </p>
-                  <p className="text-muted-foreground text-[10.5px]">
-                    PDF document will be saved into the <span className="font-mono font-bold text-foreground">toolbox-talks</span> cloud bucket and archived for OSHA audit.
-                  </p>
-                </div>
-
                 {isLockedForSite ? (
-                  <div className="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-center space-y-2">
-                    <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                      ✓ Weekly Attendance Already Certified & Locked
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">
-                      Submissions are locked for {activeJob.name} to avoid duplicate Cal/OSHA logs.
-                    </p>
+                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-center space-y-4">
+                    <div className="size-12 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                      <Check className="size-6" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-foreground">
+                        Toolbox Talk Completed & Certified
+                      </h4>
+                      <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
+                        Attendance for {activeJob.name} is securely locked. The official signature and crew log have been certified under Cal/OSHA standards.
+                      </p>
+                    </div>
+
                     {siteWeeklyRecord.latestSubmission && (
-                      <Button
-                        onClick={() => openReportPrintPreview(siteWeeklyRecord.latestSubmission, activeJob)}
-                        className="w-full h-9 rounded-xl bg-primary text-white font-bold text-xs gap-1.5"
-                      >
-                        <FileText className="size-3.5" />
-                        View Official Signed PDF
-                      </Button>
+                      <div className="pt-2">
+                        <Button
+                          size="lg"
+                          onClick={() => {
+                            const sub = siteWeeklyRecord.latestSubmission;
+                            const normalized = {
+                              ...sub,
+                              foremanName: sub.foreman_name || sub.foremanName || foremanName || "Rohan",
+                              timestamp: sub.created_at ? new Date(sub.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }) : sub.timestamp,
+                              signatureUri: sub.signature_uri || sub.signatureUri || sub.data?.signatureUri || sub.data?.signature,
+                            };
+                            openReportPrintPreview(normalized, activeJob);
+                          }}
+                          className="w-full h-11 rounded-2xl bg-primary text-white font-bold text-sm gap-2 shadow-md cursor-pointer"
+                        >
+                          <FileText className="size-4" />
+                          View / Print Signed Compliance PDF
+                        </Button>
+                      </div>
                     )}
                   </div>
                 ) : (
-                  <div className="flex items-center gap-3 pt-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleSaveDraft}
-                      disabled={isSubmitting}
-                      className="flex-1 text-xs gap-1.5"
-                    >
-                      <Save className="size-3.5" />
-                      {t.saveDraft}
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={handleCompleteAndSend}
-                      disabled={isSubmitting || !signatureData}
-                      className="flex-1 text-xs gap-1.5 font-bold shadow-md bg-primary text-white"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="size-3.5 animate-spin" />
-                          Dispatching...
-                        </>
-                      ) : (
-                        <>
-                          <Send className="size-3.5" />
-                          Complete & Email Boss
-                        </>
-                      )}
-                    </Button>
-                  </div>
+                  <>
+                    <Card>
+                      <CardContent className="p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h5 className="text-xs font-bold text-foreground">
+                              Sign & Record Talk (Logs Timestamp)
+                            </h5>
+                            <p className="text-[11px] text-muted-foreground">
+                              I attest that I conducted this safety meeting on {activeJob.name} with the marked crew.
+                            </p>
+                          </div>
+                          <InvisibleAIPill label="Timestamped" confidence="100%" />
+                        </div>
+
+                        {/* Exact Timestamp preview */}
+                        <div className="p-2.5 rounded-xl bg-muted/40 border border-border text-xs flex items-center justify-between font-mono">
+                          <span className="text-muted-foreground flex items-center gap-1.5">
+                            <Clock className="size-3.5 text-primary" /> Audit Time:
+                          </span>
+                          <span className="font-semibold text-foreground">
+                            {new Date().toLocaleDateString()} {new Date().toLocaleTimeString()}
+                          </span>
+                        </div>
+
+                        <SignaturePad onSave={setSignatureData} />
+                      </CardContent>
+                    </Card>
+
+                    {/* Dispatch Details Card */}
+                    <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3 text-xs space-y-1">
+                      <span className="font-bold text-primary flex items-center gap-1.5">
+                        <Send className="size-3.5" /> Email Attendance Log & Minutes to Boss:
+                      </span>
+                      <p className="text-muted-foreground text-[11px]">
+                        Recipient: <span className="font-semibold text-foreground font-mono">{bossEmail}</span>
+                      </p>
+                      <p className="text-muted-foreground text-[10.5px]">
+                        PDF document will be saved into the <span className="font-mono font-bold text-foreground">toolbox-talks</span> cloud bucket and archived for OSHA audit.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3 pt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleSaveDraft}
+                        disabled={isSubmitting}
+                        className="flex-1 text-xs gap-1.5"
+                      >
+                        <Save className="size-3.5" />
+                        {t.saveDraft}
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={handleCompleteAndSend}
+                        disabled={isSubmitting || !signatureData}
+                        className="flex-1 text-xs gap-1.5 font-bold shadow-md bg-primary text-white"
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            Dispatching...
+                          </>
+                        ) : (
+                          <>
+                            <Send className="size-3.5" />
+                            Complete & Email Boss
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </>
                 )}
               </div>
             )}

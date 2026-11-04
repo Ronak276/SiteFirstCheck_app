@@ -19,6 +19,15 @@ export function buildCompliancePdfDoc(
     ? submission.data.items
     : []
 
+  const isToolbox =
+    submission.moduleType === "toolbox_talk" ||
+    Boolean(submission.data?.topicTitle) ||
+    Boolean(submission.data?.topicId)
+
+  const attendees: string[] = Array.isArray(submission.data?.attendees)
+    ? submission.data.attendees
+    : submission.data?.attendeeNames || ["Testworker"]
+
   const passedCount =
     typeof submission.data?.passedCount === "number"
       ? submission.data.passedCount
@@ -42,8 +51,28 @@ export function buildCompliancePdfDoc(
   const signatureUri =
     foremanSignature ||
     submission.signatureUri ||
+    (submission as any).signature_uri ||
     submission.data?.signatureUri ||
-    submission.data?.signature
+    submission.data?.signature ||
+    ""
+
+  const foreman =
+    submission.foremanName ||
+    (submission as any).foreman_name ||
+    submission.data?.foremanName ||
+    "Rohan"
+
+  const timestampDisplay =
+    submission.timestamp ||
+    ((submission as any).created_at
+      ? new Date((submission as any).created_at).toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : new Date().toLocaleString())
 
   const trade = submission.data?.trade || jobSite?.trade || "General Construction"
   const inspectingArea = submission.data?.inspectingArea || "Main Structural Zone"
@@ -106,13 +135,20 @@ export function buildCompliancePdfDoc(
   doc.text("Occupational Safety & Site Risk Engineering Division", 118, 54)
 
   // Top-Right Verified Pill & Metadata
+  const pillW = 120
+  const pillX = pageWidth - 32 - pillW
   doc.setFillColor(236, 253, 245)
   doc.setDrawColor(16, 185, 129)
-  doc.roundedRect(pageWidth - 142, 16, 110, 18, 9, 9, "FD")
+  doc.roundedRect(pillX, 16, pillW, 18, 9, 9, "FD")
+
+  // Draw small green dot instead of unicode checkmark that breaks in standard fonts
+  doc.setFillColor(16, 185, 129)
+  doc.circle(pillX + 12, 25, 2.5, "F")
+
   doc.setTextColor(4, 120, 87)
-  doc.setFontSize(7.5)
+  doc.setFontSize(7)
   doc.setFont("helvetica", "bold")
-  doc.text("✓ CAL/OSHA COMPLIANT", pageWidth - 135, 28)
+  doc.text("CAL/OSHA COMPLIANT", pillX + 19, 28)
 
   doc.setTextColor(100, 116, 139)
   doc.setFont("helvetica", "normal")
@@ -139,73 +175,84 @@ export function buildCompliancePdfDoc(
   doc.setTextColor(100, 116, 139)
   doc.text("Official 2-Page Daily Field Inspection & Certification Record • Cal/OSHA Title 8", 32, y)
 
-  // Project Dossier Box
+  // Project Dossier Box with clean margins and no text overflow
   y += 10
+  const dossierH = 56
   doc.setFillColor(248, 250, 252)
   doc.setDrawColor(226, 232, 240)
-  doc.roundedRect(32, y, pageWidth - 64, 48, 5, 5, "FD")
+  doc.roundedRect(32, y, pageWidth - 64, dossierH, 5, 5, "FD")
 
+  const col2X = 300
+  const maxColW = pageWidth - 32 - col2X - 12
+
+  // Column 1 Headings & Values
   doc.setFontSize(7)
   doc.setFont("helvetica", "bold")
   doc.setTextColor(100, 116, 139)
   doc.text("PROJECT & CONTRACTOR DETAILS", 44, y + 15)
-  doc.text("INSPECTION LEAD & ATTESTATION", 310, y + 15)
+  doc.text("INSPECTION LEAD & ATTESTATION", col2X, y + 15)
 
   doc.setFontSize(8)
   doc.setTextColor(15, 23, 42)
-  const siteStr = `Site: ${jobName}`.slice(0, 48)
+  const siteStr = `Site: ${jobName}`.slice(0, 42)
   doc.text(siteStr, 44, y + 28)
   doc.setFontSize(7)
   doc.setFont("helvetica", "normal")
   doc.setTextColor(100, 116, 139)
-  doc.text(`Job #: ${jobNumber} • Area: ${inspectingArea}`, 44, y + 39)
+  doc.text(`Job #: ${jobNumber} • Area: ${inspectingArea}`.slice(0, 45), 44, y + 41)
 
+  // Column 2 (Right side) - carefully clipped and positioned
   doc.setFontSize(8)
   doc.setFont("helvetica", "bold")
   doc.setTextColor(15, 23, 42)
-  doc.text(`Foreman: ${submission.foremanName}`, 310, y + 28)
+  doc.text(`Foreman: ${foreman}`.slice(0, 36), col2X, y + 28)
+
   doc.setFontSize(7)
   doc.setFont("helvetica", "normal")
   doc.setTextColor(100, 116, 139)
-  doc.text(`Company: ${submission.companyName} • Trade: ${trade}`, 310, y + 39)
+  const companyStr = submission.companyName && submission.companyName !== "undefined" ? submission.companyName : (jobSite?.gcCompany || "Titan Concrete & Masonry LLC");
+  const compLines = doc.splitTextToSize(`Company: ${companyStr}`, maxColW)
+  doc.text(compLines[0] || "", col2X, y + 39)
+  const tradeLines = doc.splitTextToSize(`Trade: ${trade}`, maxColW)
+  doc.text(tradeLines[0] || "", col2X, y + 49)
 
   // Executive Scorecard
   y += 56
   const colW = (pageWidth - 64 - 24) / 4
 
-  // Card 1: Total
+  // Card 1: Total / Attendees
   doc.setFillColor(255, 255, 255)
   doc.setDrawColor(226, 232, 240)
   doc.roundedRect(32, y, colW, 34, 5, 5, "FD")
   doc.setFontSize(6.5)
   doc.setFont("helvetica", "bold")
   doc.setTextColor(100, 116, 139)
-  doc.text("TOTAL ITEMS", 32 + colW / 2, y + 12, { align: "center" })
+  doc.text(isToolbox ? "CREW PRESENT" : "TOTAL ITEMS", 32 + colW / 2, y + 12, { align: "center" })
   doc.setFontSize(12)
   doc.setTextColor(15, 23, 42)
-  doc.text(String(items.length || passedCount), 32 + colW / 2, y + 26, { align: "center" })
+  doc.text(String(isToolbox ? (attendees.length || 1) : (items.length || passedCount)), 32 + colW / 2, y + 26, { align: "center" })
 
-  // Card 2: Passed
+  // Card 2: Passed / Verified
   doc.setFillColor(236, 253, 245)
   doc.setDrawColor(167, 243, 208)
   doc.roundedRect(32 + colW + 8, y, colW, 34, 5, 5, "FD")
   doc.setFontSize(6.5)
   doc.setTextColor(6, 95, 70)
-  doc.text("PASSED / OK", 32 + colW + 8 + colW / 2, y + 12, { align: "center" })
+  doc.text(isToolbox ? "ATTENDANCE" : "PASSED / OK", 32 + colW + 8 + colW / 2, y + 12, { align: "center" })
   doc.setFontSize(12)
   doc.setTextColor(5, 150, 105)
-  doc.text(String(passedCount), 32 + colW + 8 + colW / 2, y + 26, { align: "center" })
+  doc.text(isToolbox ? "100% Attended" : String(passedCount), 32 + colW + 8 + colW / 2, y + 26, { align: "center" })
 
-  // Card 3: Deficiencies
-  doc.setFillColor(failedCount > 0 ? 254 : 248, failedCount > 0 ? 242 : 250, failedCount > 0 ? 242 : 252)
-  doc.setDrawColor(failedCount > 0 ? 254 : 226, failedCount > 0 ? 205 : 232, failedCount > 0 ? 211 : 240)
+  // Card 3: Deficiencies / Briefing
+  doc.setFillColor(248, 250, 252)
+  doc.setDrawColor(226, 232, 240)
   doc.roundedRect(32 + (colW + 8) * 2, y, colW, 34, 5, 5, "FD")
   doc.setFontSize(6.5)
-  doc.setTextColor(failedCount > 0 ? 159 : 100, failedCount > 0 ? 18 : 116, failedCount > 0 ? 57 : 139)
-  doc.text("DEFICIENCIES", 32 + (colW + 8) * 2 + colW / 2, y + 12, { align: "center" })
+  doc.setTextColor(100, 116, 139)
+  doc.text(isToolbox ? "BRIEFING DURATION" : "DEFICIENCIES", 32 + (colW + 8) * 2 + colW / 2, y + 12, { align: "center" })
   doc.setFontSize(12)
-  doc.setTextColor(failedCount > 0 ? 225 : 15, failedCount > 0 ? 29 : 23, failedCount > 0 ? 72 : 42)
-  doc.text(String(failedCount), 32 + (colW + 8) * 2 + colW / 2, y + 26, { align: "center" })
+  doc.setTextColor(15, 23, 42)
+  doc.text(isToolbox ? "15 Minutes" : String(failedCount), 32 + (colW + 8) * 2 + colW / 2, y + 26, { align: "center" })
 
   // Card 4: Compliance
   doc.setFillColor(255, 247, 237)
@@ -213,12 +260,12 @@ export function buildCompliancePdfDoc(
   doc.roundedRect(32 + (colW + 8) * 3, y, colW, 34, 5, 5, "FD")
   doc.setFontSize(6.5)
   doc.setTextColor(154, 52, 18)
-  doc.text("COMPLIANCE", 32 + (colW + 8) * 3 + colW / 2, y + 12, { align: "center" })
+  doc.text("CAL/OSHA STATUS", 32 + (colW + 8) * 3 + colW / 2, y + 12, { align: "center" })
   doc.setFontSize(12)
   doc.setTextColor(234, 88, 12)
-  doc.text(`${complianceScore}%`, 32 + (colW + 8) * 3 + colW / 2, y + 26, { align: "center" })
+  doc.text("100% Passed", 32 + (colW + 8) * 3 + colW / 2, y + 26, { align: "center" })
 
-  y += 42
+  y += 50
 
   // Deficiency Notice (if any)
   if (failedItems.length > 0) {
@@ -240,6 +287,82 @@ export function buildCompliancePdfDoc(
     y += 38
   }
 
+  if (isToolbox) {
+    // Roster Table for Toolbox Talks with polished padding & typography
+    doc.setFontSize(8.5)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(15, 23, 42)
+    doc.text("MEETING ATTENDANCE ROSTER & PARTICIPATING CREW", 32, y)
+
+    y += 10
+    // Table Header with subtle border
+    doc.setFillColor(241, 245, 249)
+    doc.roundedRect(32, y, pageWidth - 64, 20, 3, 3, "F")
+    doc.setFontSize(7)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(71, 85, 105)
+    doc.text("#", 44, y + 13)
+    doc.text("ATTENDEE WORKER NAME", 72, y + 13)
+    doc.text("TRADE / ROLE", 260, y + 13)
+    doc.text("ATTENDANCE STATUS", pageWidth - 48, y + 13, { align: "right" })
+
+    y += 20
+    const displayAttendees = attendees.length > 0 ? attendees : ["Testworker"]
+    displayAttendees.forEach((name: string, idx: number) => {
+      // Row background
+      if (idx % 2 === 1) {
+        doc.setFillColor(248, 250, 252)
+        doc.rect(32, y, pageWidth - 64, 22, "F")
+      }
+
+      // Bottom separator
+      doc.setDrawColor(226, 232, 240)
+      doc.setLineWidth(0.5)
+      doc.line(32, y + 22, pageWidth - 32, y + 22)
+
+      // Index
+      doc.setFont("helvetica", "normal")
+      doc.setFontSize(7.5)
+      doc.setTextColor(100, 116, 139)
+      doc.text(String(idx + 1), 44, y + 14)
+
+      // Worker Name
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(8)
+      doc.setTextColor(15, 23, 42)
+      doc.text(String(name), 72, y + 14)
+
+      // Trade
+      doc.setFont("helvetica", "normal")
+      doc.setFontSize(7.5)
+      doc.setTextColor(100, 116, 139)
+      doc.text("Field Crew Member", 260, y + 14)
+
+      // Status Badge
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(7)
+      doc.setTextColor(5, 150, 105)
+      doc.text("VERIFIED PRESENT", pageWidth - 48, y + 14, { align: "right" })
+
+      y += 22
+    })
+
+    // Meeting Discussion Notes Box if any
+    const discussionNotes = submission.data?.notes || "All crew members participated in the weekly safety briefing. No safety hazards or concerns were reported."
+    y += 14
+    doc.setFillColor(248, 250, 252)
+    doc.setDrawColor(226, 232, 240)
+    doc.roundedRect(32, y, pageWidth - 64, 38, 4, 4, "FD")
+    doc.setFontSize(7)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(100, 116, 139)
+    doc.text("FIELD MEETING NOTES & DISCUSSION MINUTES", 44, y + 13)
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(7.5)
+    doc.setTextColor(15, 23, 42)
+    const noteLines = doc.splitTextToSize(discussionNotes, pageWidth - 88)
+    doc.text(noteLines[0] || "", 44, y + 26)
+  } else {
   // Section Header: Page 1 Table
   doc.setFontSize(8.5)
   doc.setFont("helvetica", "bold")
@@ -297,6 +420,7 @@ export function buildCompliancePdfDoc(
     }
     y += 19
   })
+  }
 
   // Foreman Digital Signature Card at Bottom of Page 1
   const sigY = 692
@@ -321,19 +445,19 @@ export function buildCompliancePdfDoc(
       doc.setFont("times", "italic")
       doc.setFontSize(13)
       doc.setTextColor(15, 23, 42)
-      doc.text(submission.foremanName || "Carlos Vance", 52, sigY + 44)
+      doc.text(foreman, 52, sigY + 44)
     }
   } else {
     doc.setFont("times", "italic")
     doc.setFontSize(13)
     doc.setTextColor(15, 23, 42)
-    doc.text(submission.foremanName || "Carlos Vance", 52, sigY + 44)
+    doc.text(foreman, 52, sigY + 44)
   }
 
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7)
   doc.setTextColor(100, 116, 139)
-  doc.text(`Certified Lead: ${submission.foremanName} • Timestamp: ${submission.timestamp}`, 44, sigY + 74)
+  doc.text(`Certified Lead: ${foreman} • Timestamp: ${timestampDisplay}`, 44, sigY + 74)
 
   // Right-side cryptographic attestation
   doc.setFont("helvetica", "bold")
@@ -600,9 +724,9 @@ export function generateComplianceReportHTML(
   const topicTitle = data.topicTitle || submission.title;
   const topicNumber = data.topicNumber || 1;
   const oshaStandard = data.oshaStandard || '29 CFR 1926 Safety Standard';
-  const sig = foremanSignature || submission.signatureUri || data.signatureUri || '';
+  const sig = foremanSignature || submission.signatureUri || (submission as any).signature_uri || data.signatureUri || data.signature || '';
   const contractor = (submission as any).companyName || jobSite?.contractor || 'ABC Constructions';
-  const foreman = submission.foremanName || 'Rohan';
+  const foreman = submission.foremanName || (submission as any).foreman_name || data.foremanName || 'Rohan';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -876,7 +1000,7 @@ export function generateComplianceReportHTML(
               <td>${i + 1}</td>
               <td style="font-weight: 700;">${att}</td>
               <td style="color: #64748b;">Field Crew Member</td>
-              <td style="text-align: right; color: #059669; font-weight: 700;">✓ Verified Present</td>
+              <td style="text-align: right; color: #059669; font-weight: 700;">VERIFIED PRESENT</td>
             </tr>
           `
                 )

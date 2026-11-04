@@ -55,7 +55,12 @@ export const submissionsService = {
         job_site_id: record.jobSiteId,
         job_site_name: record.jobSiteName,
         sync_status: "synced",
-        data: record.data,
+        data: {
+          ...(record.data || {}),
+          signatureUri: record.signatureUri || (record as any).signature_uri || record.data?.signatureUri,
+          foremanName: record.foremanName,
+        },
+        signature_uri: record.signatureUri || (record as any).signature_uri,
         recipients: record.recipients,
       })
 
