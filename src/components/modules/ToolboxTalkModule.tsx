@@ -82,9 +82,20 @@ export function ToolboxTalkModule() {
     }
   }, [])
 
-  // Filter topics dynamically
+  // Check if topic was covered today
+  const isCoveredToday = React.useCallback((lastCovered?: string) => {
+    if (!lastCovered) return false
+    const coveredDate = new Date(lastCovered).toDateString()
+    const today = new Date().toDateString()
+    return coveredDate === today
+  }, [])
+
+  // Filter topics dynamically - only show Active topics from dashboard
   const filteredTopics = React.useMemo(() => {
     return topics.filter((topic) => {
+      // 1. Must be active from Admin Dashboard
+      if (topic.status === "inactive") return false
+
       const title = language === "es" ? topic.titleEs : topic.titleEn
       const matchesSearch =
         (title && title.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -380,7 +391,7 @@ export function ToolboxTalkModule() {
 
                       {/* Right: Status Pill & Arrow */}
                       <div className="flex items-center gap-1.5 shrink-0 ml-1">
-                        {topic.lastCovered ? (
+                        {isCoveredToday(topic.lastCovered) ? (
                           <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md font-mono whitespace-nowrap">
                             Covered
                           </span>

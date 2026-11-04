@@ -34,6 +34,7 @@ export const toolboxService = {
         discussionPoints: Array.isArray(row.discussion_points) ? row.discussion_points : [],
         recommendedActionItems: Array.isArray(row.recommended_action_items) ? row.recommended_action_items : [],
         lastCovered: row.last_covered || undefined,
+        status: (row.status?.toLowerCase() === "inactive" || row.status === "no") ? "inactive" : "active",
       }))
     } catch (err) {
       console.error("[toolboxService] Unexpected error:", err)
