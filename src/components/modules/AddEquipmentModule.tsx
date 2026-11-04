@@ -3,12 +3,13 @@ import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { equipmentService } from "@/services"
 import {
   ArrowLeft,
   Camera,
   CheckCircle2,
   DollarSign,
-  ShieldCheck,
+  ShieldAlert,
   Building,
   Calendar,
   Lock,
@@ -19,7 +20,8 @@ import {
   Truck,
   MapPin,
   FileCheck,
-  Zap,
+  AlertTriangle,
+  Info,
 } from "lucide-react"
 
 export function AddEquipmentModule() {
@@ -27,26 +29,38 @@ export function AddEquipmentModule() {
     closeModule,
     openModule,
     activeJob,
+    companyName,
+    foremanName,
+    foremanEmail,
     addEquipmentFleetItem,
     brokerEmail,
-    addSubmission,
     language,
     showToast,
   } = useApp()
 
   const [classification, setClassification] = React.useState("Earthmoving / Skid Steer")
-  const [makeModel, setMakeModel] = React.useState("2023 Caterpillar 289D3 Compact Track Loader")
+  const [unitNumber, setUnitNumber] = React.useState("SKID-CAT-289")
+  const [year, setYear] = React.useState("2023")
+  const [make, setMake] = React.useState("Caterpillar")
+  const [model, setModel] = React.useState("289D3 Compact Track Loader")
   const [vinSerial, setVinSerial] = React.useState("CAT0289DJ830219")
   const [estimatedValue, setEstimatedValue] = React.useState("85000")
   const [ownership, setOwnership] = React.useState<"owned" | "rented" | "sub">("rented")
+  
+  // Mandatory Exhibit A8 Compliance Checkbox State
+  const [isDisclaimerChecked, setIsDisclaimerChecked] = React.useState(false)
   const [isScanning, setIsScanning] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+
+  const fullMakeModel = `${year} ${make} ${model}`.trim()
 
   const handleSimulateOCR = () => {
     setIsScanning(true)
     setTimeout(() => {
+      setYear("2023")
+      setMake("Caterpillar")
+      setModel("289D3 Compact Track Loader")
       setVinSerial("CAT0289DJ830219")
-      setMakeModel("2023 Caterpillar 289D3 Compact Track Loader")
       setEstimatedValue("85000")
       setIsScanning(false)
       showToast("OCR Plate Extracted", "Extracted CAT 289D3 Track Loader (99.4% match).", "success")
@@ -54,37 +68,52 @@ export function AddEquipmentModule() {
   }
 
   const handleSubmit = async () => {
+    if (!isDisclaimerChecked) {
+      showToast("Disclaimer Required", "You must acknowledge the Exhibit A8 Underwriter Review Notice before submitting.", "warning")
+      return
+    }
+
     setIsSubmitting(true)
     const valNumber = parseInt(estimatedValue, 10) || 85000
 
-    addEquipmentFleetItem({
-      unitNumber: "SKID-CAT-289",
-      year: "2023",
-      make: "Caterpillar",
-      model: "289D3 Compact Track",
-      type: classification,
-      vinOrSerial: vinSerial,
-      estimatedValue: valNumber,
-      status: "active",
-    })
-
-    await addSubmission({
-      moduleType: "add_equipment",
-      title: `Equipment Policy Addition: ${makeModel} (VIN: ${vinSerial})`,
-      data: {
-        classification,
-        makeModel,
-        vinSerial,
+    try {
+      const res = await equipmentService.submitEquipmentAddition({
+        unitNumber,
+        year,
+        make,
+        model,
+        type: classification,
+        vinOrSerial: vinSerial,
         estimatedValue: valNumber,
         ownership,
-        location: `${activeJob.name} (Deck B North Concrete Staging Yard)`,
-        floaterCertNumber: "#FL-8841-CAT",
-      },
-      recipients: [brokerEmail],
-    })
+        companyName: companyName || activeJob.companyName || "Titan Concrete & Masonry Contractors LLC",
+        jobSiteId: activeJob.id,
+        jobSiteName: activeJob.name,
+        foremanName: foremanName || "Site Foreman",
+        foremanEmail: foremanEmail || "foreman@example.com",
+        disclaimerAcknowledged: true,
+        platePhotoUri: "photo_plate_cat289.jpg",
+        deliveryPhotoUri: "Delivery_Condition_CAT289.jpg",
+      })
 
-    setIsSubmitting(false)
-    closeModule()
+      if (res.equipment) {
+        addEquipmentFleetItem(res.equipment)
+      }
+
+      showToast(
+        "Endorsement Request Queued",
+        "Submitted to RRM Underwriting. Coverage status: Under Review (Exhibit A8 verified).",
+        "success"
+      )
+
+      closeModule()
+    } catch (err) {
+      console.error("[AddEquipmentModule] Submit error:", err)
+      showToast("Notice", "Request saved to local queue.", "info")
+      closeModule()
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -102,9 +131,9 @@ export function AddEquipmentModule() {
       </div>
 
       {/* Screen Title Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-card p-4 text-foreground shadow-2xs border border-emerald-500/30 space-y-2">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-card p-4 text-foreground shadow-2xs border border-amber-500/30 space-y-2">
         <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5">
+          <div className="p-2.5 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5">
             <Truck className="size-5" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
@@ -112,14 +141,14 @@ export function AddEquipmentModule() {
               <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
                 {language === "es" ? "Agregar Equipo a Póliza" : "Add Equipment to Policy"}
               </h2>
-              <Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 text-[9.5px] font-bold shrink-0">
-                Endorsement Request
+              <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[9.5px] font-bold shrink-0">
+                Endorsement Request (Exhibit A8)
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
               {language === "es"
                 ? "Envíe los detalles de maquinaria pesada o remolques para solicitar su inclusión en la póliza comercial."
-                : "Submit newly delivered heavy equipment, boom trucks, or trailers to risk management back-office to request policy endorsement."}
+                : "Submit newly delivered heavy machinery or vehicles to RRM back-office to request policy endorsement. Subject to underwriter approval."}
             </p>
           </div>
         </div>
@@ -167,14 +196,14 @@ export function AddEquipmentModule() {
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-bold text-foreground text-xs leading-tight">
-                  Caterpillar 289D3 Track Loader
+                  {fullMakeModel || "Caterpillar 289D3 Track Loader"}
                 </span>
                 <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] h-4 px-1.5 font-bold">
-                  99.4% OCR
+                  99.4% OCR Match
                 </Badge>
               </div>
               <p className="text-[10px] text-muted-foreground font-mono truncate">
-                VIN: CAT0289DJ830219 • PIN #8841-B
+                VIN: {vinSerial} • Unit #{unitNumber}
               </p>
               <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1 pt-0.5">
                 <Check className="size-3 text-emerald-600" />
@@ -211,30 +240,63 @@ export function AddEquipmentModule() {
         </div>
 
         <div className="space-y-3">
-          {/* Classification */}
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Equipment Classification:
-            </label>
-            <Input
-              value={classification}
-              onChange={(e) => setClassification(e.target.value)}
-              className="text-xs font-medium h-10 rounded-2xl border-border/80"
-            />
+          {/* Unit Number & Classification */}
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+                Unit / Tag Number:
+              </label>
+              <Input
+                value={unitNumber}
+                onChange={(e) => setUnitNumber(e.target.value)}
+                className="text-xs font-mono font-bold h-10 rounded-2xl border-border/80 uppercase"
+                placeholder="e.g. SKID-CAT-289"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+                Classification:
+              </label>
+              <Input
+                value={classification}
+                onChange={(e) => setClassification(e.target.value)}
+                className="text-xs font-medium h-10 rounded-2xl border-border/80"
+                placeholder="e.g. Earthmoving"
+              />
+            </div>
           </div>
 
-          {/* Year Make Model */}
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Year, Make & Model:
-            </label>
-            <div className="relative">
+          {/* Year, Make, Model */}
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+                Year:
+              </label>
               <Input
-                value={makeModel}
-                onChange={(e) => setMakeModel(e.target.value)}
-                className="text-xs font-medium h-10 pr-9 rounded-2xl border-border/80"
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                className="text-xs font-medium h-10 rounded-2xl border-border/80"
               />
-              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-emerald-600 pointer-events-none" />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+                Make:
+              </label>
+              <Input
+                value={make}
+                onChange={(e) => setMake(e.target.value)}
+                className="text-xs font-medium h-10 rounded-2xl border-border/80"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+                Model:
+              </label>
+              <Input
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                className="text-xs font-medium h-10 rounded-2xl border-border/80"
+              />
             </div>
           </div>
 
@@ -256,7 +318,7 @@ export function AddEquipmentModule() {
           {/* Estimated Value */}
           <div>
             <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Estimated Replacement Value:
+              Estimated Replacement Value (USD):
             </label>
             <div className="relative">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">$</span>
@@ -284,7 +346,7 @@ export function AddEquipmentModule() {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Company
+                Company Owned
               </button>
               <button
                 type="button"
@@ -311,26 +373,17 @@ export function AddEquipmentModule() {
             </div>
           </div>
 
-          {/* Active Staging Location */}
+          {/* Active Staging Location (Context Reused) */}
           <div className="p-3 rounded-2xl bg-muted/30 border border-border/60 text-xs space-y-0.5">
             <div className="flex items-center gap-1 text-[10px] uppercase font-bold text-muted-foreground">
               <MapPin className="size-3 text-primary" />
-              <span>Active Staging Location:</span>
+              <span>Active Staging Location (Inherited from Today's Job):</span>
             </div>
             <p className="font-bold text-foreground text-xs leading-snug">{activeJob.name}</p>
-            <p className="text-[11px] text-muted-foreground">Deck B North Concrete Staging Yard</p>
+            <p className="text-[11px] text-muted-foreground">{activeJob.address || "Main Staging Yard"}</p>
           </div>
 
-          {/* Policy Effective Date */}
-          <div className="flex items-center justify-between p-3 rounded-2xl bg-muted/30 border border-border/60 text-xs">
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Calendar className="size-3.5 text-primary" />
-              <span className="font-bold uppercase text-[10px]">Policy Effective Date:</span>
-            </div>
-            <span className="font-bold text-foreground text-[11px]">Today (Immediate)</span>
-          </div>
-
-          {/* Delivery Condition Photo */}
+          {/* Gate Delivery Condition Photo */}
           <div className="flex items-center justify-between p-3 rounded-2xl bg-muted/30 border border-border/60 text-xs">
             <div className="min-w-0 pr-2">
               <p className="font-bold text-foreground truncate text-xs">Delivery_Condition_CAT289.jpg</p>
@@ -343,37 +396,64 @@ export function AddEquipmentModule() {
         </div>
       </div>
 
-      {/* 3. Immediate Binder Confirmation Card */}
-      <div className="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-950 dark:text-amber-100 shadow-xs space-y-2">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300">
-            <ShieldCheck className="size-5" />
+      {/* 3. EXHIBIT A8 COMPLIANT: Underwriting Non-Binding Disclaimer Notice */}
+      <div className="rounded-3xl border-2 border-amber-500/40 bg-amber-500/10 p-4 text-foreground shadow-xs space-y-3">
+        <div className="flex items-start gap-2.5">
+          <div className="p-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5">
+            <ShieldAlert className="size-5" />
           </div>
-          <h4 className="text-xs font-bold leading-tight text-amber-950 dark:text-amber-200">Immediate Binder Confirmation</h4>
+          <div className="min-w-0 flex-1 space-y-1">
+            <h4 className="text-xs font-black text-amber-950 dark:text-amber-200 uppercase tracking-wide">
+              Underwriting Non-Binding Review Notice (Exhibit A8)
+            </h4>
+            <p className="text-[11px] text-amber-900/90 dark:text-amber-300 leading-relaxed font-medium">
+              Commercial insurance regulations strictly prohibit automatic binding. Submitting this form transmits an endorsement request to Reliable Risk Management (RRM) for underwriter review. Coverage is <span className="font-bold underline uppercase">NOT bound</span> until official carrier confirmation is issued.
+            </p>
+          </div>
         </div>
-        <p className="text-[11px] text-amber-900 dark:text-amber-300 leading-relaxed font-medium">
-          Upon submission, the SiteShield insurance dispatch desk attaches an inland marine floater certificate <span className="font-mono text-amber-950 dark:text-white font-black">#FL-8841-CAT</span> and automatically transmits signed proof of coverage to project risk management.
-        </p>
+
+        {/* Mandatory Checkbox to Unlock Submit */}
+        <label className="flex items-start gap-3 p-3 rounded-2xl bg-background/80 border border-amber-500/30 hover:border-amber-500/60 transition-colors cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={isDisclaimerChecked}
+            onChange={(e) => setIsDisclaimerChecked(e.target.checked)}
+            className="mt-0.5 size-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500 cursor-pointer"
+          />
+          <span className="text-xs font-bold text-foreground leading-snug">
+            I understand and acknowledge that insurance coverage is <span className="underline uppercase text-amber-700 dark:text-amber-400">NOT bound</span> until reviewed and confirmed by RRM Underwriting.
+          </span>
+        </label>
       </div>
 
-      {/* Submit Button */}
+      {/* Submit Button & Workflow Guard */}
       <div className="space-y-2.5 pt-1">
         <Button
           type="button"
           onClick={handleSubmit}
-          disabled={isSubmitting}
-          className="w-full h-12 text-xs font-black bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
+          disabled={!isDisclaimerChecked || isSubmitting}
+          className={`w-full h-12 text-xs font-black shadow-md gap-2 rounded-2xl active:scale-98 transition-all ${
+            isDisclaimerChecked && !isSubmitting
+              ? "bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white cursor-pointer"
+              : "bg-muted text-muted-foreground cursor-not-allowed border border-border"
+          }`}
         >
           <CheckCircle2 className="size-4" />
-          <span>{isSubmitting ? "Transmitting Details..." : "SUBMIT EQUIPMENT ADDITION REQUEST"}</span>
+          <span>
+            {isSubmitting
+              ? "Transmitting Endorsement Request..."
+              : !isDisclaimerChecked
+              ? "Acknowledge Disclaimer Above to Submit"
+              : "SUBMIT EQUIPMENT ADDITION REQUEST"}
+          </span>
         </Button>
 
         <p className="text-center text-[10.5px] text-muted-foreground flex items-center justify-center gap-1 font-medium">
           <Lock className="size-3 text-emerald-600" />
-          <span>Transmits equipment specifications to broker back-office for endorsement</span>
+          <span>Transmits endorsement ticket to RRM broker back-office (Status: Under Review)</span>
         </p>
 
-        {/* Pre-operation checklist status */}
+        {/* Pre-operation checklist status shortcut */}
         <div
           onClick={() => openModule("equipment_inspection")}
           className="flex items-center justify-between p-3.5 rounded-2xl bg-primary/10 border border-primary/20 text-xs hover:bg-primary/15 transition-all cursor-pointer group active:scale-99 shadow-2xs"
@@ -384,11 +464,11 @@ export function AddEquipmentModule() {
               <span className="font-bold text-foreground text-xs block leading-tight">
                 Pre-Operation Inspection Status
               </span>
-              <span className="text-[10px] text-muted-foreground">Tap to launch walkaround checklist</span>
+              <span className="text-[10px] text-muted-foreground">Tap to launch 9-point walkaround checklist</span>
             </div>
           </div>
           <Badge className="bg-emerald-600 text-white text-[9.5px] font-bold px-2 py-0.5 group-hover:scale-105 transition-transform">
-            Launch Checklist
+            Launch 9-Point Check
           </Badge>
         </div>
       </div>

@@ -19,7 +19,7 @@ import {
 import { TRANSLATIONS } from "@/locales/translations"
 import { ToastNotification, type ToastMessage } from "@/components/common/ToastNotification"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
-import { authService, submissionsService, crewService, jobsitesService } from "@/services"
+import { authService, submissionsService, crewService, jobsitesService, equipmentService } from "@/services"
 import { sendBrandedAuditEmail } from "@/services/brandedEmailService"
 
 interface AppContextType {
@@ -284,6 +284,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         } catch (err) {
           console.warn("[AppContext] Could not fetch real crew from cloud:", err)
+        }
+        try {
+          const cloudFleet = await equipmentService.fetchFleet(compName)
+          if (cloudFleet && cloudFleet.length > 0) {
+            setEquipmentFleet(cloudFleet)
+          }
+        } catch (err) {
+          console.warn("[AppContext] Could not fetch real fleet from cloud:", err)
         }
         
       } catch (e) {
