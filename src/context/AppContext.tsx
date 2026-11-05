@@ -257,8 +257,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         // Realtime instant revocation listener on this user's profile
         try {
-          supabase
-            .channel('user_revocation_watch_' + user.id)
+          const chName = 'user_revocation_watch_' + user.id
+          supabase.removeChannel(supabase.channel(chName))
+          supabase.channel(chName)
             .on(
               'postgres_changes',
               {
