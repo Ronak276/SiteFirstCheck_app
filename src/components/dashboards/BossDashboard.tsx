@@ -552,45 +552,45 @@ export function BossDashboard() {
         </div>
       </div>
 
-      {/* 5 Clear Segment Tabs */}
-      <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-muted/70 border border-border/70 text-[11px] font-bold">
+      {/* Horizontal Scrollable Navigation Pills (Clean, No Ellipses) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
         <button
           type="button"
           onClick={() => selectTab("crew")}
-          className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
+          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "crew"
-              ? "bg-background text-foreground shadow-xs border border-border"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
           }`}
         >
-          <Users className="size-3.5 text-primary shrink-0" />
-          <span className="truncate">Crew ({crew.length})</span>
+          <Users className="size-3.5 shrink-0" />
+          <span>Crew ({crew.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => selectTab("checklists")}
-          className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
+          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "checklists"
-              ? "bg-background text-foreground shadow-xs border border-border"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
           }`}
         >
-          <ClipboardList className="size-3.5 text-primary shrink-0" />
-          <span className="truncate">Checklists ({checklistSubmissions.length})</span>
+          <ClipboardList className="size-3.5 shrink-0" />
+          <span>Checklists ({checklistSubmissions.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => selectTab("toolbox")}
-          className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
+          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "toolbox"
-              ? "bg-background text-foreground shadow-xs border border-border"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
           }`}
         >
-          <FileCheck className="size-3.5 text-emerald-600 shrink-0" />
-          <span className="truncate">Toolbox ({toolboxSubmissions.length})</span>
+          <FileCheck className="size-3.5 shrink-0" />
+          <span>Toolbox ({toolboxSubmissions.length})</span>
         </button>
 
         <button
@@ -599,27 +599,27 @@ export function BossDashboard() {
             selectTab("feed")
             setFilterType("all")
           }}
-          className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
+          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "feed"
-              ? "bg-background text-foreground shadow-xs border border-border"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
           }`}
         >
-          <FileText className="size-3.5 text-sky-600 shrink-0" />
-          <span className="truncate">All Logs</span>
+          <FileText className="size-3.5 shrink-0" />
+          <span>All Logs</span>
         </button>
 
         <button
           type="button"
           onClick={() => selectTab("certifications")}
-          className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
+          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "certifications"
-              ? "bg-background text-foreground shadow-xs border border-border"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
           }`}
         >
-          <Award className="size-3.5 text-amber-600 shrink-0" />
-          <span className="truncate">Certs</span>
+          <Award className="size-3.5 shrink-0" />
+          <span>Certifications</span>
         </button>
       </div>
 
@@ -627,7 +627,7 @@ export function BossDashboard() {
       {activeTab === "crew" && (
         <div className="space-y-3.5 animate-in fade-in duration-200">
           {/* Clean Aligned Header */}
-          <div className="flex items-center justify-between gap-3 pt-1 pb-0.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 pb-0.5">
             <div className="space-y-0.5">
               <h3 className="text-sm sm:text-base font-black text-foreground tracking-wide uppercase">
                 Crew Workers List
@@ -637,24 +637,24 @@ export function BossDashboard() {
               </p>
             </div>
             
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => navigate('/modules/worker-attendance')}
-                className="text-xs sm:text-sm font-bold h-9.5 px-3 gap-1.5 border-sky-500/30 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all shrink-0"
+                className="flex-1 sm:flex-none text-xs font-bold h-9 px-3 gap-1.5 border-sky-500/30 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
               >
-                <Calendar className="size-4 text-sky-600" />
-                <span className="hidden sm:inline">Attendance &</span> Roster Calendar
+                <Calendar className="size-3.5 text-sky-600 shrink-0" />
+                <span className="truncate">Roster Calendar</span>
               </Button>
               <Button
                 size="sm"
                 onClick={() => setIsAddWorkerSheetOpen(true)}
-              className="text-xs sm:text-sm font-bold h-9.5 px-4 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all shrink-0"
-            >
-              <Plus className="size-4 stroke-[2.5]" />
-              <span>Add Worker</span>
-            </Button>
+                className="flex-1 sm:flex-none text-xs font-bold h-9 px-3.5 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
+              >
+                <Plus className="size-4 stroke-[2.5] shrink-0" />
+                <span className="truncate">Add Worker</span>
+              </Button>
             </div>
           </div>
 
