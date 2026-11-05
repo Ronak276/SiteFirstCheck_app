@@ -36,6 +36,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
   const [mode, setMode] = React.useState<"signin" | "forgot" | "update_password">("signin")
   const [showPassword, setShowPassword] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)
+  const [authErrorMessage, setAuthErrorMessage] = React.useState("")
 
   // Sign In inputs
   const [loginEmail, setLoginEmail] = React.useState("")
@@ -95,10 +96,12 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
     setIsLoading(true)
     try {
       // Role is automatically determined from the Supabase profile
+      setAuthErrorMessage("")
       await login(loginEmail.trim(), undefined, undefined, undefined, loginPassword)
       setIsLoading(false)
       onSuccess?.()
-    } catch {
+    } catch (err: any) {
+      setAuthErrorMessage(err?.message || "Failed to sign in. Please verify your credentials.")
       setIsLoading(false)
     }
   }

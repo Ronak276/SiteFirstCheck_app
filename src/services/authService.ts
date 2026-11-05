@@ -8,6 +8,7 @@ export interface UserProfile {
   companyName: string
   role: UserRole
   phone?: string
+  status?: string
   assignedJobsites?: string[]
 }
 
@@ -45,6 +46,7 @@ export const authService = {
         companyName: data.company_name || "",
         role: (data.role as UserRole) || "foreman",
         phone: data.phone || "",
+        status: (data.status || "active"),
         assignedJobsites: data.assigned_jobsites || [],
       }
     } catch (err) {
