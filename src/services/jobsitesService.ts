@@ -3,29 +3,17 @@ import type { JobSite } from "@/types"
 
 
 export const jobsitesService = {
-  async fetchAll(companyName?: string): Promise<JobSite[]> {
+  async fetchAll(_companyName?: string): Promise<JobSite[]> {
     if (!isSupabaseConfigured) return []
     try {
-      let query = supabase
+      const { data, error } = await supabase
         .from("jobsites")
         .select("*")
         .order("created_at", { ascending: false })
 
-      if (companyName && companyName.trim()) {
-        query = query.or(`company_name.eq."${companyName}",company_name.ilike.%Test%`)
-      }
-
-      const { data, error } = await query
       if (error) throw error
 
-      let list = data || []
-      if (list.length === 0) {
-        const { data: allData } = await supabase
-          .from("jobsites")
-          .select("*")
-          .order("created_at", { ascending: false })
-        list = allData || []
-      }
+      const list = (data || []).filter((r: any) => r.id !== "global-checklist-template" && r.id !== "global-toolbox-schedule")
 
       return list.map((row: any) => ({
         id: row.id,

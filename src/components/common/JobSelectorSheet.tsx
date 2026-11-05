@@ -13,6 +13,14 @@ import {
 } from "lucide-react"
 
 export function JobSelectorSheet() {
+  let appState: any = null
+  try {
+    appState = useApp()
+  } catch {
+    return null
+  }
+  if (!appState) return null
+
   const {
     jobsites,
     activeJob,
@@ -21,10 +29,10 @@ export function JobSelectorSheet() {
     setIsJobSheetOpen,
     language,
     showToast,
-  } = useApp()
+  } = appState
 
   const handleSelectJob = (id: string) => {
-    const target = jobsites.find((j) => j.id === id)
+    const target = jobsites.find((j: any) => j.id === id)
     setActiveJobId(id)
     setIsJobSheetOpen(false)
     if (target) {
@@ -57,7 +65,7 @@ export function JobSelectorSheet() {
       </SheetHeader>
 
       <div className="space-y-3 py-1">
-        {jobsites.map((job) => {
+        {jobsites.map((job: any) => {
           const isSelected = job.id === activeJob?.id
           const isCompleted = job.status === "completed"
 

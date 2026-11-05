@@ -5,7 +5,6 @@ import {
   Building2,
   ChevronDown,
   WifiOff,
-  Briefcase,
   PhoneCall,
 } from "lucide-react"
 
@@ -19,6 +18,7 @@ export function NativeHeader() {
   }
 
   const {
+    jobsites,
     activeJob,
     setIsJobSheetOpen,
     isOnline,
@@ -92,59 +92,45 @@ export function NativeHeader() {
         </div>
       </div>
 
-      {/* Context Pill: For Boss show Company Name, For Foreman show Assigned Job */}
-      {isBoss ? (
-        <div className="flex items-center justify-between rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-card p-2.5 shadow-2xs">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-              <Briefcase className="size-4" />
-            </div>
-            <div className="min-w-0 flex-1 text-left">
-              <span className="text-[9.5px] font-black uppercase tracking-wider text-primary">
-                Contractor Organization
-              </span>
-              <h2 className="truncate text-xs font-bold text-foreground leading-snug">
-                {companyName}
-              </h2>
-            </div>
+      {/* Context Pill: Shows the Active / Assigned Jobsite */}
+      <div
+        onClick={() => setIsJobSheetOpen(true)}
+        className="group flex items-center justify-between rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/5 to-card p-3 transition-all hover:border-primary/40 hover:bg-primary/15 cursor-pointer shadow-2xs"
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+            <Building2 className="size-4.5" />
           </div>
-
-          <Badge variant="outline" className="text-[9px] font-bold border-primary/30 text-primary">
-            Office Admin
-          </Badge>
-        </div>
-      ) : (
-        <div
-          onClick={() => setIsJobSheetOpen(true)}
-          className="group flex items-center justify-between rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/5 to-card p-3 transition-all hover:border-primary/40 hover:bg-primary/15 cursor-pointer shadow-2xs"
-        >
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-              <Building2 className="size-4.5" />
-            </div>
-            <div className="min-w-0 flex-1 text-left space-y-0.5">
-              <div className="flex items-center gap-1.5 whitespace-nowrap">
-                <span className="text-[10px] font-black uppercase tracking-wider text-primary whitespace-nowrap">
-                  {t.todaysJob}
-                </span>
+          <div className="min-w-0 flex-1 text-left space-y-0.5">
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="text-[10px] font-black uppercase tracking-wider text-primary whitespace-nowrap">
+                {isBoss ? "Assigned Jobsite" : t.todaysJob}
+              </span>
+              {activeJob?.jobNumber && (
                 <span className="text-[10px] text-muted-foreground font-mono font-semibold whitespace-nowrap">
                   #{activeJob.jobNumber}
                 </span>
-              </div>
-              <h2 className="truncate text-xs font-bold text-foreground leading-snug">
-                {activeJob.name}
-              </h2>
+              )}
             </div>
+            <h2 className="truncate text-xs font-bold text-foreground leading-snug">
+              {activeJob?.name || "Assigned Project Site"}
+            </h2>
           </div>
+        </div>
 
+        {jobsites && jobsites.length > 1 ? (
           <div className="flex items-center gap-1 shrink-0 pl-2">
             <span className="text-[11px] font-bold text-primary group-hover:underline whitespace-nowrap">
               {t.switchJob}
             </span>
             <ChevronDown className="size-3.5 text-primary transition-transform group-hover:translate-y-0.5" />
           </div>
-        </div>
-      )}
+        ) : (
+          <Badge variant="outline" className="text-[9px] font-bold border-primary/30 text-primary shrink-0">
+            Assigned
+          </Badge>
+        )}
+      </div>
     </header>
   )
 }

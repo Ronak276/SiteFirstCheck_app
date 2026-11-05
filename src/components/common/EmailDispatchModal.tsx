@@ -18,6 +18,14 @@ import {
 import { openReportPrintPreview } from "@/lib/pdfGenerator"
 
 export function EmailDispatchModal() {
+  let appState: any = null
+  try {
+    appState = useApp()
+  } catch {
+    return null
+  }
+  if (!appState) return null
+
   const {
     isEmailModalOpen,
     closeEmailModal,
@@ -27,7 +35,7 @@ export function EmailDispatchModal() {
     companyName,
     foremanName,
     language,
-  } = useApp()
+  } = appState
 
   if (!latestDispatchedEmail) return null
 
@@ -35,7 +43,7 @@ export function EmailDispatchModal() {
 
   const handleDownloadPDF = () => {
     const matchedSub =
-      submissions.find((s) => s.moduleType === latestDispatchedEmail.type) ||
+      submissions.find((s: any) => s.moduleType === latestDispatchedEmail.type) ||
       submissions[0] || {
         id: `rep-${Date.now()}`,
         title: latestDispatchedEmail.subject,

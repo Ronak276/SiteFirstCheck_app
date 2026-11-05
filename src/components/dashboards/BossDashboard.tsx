@@ -60,6 +60,7 @@ export function BossDashboard() {
     : "crew"
 
   const {
+    activeJob,
     companyName,
     submissions,
     crew,
@@ -590,7 +591,7 @@ export function BossDashboard() {
           <span className="text-[10.5px] text-muted-foreground font-mono font-semibold">Active Roster</span>
         </div>
         <div>
-          <h2 className="text-base font-black tracking-tight text-foreground leading-snug">{companyName}</h2>
+          <h2 className="text-base font-black tracking-tight text-foreground leading-snug">{activeJob?.name || companyName || "Assigned Project Site"}</h2>
           <p className="text-xs text-muted-foreground mt-0.5 font-medium leading-relaxed">
             Manage company workers, track OSHA compliance & review foreman signed PDFs
           </p>

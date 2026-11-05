@@ -57,9 +57,13 @@ export function MobileFrame({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Global Modals & Sheets */}
-      <JobSelectorSheet />
-      <VoiceInputModal />
-      <EmailDispatchModal />
+      {appState && (
+        <>
+          <JobSelectorSheet />
+          <VoiceInputModal />
+          <EmailDispatchModal />
+        </>
+      )}
 
       {/* Onboarding Tour Screen (z-40) - mounted immediately behind Splash (z-50) with zero flicker */}
       {isOnboardingOpen && (

@@ -13,6 +13,7 @@ import type {
   CertificationRecord,
 } from "@/types"
 import {
+  MOCK_JOBSITES,
   MOCK_CREW,
   MOCK_EQUIPMENT_FLEET,
 } from "@/data/mockData"  
@@ -196,8 +197,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false)
 
-  const [jobsites, setJobsites] = useState<JobSite[]>([])
-  const [activeJobId, setActiveJobId] = useState<string>("")
+  const [jobsites, setJobsites] = useState<JobSite[]>(MOCK_JOBSITES)
+  const [activeJobId, setActiveJobId] = useState<string>(() => MOCK_JOBSITES[0]?.id || "")
   const [isJobSheetOpen, setIsJobSheetOpen] = useState<boolean>(false)
 
   const [crew, setCrew] = useState<Worker[]>([])
@@ -264,13 +265,50 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         // Load jobsites from Supabase scoped to user's company
         try {
-          const cloudJobsites = await jobsitesService.fetchAll(compName)
+          const cloudJobsites = await jobsitesService.fetchAll()
           if (cloudJobsites && cloudJobsites.length > 0) {
-            setJobsites(cloudJobsites)
-            const realJobs = cloudJobsites.filter((j: any) => !j.name?.startsWith("#") && !j.id?.startsWith("#"))
-            if (!activeJobId || !cloudJobsites.some((j: any) => j.id === activeJobId) || activeJobId.startsWith("#")) {
-              setActiveJobId((realJobs[0] || cloudJobsites[0]).id)
+            const userAssigned = Array.isArray(profile?.assignedJobsites) ? profile.assignedJobsites : []
+
+            let userJobsites: JobSite[] = []
+            if (userAssigned.length > 0) {
+              userJobsites = cloudJobsites.filter((j: any) =>
+                userAssigned.includes(j.id) ||
+                userAssigned.includes(j.jobNumber) ||
+                userAssigned.some((aid: string) => aid && aid.trim().toLowerCase() === (j.name || '').trim().toLowerCase())
+              )
             }
+
+            if (userJobsites.length === 0) {
+              if (userAssigned.length > 0) {
+                userJobsites = userAssigned.map((idOrName: string, idx: number) => ({
+                  id: idOrName.startsWith('job-') ? idOrName : ('job-' + (idx + 1)),
+                  name: idOrName,
+                  jobNumber: 'JOB-' + String(idx + 1).padStart(3, '0'),
+                  address: '',
+                  cityStateZip: '',
+                  superintendent: profile?.fullName || 'Site Lead',
+                  superPhone: '',
+                  gcCompany: '',
+                  gcContact: '',
+                  gcPhone: '',
+                  gcEmail: '',
+                  trade: 'General Construction',
+                  status: 'active',
+                  emergencyHospital: { name: '', address: '', phone: '', distanceMiles: 0 },
+                  urgentCare: { name: '', address: '', phone: '' },
+                  musterPoint: '',
+                  utilityEmergency: '',
+                  accessGateInstructions: '',
+                  activeCrewCount: 0,
+                }))
+              } else {
+                const realJobs = cloudJobsites.filter((j) => !j.name?.startsWith('#') && !j.id?.startsWith('#'))
+                userJobsites = [realJobs[0] || cloudJobsites[0]]
+              }
+            }
+
+            setJobsites(userJobsites)
+            setActiveJobId(userJobsites[0]?.id || '')
           }
         } catch (err) {
           console.warn("[AppContext] Could not fetch jobsites from cloud:", err)

@@ -5,13 +5,16 @@ import { Button } from "@/components/ui/button"
 import { Mic, MicOff, Sparkles, Check } from "lucide-react"
 
 export function VoiceInputModal() {
+  let app: any = null;
+  try { app = useApp(); } catch { return null; }
+  if (!app) return null;
   const {
     isVoiceModalOpen,
     closeVoiceModal,
     voiceContextField,
     onSpeechResultCallback,
     language,
-  } = useApp()
+  } = app
 
   const [isRecording, setIsRecording] = React.useState(true)
   const [transcript, setTranscript] = React.useState("")
