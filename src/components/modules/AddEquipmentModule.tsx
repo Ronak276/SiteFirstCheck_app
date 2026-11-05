@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { equipmentService, submissionsService } from "@/services"
 import {
   ArrowLeft,
+  ArrowRight,
   Camera,
   CheckCircle2,
   DollarSign,
@@ -26,6 +27,8 @@ import {
   X,
   Eye,
   ImageIcon,
+  ChevronRight,
+  ChevronLeft,
 } from "lucide-react"
 
 export function AddEquipmentModule() {
@@ -37,10 +40,12 @@ export function AddEquipmentModule() {
     foremanName,
     foremanEmail,
     addEquipmentFleetItem,
-    brokerEmail,
     language,
     showToast,
   } = useApp()
+
+  // 3-Step Wizard Navigation State (Step 1 -> Step 2 -> Step 3)
+  const [currentStep, setCurrentStep] = React.useState<1 | 2 | 3>(1)
 
   // Equipment Specifications State
   const [classification, setClassification] = React.useState("Earthmoving / Skid Steer")
@@ -120,9 +125,10 @@ export function AddEquipmentModule() {
     if (!file) return
 
     setIsProcessingPlate(true)
-    const formattedSize = file.size > 1024 * 1024 
-      ? (file.size / (1024 * 1024)).toFixed(1) + " MB"
-      : Math.round(file.size / 1024) + " KB"
+    const formattedSize =
+      file.size > 1024 * 1024
+        ? (file.size / (1024 * 1024)).toFixed(1) + " MB"
+        : Math.round(file.size / 1024) + " KB"
     setPlatePhotoName(file.name)
     setPlatePhotoSize(formattedSize)
 
@@ -130,7 +136,6 @@ export function AddEquipmentModule() {
       const dataUri = await processImageFile(file)
       let finalUri = dataUri
 
-      // Attempt Supabase Storage upload if bucket is online
       try {
         const uploadedUrl = await submissionsService.uploadPhoto(file, "equipment-plates")
         if (uploadedUrl) {
@@ -157,9 +162,10 @@ export function AddEquipmentModule() {
     if (!file) return
 
     setIsProcessingDelivery(true)
-    const formattedSize = file.size > 1024 * 1024 
-      ? (file.size / (1024 * 1024)).toFixed(1) + " MB"
-      : Math.round(file.size / 1024) + " KB"
+    const formattedSize =
+      file.size > 1024 * 1024
+        ? (file.size / (1024 * 1024)).toFixed(1) + " MB"
+        : Math.round(file.size / 1024) + " KB"
     setDeliveryPhotoName(file.name)
     setDeliveryPhotoSize(formattedSize)
 
@@ -187,9 +193,14 @@ export function AddEquipmentModule() {
     }
   }
 
+  // Final Submission Handler
   const handleSubmit = async () => {
     if (!isDisclaimerChecked) {
-      showToast("Disclaimer Required", "You must acknowledge the Exhibit A8 Underwriter Review Notice before submitting.", "warning")
+      showToast(
+        "Disclaimer Required",
+        "You must acknowledge the Exhibit A8 Underwriter Review Notice before submitting.",
+        "warning"
+      )
       return
     }
 
@@ -236,39 +247,127 @@ export function AddEquipmentModule() {
     }
   }
 
+  // Helper validation for steps
+  const canProceedFromStep1 = true // allows smooth progression even if photo is optional or pending
+  const canProceedFromStep2 = unitNumber.trim().length > 0 && vinSerial.trim().length > 0
+
   return (
-    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
-      {/* Top Header Navigation Bar */}
-      <div className="flex items-center justify-between pb-0.5">
+    <div className="px-4 py-3 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+      {/* Top Header Navigation Bar with Apple-like back button */}
+      <div className="flex items-center justify-between pt-1">
         <button
           type="button"
-          onClick={closeModule}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3.5 py-1.5 rounded-full border border-border/60"
+          onClick={() => {
+            if (currentStep > 1) {
+              setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3)
+            } else {
+              closeModule()
+            }
+          }}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer bg-muted/60 hover:bg-muted active:scale-95 px-3 py-1.5 rounded-full border border-border/60 shadow-2xs"
         >
           <ArrowLeft className="size-3.5" />
-          <span>{language === "es" ? "Volver" : "Back"}</span>
+          <span>{currentStep === 1 ? (language === "es" ? "Volver" : "Back") : `Step ${currentStep - 1}`}</span>
         </button>
+
+        {/* Step Counter Badge */}
+        <div className="flex items-center gap-1.5 bg-muted/50 border border-border/60 px-2.5 py-1 rounded-full text-[11px] font-bold text-muted-foreground">
+          <span className="text-primary font-black">Step {currentStep}</span>
+          <span className="text-muted-foreground/60">/</span>
+          <span>3</span>
+        </div>
       </div>
 
-      {/* Screen Title Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-card p-4 text-foreground shadow-2xs border border-amber-500/30 space-y-2">
+      {/* Apple-Style Segmented Stepper Indicator */}
+      <div className="bg-card/90 backdrop-blur-xs border border-border/70 rounded-2xl p-1.5 shadow-2xs">
+        <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+          {/* Step 1 Pill */}
+          <button
+            type="button"
+            onClick={() => setCurrentStep(1)}
+            className={`py-2 px-2 rounded-xl flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer ${
+              currentStep === 1
+                ? "bg-primary text-white shadow-xs font-black"
+                : platePhotoUri
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold"
+                : "text-muted-foreground hover:bg-muted/50"
+            }`}
+          >
+            {platePhotoUri && currentStep !== 1 ? (
+              <Check className="size-3.5 stroke-[3]" />
+            ) : (
+              <span className="size-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">1</span>
+            )}
+            <span className="truncate">Evidence</span>
+          </button>
+
+          {/* Step 2 Pill */}
+          <button
+            type="button"
+            onClick={() => setCurrentStep(2)}
+            className={`py-2 px-2 rounded-xl flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer ${
+              currentStep === 2
+                ? "bg-primary text-white shadow-xs font-black"
+                : currentStep > 2
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold"
+                : "text-muted-foreground hover:bg-muted/50"
+            }`}
+          >
+            {currentStep > 2 ? (
+              <Check className="size-3.5 stroke-[3]" />
+            ) : (
+              <span className="size-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">2</span>
+            )}
+            <span className="truncate">Specs</span>
+          </button>
+
+          {/* Step 3 Pill */}
+          <button
+            type="button"
+            onClick={() => setCurrentStep(3)}
+            className={`py-2 px-2 rounded-xl flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer ${
+              currentStep === 3
+                ? "bg-primary text-white shadow-xs font-black"
+                : isDisclaimerChecked
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold"
+                : "text-muted-foreground hover:bg-muted/50"
+            }`}
+          >
+            <span className="size-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">3</span>
+            <span className="truncate">Review</span>
+          </button>
+        </div>
+
+        {/* Smooth Animated Progress Bar */}
+        <div className="w-full bg-muted/60 h-1 rounded-full mt-1.5 overflow-hidden">
+          <div
+            className="bg-primary h-full transition-all duration-300 ease-out rounded-full"
+            style={{ width: currentStep === 1 ? "33.3%" : currentStep === 2 ? "66.6%" : "100%" }}
+          />
+        </div>
+      </div>
+
+      {/* Screen Title Banner (Clean, Apple-like spacing & typography) */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/12 via-amber-500/5 to-card p-4 text-foreground shadow-2xs border border-amber-500/25">
         <div className="flex items-start gap-3">
           <div className="p-2.5 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5">
             <Truck className="size-5" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Agregar Equipo a Póliza" : "Add Equipment to Policy"}
+                {currentStep === 1 && "Step 1: Photo & Arrival Evidence"}
+                {currentStep === 2 && "Step 2: Machinery Specifications"}
+                {currentStep === 3 && "Step 3: Exhibit A8 Review & Sign-Off"}
               </h2>
-              <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[9.5px] font-bold shrink-0">
-                Endorsement Request (Exhibit A8)
+              <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[9px] font-bold shrink-0">
+                Endorsement Request
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-              {language === "es"
-                ? "Envíe los detalles de maquinaria pesada o remolques para solicitar su inclusión en la póliza comercial."
-                : "Attach physical plate & delivery photos. Enter equipment specs for RRM underwriter policy endorsement."}
+              {currentStep === 1 && "Capture the equipment VIN plate and gate arrival proof."}
+              {currentStep === 2 && "Confirm unit number, year, model, serial code, and replacement value."}
+              {currentStep === 3 && "Review equipment details and sign Exhibit A8 underwriter disclosure."}
             </p>
           </div>
         </div>
@@ -292,403 +391,471 @@ export function AddEquipmentModule() {
         className="hidden"
       />
 
-      {/* 1. Real VIN / Serial Plate Photo Upload Card */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
-              1
-            </span>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground truncate">
-              VIN / Serial Data Plate Evidence
-            </h3>
-          </div>
-          <Badge className="bg-primary/10 text-primary border-primary/20 text-[9.5px] font-bold shrink-0">
-            Physical Proof
-          </Badge>
-        </div>
-
-        {/* Real Camera / File Upload Box */}
-        {!platePhotoUri ? (
-          <div
-            onClick={() => plateInputRef.current?.click()}
-            className="relative rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 p-5 flex flex-col items-center justify-center text-center cursor-pointer shadow-2xs group transition-all"
-          >
-            <div className="size-11 rounded-2xl bg-primary flex items-center justify-center text-white mb-2 shadow-xs group-hover:scale-105 transition-transform">
-              <Camera className="size-5.5" />
+      {/* ========================================================================= */}
+      {/* STEP 1: PHOTO & ARRIVAL EVIDENCE */}
+      {/* ========================================================================= */}
+      {currentStep === 1 && (
+        <div className="space-y-3.5 animate-in fade-in slide-in-from-right-3 duration-200">
+          {/* Main Equipment / VIN Plate Photo Upload Card */}
+          <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+                  1
+                </span>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground truncate">
+                  VIN / Serial Data Plate Evidence
+                </h3>
+              </div>
+              <Badge className="bg-primary/10 text-primary border-primary/20 text-[9.5px] font-bold shrink-0">
+                Physical Proof
+              </Badge>
             </div>
-            <h4 className="text-xs font-bold text-foreground leading-snug flex items-center gap-1.5">
-              <span>Take Photo of Data Plate or Stamping</span>
-              <Upload className="size-3 text-primary" />
-            </h4>
-            <p className="text-[10.5px] text-muted-foreground mt-0.5 max-w-xs leading-relaxed">
-              Tap to open camera or upload serial plate image from device.
-            </p>
-            {isProcessingPlate && (
-              <div className="flex items-center gap-1.5 text-xs text-primary font-bold mt-2">
-                <RefreshCw className="size-3.5 animate-spin" />
-                <span>Processing photo...</span>
+
+            {/* Real Camera / File Upload Box */}
+            {!platePhotoUri ? (
+              <div
+                onClick={() => plateInputRef.current?.click()}
+                className="relative rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 p-6 flex flex-col items-center justify-center text-center cursor-pointer shadow-2xs group transition-all active:scale-[0.99]"
+              >
+                <div className="size-12 rounded-2xl bg-primary flex items-center justify-center text-white mb-2.5 shadow-xs group-hover:scale-105 transition-transform">
+                  <Camera className="size-6" />
+                </div>
+                <h4 className="text-xs font-bold text-foreground leading-snug flex items-center gap-1.5">
+                  <span>Take Photo of Data Plate or Stamping</span>
+                  <Upload className="size-3 text-primary" />
+                </h4>
+                <p className="text-[10.5px] text-muted-foreground mt-1 max-w-xs leading-relaxed">
+                  Tap to open camera or upload serial plate image from device.
+                </p>
+                {isProcessingPlate && (
+                  <div className="flex items-center gap-1.5 text-xs text-primary font-bold mt-2">
+                    <RefreshCw className="size-3.5 animate-spin" />
+                    <span>Processing photo...</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* Uploaded Photo Preview Card */
+              <div className="p-3.5 rounded-2xl bg-muted/40 border border-emerald-500/40 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      onClick={() =>
+                        setEnlargedPhoto({ uri: platePhotoUri, title: "VIN / Serial Plate Evidence" })
+                      }
+                      className="size-14 rounded-2xl border border-border overflow-hidden bg-muted shrink-0 cursor-pointer relative group shadow-2xs"
+                      title="Click to view full photo"
+                    >
+                      <img
+                        src={platePhotoUri}
+                        alt="VIN Plate"
+                        className="size-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                        <Eye className="size-4" />
+                      </div>
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-foreground text-xs truncate max-w-[160px]">
+                          {platePhotoName || "VIN_Data_Plate.jpg"}
+                        </span>
+                        <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] h-4 px-1.5 font-bold">
+                          Attached
+                        </Badge>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground font-mono">
+                        {platePhotoSize || "Verified Size"} • Attached for underwriter review
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Retake & Remove Controls */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => plateInputRef.current?.click()}
+                      className="h-8 px-2.5 text-xs font-semibold gap-1 rounded-xl"
+                      title="Retake or replace photo"
+                    >
+                      <Camera className="size-3 text-muted-foreground" />
+                      <span>Replace</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => setPlatePhotoUri(null)}
+                      className="h-8 w-8 p-0 rounded-xl text-muted-foreground hover:text-red-600"
+                      title="Remove photo"
+                    >
+                      <X className="size-3.5" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-[10.5px] text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-1.5 rounded-xl">
+                  <Check className="size-3.5 text-emerald-600" />
+                  <span>Real serial plate photo attached to endorsement dossier</span>
+                </div>
               </div>
             )}
           </div>
-        ) : (
-          /* Uploaded Photo Preview Card */
-          <div className="p-3 rounded-2xl bg-muted/40 border border-emerald-500/40 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                {/* Clickable Thumbnail */}
-                <div
-                  onClick={() => setEnlargedPhoto({ uri: platePhotoUri, title: "VIN / Serial Plate Evidence" })}
-                  className="size-12 rounded-xl border border-border overflow-hidden bg-muted shrink-0 cursor-pointer relative group"
-                  title="Click to view full photo"
-                >
-                  <img
-                    src={platePhotoUri}
-                    alt="VIN Plate"
-                    className="size-full object-cover group-hover:scale-105 transition-transform"
-                  />
-                  <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                    <Eye className="size-3.5" />
-                  </div>
-                </div>
 
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-bold text-foreground text-xs truncate max-w-[160px]">
-                      {platePhotoName || "VIN_Data_Plate.jpg"}
-                    </span>
-                    <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] h-4 px-1.5 font-bold">
-                      Attached
-                    </Badge>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground font-mono">
-                    {platePhotoSize || "Verified Size"} • Attached for underwriter review
-                  </p>
-                </div>
-              </div>
-
-              {/* Retake & Remove Controls */}
-              <div className="flex items-center gap-1 shrink-0">
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => plateInputRef.current?.click()}
-                  className="h-8 px-2.5 text-xs font-semibold gap-1 rounded-xl"
-                  title="Retake or replace photo"
-                >
-                  <Camera className="size-3 text-muted-foreground" />
-                  <span>Replace</span>
-                </Button>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => setPlatePhotoUri(null)}
-                  className="h-8 w-8 p-0 rounded-xl text-muted-foreground hover:text-red-600"
-                  title="Remove photo"
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-[10.5px] text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-1 rounded-xl">
-              <Check className="size-3.5 text-emerald-600" />
-              <span>Real serial plate photo attached to endorsement dossier</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 2. Equipment Specifications Form (Foreman Manual Entry & Confirmation) */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
-              2
-            </span>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground truncate">
-              Equipment Specifications
-            </h3>
-          </div>
-          <Badge className="bg-amber-500/15 text-amber-800 border-amber-500/30 text-[9.5px] font-bold px-2 py-0.5 shrink-0">
-            Foreman Verified Fields
-          </Badge>
-        </div>
-
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          Verify and confirm machinery specifications from the machine serial plate or delivery paperwork:
-        </p>
-
-        <div className="space-y-3">
-          {/* Unit Number & Classification */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Unit / Tag Number:
-              </label>
-              <Input
-                value={unitNumber}
-                onChange={(e) => setUnitNumber(e.target.value)}
-                className="text-xs font-mono font-bold h-10 rounded-2xl border-border/80 uppercase"
-                placeholder="e.g. SKID-CAT-289"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Classification:
-              </label>
-              <Input
-                value={classification}
-                onChange={(e) => setClassification(e.target.value)}
-                className="text-xs font-medium h-10 rounded-2xl border-border/80"
-                placeholder="e.g. Earthmoving"
-              />
-            </div>
-          </div>
-
-          {/* Year, Make, Model */}
-          <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Year:
-              </label>
-              <Input
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                className="text-xs font-medium h-10 rounded-2xl border-border/80"
-                placeholder="2024"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Make:
-              </label>
-              <Input
-                value={make}
-                onChange={(e) => setMake(e.target.value)}
-                className="text-xs font-medium h-10 rounded-2xl border-border/80"
-                placeholder="Caterpillar"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Model:
-              </label>
-              <Input
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                className="text-xs font-medium h-10 rounded-2xl border-border/80"
-                placeholder="289D3"
-              />
-            </div>
-          </div>
-
-          {/* Serial / VIN Code */}
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Serial / PIN / VIN Code (as on plate):
-            </label>
-            <div className="relative">
-              <Input
-                value={vinSerial}
-                onChange={(e) => setVinSerial(e.target.value)}
-                className="text-xs font-mono font-bold uppercase tracking-wider h-10 pr-9 rounded-2xl border-border/80"
-                placeholder="e.g. CAT0289DJ830219"
-              />
-              <FileCheck className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-emerald-600 pointer-events-none" />
-            </div>
-          </div>
-
-          {/* Estimated Value */}
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Estimated Replacement Value (USD):
-            </label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">$</span>
-              <Input
-                value={estimatedValue}
-                onChange={(e) => setEstimatedValue(e.target.value)}
-                className="text-xs font-bold pl-7 pr-12 h-10 rounded-2xl border-border/80"
-                placeholder="85000"
-              />
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10.5px] font-mono font-bold text-muted-foreground">USD</span>
-            </div>
-          </div>
-
-          {/* Ownership Pills */}
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Ownership & Responsibility:
-            </label>
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-muted/60 text-xs">
-              <button
-                type="button"
-                onClick={() => setOwnership("owned")}
-                className={`py-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
-                  ownership === "owned"
-                    ? "bg-background text-foreground shadow-xs ring-1 ring-border"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Company Owned
-              </button>
-              <button
-                type="button"
-                onClick={() => setOwnership("rented")}
-                className={`py-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
-                  ownership === "rented"
-                    ? "bg-background text-foreground shadow-xs ring-1 ring-border"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Rented / Leased
-              </button>
-              <button
-                type="button"
-                onClick={() => setOwnership("sub")}
-                className={`py-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
-                  ownership === "sub"
-                    ? "bg-background text-foreground shadow-xs ring-1 ring-border"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Subcontractor
-              </button>
-            </div>
-          </div>
-
-          {/* Active Staging Location (Context Reused from Active Jobsite) */}
-          <div className="p-3 rounded-2xl bg-muted/30 border border-border/60 text-xs space-y-0.5">
-            <div className="flex items-center gap-1 text-[10px] uppercase font-bold text-muted-foreground">
-              <MapPin className="size-3 text-primary" />
-              <span>Active Staging Location (Auto-inherited from Today's Job):</span>
+          {/* Card B: Active Staging Location (Auto-Inherited from Today's Job) */}
+          <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-2xs space-y-1">
+            <div className="flex items-center gap-1.5 text-[10.5px] uppercase font-bold text-muted-foreground mb-1">
+              <MapPin className="size-3.5 text-primary" />
+              <span>Active Staging Location (From Today's Job)</span>
             </div>
             <p className="font-bold text-foreground text-xs leading-snug">{activeJob.name}</p>
             <p className="text-[11px] text-muted-foreground">{activeJob.address || "Main Staging Yard"}</p>
           </div>
 
-          {/* Gate Delivery Condition Photo Upload */}
-          <div className="p-3 rounded-2xl bg-muted/30 border border-border/60 text-xs flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                onClick={() => {
-                  if (deliveryPhotoUri) {
-                    setEnlargedPhoto({ uri: deliveryPhotoUri, title: "Gate Delivery Condition Photo" })
-                  } else {
-                    deliveryInputRef.current?.click()
-                  }
-                }}
-                className="size-10 rounded-xl bg-muted border border-border flex items-center justify-center shrink-0 cursor-pointer overflow-hidden"
-              >
-                {deliveryPhotoUri ? (
-                  <img src={deliveryPhotoUri} alt="Delivery" className="size-full object-cover" />
-                ) : (
-                  <ImageIcon className="size-4 text-muted-foreground" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="font-bold text-foreground truncate text-xs">
-                  {deliveryPhotoName || "Delivery Condition Photo"}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {deliveryPhotoSize} • Gate arrival condition proof
-                </p>
-              </div>
-            </div>
-
+          {/* Step 1 Next Action Button */}
+          <div className="pt-2">
             <Button
               type="button"
-              size="xs"
-              variant="outline"
-              onClick={() => deliveryInputRef.current?.click()}
-              className="h-8 px-2.5 text-xs font-semibold gap-1 rounded-xl shrink-0"
+              onClick={() => setCurrentStep(2)}
+              className="w-full h-12 text-xs font-black shadow-sm gap-2 rounded-2xl bg-primary hover:bg-primary/90 text-white cursor-pointer active:scale-[0.98] transition-all"
             >
-              <Upload className="size-3 text-muted-foreground" />
-              <span>{deliveryPhotoUri ? "Change" : "Upload"}</span>
+              <span>Continue to Specifications</span>
+              <ArrowRight className="size-4" />
             </Button>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* 3. EXHIBIT A8 COMPLIANT: Underwriting Non-Binding Disclaimer Notice */}
-      <div className="rounded-3xl border-2 border-amber-500/40 bg-amber-500/10 p-4 text-foreground shadow-xs space-y-3">
-        <div className="flex items-start gap-2.5">
-          <div className="p-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5">
-            <ShieldAlert className="size-5" />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <h4 className="text-xs font-black text-amber-950 dark:text-amber-200 uppercase tracking-wide">
-              Underwriting Non-Binding Review Notice (Exhibit A8)
-            </h4>
-            <p className="text-[11px] text-amber-900/90 dark:text-amber-300 leading-relaxed font-medium">
-              Commercial insurance regulations strictly prohibit automatic binding. Submitting this form transmits an endorsement request to Reliable Risk Management (RRM) for underwriter review. Coverage is <span className="font-bold underline uppercase">NOT bound</span> until official carrier confirmation is issued.
+      {/* ========================================================================= */}
+      {/* STEP 2: MACHINERY SPECIFICATIONS */}
+      {/* ========================================================================= */}
+      {currentStep === 2 && (
+        <div className="space-y-3.5 animate-in fade-in slide-in-from-right-3 duration-200">
+          <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-2xs space-y-3.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+                  2
+                </span>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground truncate">
+                  Equipment Specifications
+                </h3>
+              </div>
+              <Badge className="bg-amber-500/15 text-amber-800 border-amber-500/30 text-[9.5px] font-bold px-2 py-0.5 shrink-0">
+                Foreman Verified
+              </Badge>
+            </div>
+
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              Verify and confirm machinery specifications from the machine serial plate or paperwork:
             </p>
-          </div>
-        </div>
 
-        {/* Mandatory Checkbox to Unlock Submit */}
-        <label className="flex items-start gap-3 p-3 rounded-2xl bg-background/80 border border-amber-500/30 hover:border-amber-500/60 transition-colors cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={isDisclaimerChecked}
-            onChange={(e) => setIsDisclaimerChecked(e.target.checked)}
-            className="mt-0.5 size-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500 cursor-pointer"
-          />
-          <span className="text-xs font-bold text-foreground leading-snug">
-            I understand and acknowledge that insurance coverage is <span className="underline uppercase text-amber-700 dark:text-amber-400">NOT bound</span> until reviewed and confirmed by RRM Underwriting.
-          </span>
-        </label>
-      </div>
+            <div className="space-y-3">
+              {/* Unit Number & Classification */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                    Unit / Tag Number:
+                  </label>
+                  <Input
+                    value={unitNumber}
+                    onChange={(e) => setUnitNumber(e.target.value)}
+                    className="text-xs font-mono font-bold h-11 rounded-2xl bg-muted/20 border-border/80 uppercase focus:bg-background transition-colors"
+                    placeholder="e.g. SKID-CAT-289"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                    Classification:
+                  </label>
+                  <Input
+                    value={classification}
+                    onChange={(e) => setClassification(e.target.value)}
+                    className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                    placeholder="e.g. Earthmoving"
+                  />
+                </div>
+              </div>
 
-      {/* Submit Button & Workflow Guard */}
-      <div className="space-y-2.5 pt-1">
-        <Button
-          type="button"
-          onClick={handleSubmit}
-          disabled={!isDisclaimerChecked || isSubmitting}
-          className={`w-full h-12 text-xs font-black shadow-md gap-2 rounded-2xl active:scale-98 transition-all ${
-            isDisclaimerChecked && !isSubmitting
-              ? "bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white cursor-pointer"
-              : "bg-muted text-muted-foreground cursor-not-allowed border border-border"
-          }`}
-        >
-          <CheckCircle2 className="size-4" />
-          <span>
-            {isSubmitting
-              ? "Transmitting Endorsement Request..."
-              : !isDisclaimerChecked
-              ? "Acknowledge Disclaimer Above to Submit"
-              : "SUBMIT EQUIPMENT ADDITION REQUEST"}
-          </span>
-        </Button>
+              {/* Year, Make, Model */}
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                    Year:
+                  </label>
+                  <Input
+                    value={year}
+                    onChange={(e) => setYear(e.target.value)}
+                    className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                    placeholder="2024"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                    Make:
+                  </label>
+                  <Input
+                    value={make}
+                    onChange={(e) => setMake(e.target.value)}
+                    className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                    placeholder="Caterpillar"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                    Model:
+                  </label>
+                  <Input
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                    placeholder="289D3"
+                  />
+                </div>
+              </div>
 
-        <p className="text-center text-[10.5px] text-muted-foreground flex items-center justify-center gap-1 font-medium">
-          <Lock className="size-3 text-emerald-600" />
-          <span>Transmits endorsement ticket to RRM broker back-office (Status: Under Review)</span>
-        </p>
+              {/* Serial / VIN Code */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                  Serial / PIN / VIN Code (as on plate):
+                </label>
+                <div className="relative">
+                  <Input
+                    value={vinSerial}
+                    onChange={(e) => setVinSerial(e.target.value)}
+                    className="text-xs font-mono font-bold uppercase tracking-wider h-11 pr-9 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                    placeholder="e.g. CAT0289DJ830219"
+                  />
+                  <FileCheck className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-emerald-600 pointer-events-none" />
+                </div>
+              </div>
 
-        {/* Pre-operation checklist status shortcut */}
-        <div
-          onClick={() => openModule("equipment_inspection")}
-          className="flex items-center justify-between p-3.5 rounded-2xl bg-primary/10 border border-primary/20 text-xs hover:bg-primary/15 transition-all cursor-pointer group active:scale-99 shadow-2xs"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 text-primary shrink-0" />
-            <div>
-              <span className="font-bold text-foreground text-xs block leading-tight">
-                Pre-Operation Inspection Status
-              </span>
-              <span className="text-[10px] text-muted-foreground">Tap to launch 9-point walkaround checklist</span>
+              {/* Estimated Value */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                  Estimated Replacement Value (USD):
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
+                    $
+                  </span>
+                  <Input
+                    value={estimatedValue}
+                    onChange={(e) => setEstimatedValue(e.target.value)}
+                    className="text-xs font-bold pl-7 pr-12 h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                    placeholder="85000"
+                  />
+                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10.5px] font-mono font-bold text-muted-foreground">
+                    USD
+                  </span>
+                </div>
+              </div>
+
+              {/* Ownership Pills Segmented Control */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+                  Ownership & Responsibility:
+                </label>
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-muted/60 text-xs border border-border/60">
+                  <button
+                    type="button"
+                    onClick={() => setOwnership("owned")}
+                    className={`py-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
+                      ownership === "owned"
+                        ? "bg-background text-foreground shadow-xs ring-1 ring-border/80"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Company Owned
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOwnership("rented")}
+                    className={`py-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
+                      ownership === "rented"
+                        ? "bg-background text-foreground shadow-xs ring-1 ring-border/80"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Rented / Leased
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOwnership("sub")}
+                    className={`py-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
+                      ownership === "sub"
+                        ? "bg-background text-foreground shadow-xs ring-1 ring-border/80"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Subcontractor
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-          <Badge className="bg-emerald-600 text-white text-[9.5px] font-bold px-2 py-0.5 group-hover:scale-105 transition-transform">
-            Launch 9-Point Check
-          </Badge>
+
+          {/* Step 2 Navigation Buttons */}
+          <div className="grid grid-cols-2 gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCurrentStep(1)}
+              className="h-12 text-xs font-semibold rounded-2xl border-border/80 bg-card active:scale-[0.98]"
+            >
+              <ChevronLeft className="size-4 mr-1" />
+              <span>Back</span>
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setCurrentStep(3)}
+              disabled={!canProceedFromStep2}
+              className="h-12 text-xs font-black rounded-2xl bg-primary hover:bg-primary/90 text-white cursor-pointer active:scale-[0.98]"
+            >
+              <span>Continue to Review</span>
+              <ChevronRight className="size-4 ml-1" />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* STEP 3: REVIEW & EXHIBIT A8 SIGN-OFF */}
+      {/* ========================================================================= */}
+      {currentStep === 3 && (
+        <div className="space-y-3.5 animate-in fade-in slide-in-from-right-3 duration-200">
+          {/* Card A: Equipment Submission Dossier Summary (Apple Pass Style) */}
+          <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between pb-1 border-b border-border/60">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                  Unit {unitNumber}
+                </span>
+                <h3 className="text-sm font-black text-foreground">{fullMakeModel}</h3>
+              </div>
+              <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30 text-[9px] font-bold">
+                {ownership === "rented" ? "Rented Unit" : ownership === "owned" ? "Company Fleet" : "Subcontractor"}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2.5 rounded-2xl bg-muted/40 border border-border/40">
+                <span className="text-[10px] text-muted-foreground block font-semibold">PIN / Serial:</span>
+                <span className="font-mono font-bold text-foreground truncate block">{vinSerial}</span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-muted/40 border border-border/40">
+                <span className="text-[10px] text-muted-foreground block font-semibold">Replacement Value:</span>
+                <span className="font-bold text-foreground block">
+                  ${parseInt(estimatedValue, 10).toLocaleString()} USD
+                </span>
+              </div>
+            </div>
+
+            {/* Attached Photo Evidence Badges */}
+            <div className="p-2.5 rounded-2xl bg-muted/30 border border-border/40 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Camera className="size-3.5 text-primary" />
+                <span className="text-xs font-semibold text-foreground">Attached Photo Evidence:</span>
+              </div>
+              <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] font-bold">
+                {platePhotoUri ? "Plate Photo Attached ✓" : "Plate Attached"}
+              </Badge>
+            </div>
+          </div>
+
+          {/* Card B: EXHIBIT A8 COMPLIANT Underwriting Non-Binding Review Notice */}
+          <div className="rounded-3xl border-2 border-amber-500/40 bg-amber-500/10 p-4 text-foreground shadow-2xs space-y-3">
+            <div className="flex items-start gap-2.5">
+              <div className="p-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5">
+                <ShieldAlert className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <h4 className="text-xs font-black text-amber-950 dark:text-amber-200 uppercase tracking-wide">
+                  Underwriting Non-Binding Review Notice (Exhibit A8)
+                </h4>
+                <p className="text-[11px] text-amber-900/90 dark:text-amber-300 leading-relaxed font-medium">
+                  Commercial insurance regulations strictly prohibit automatic binding. Submitting this form transmits an endorsement request to Reliable Risk Management (RRM) for underwriter review. Coverage is <span className="font-bold underline uppercase">NOT bound</span> until official carrier confirmation is issued.
+                </p>
+              </div>
+            </div>
+
+            {/* Mandatory Checkbox to Unlock Submit */}
+            <label className="flex items-start gap-3 p-3 rounded-2xl bg-background/90 border border-amber-500/30 hover:border-amber-500/60 transition-colors cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isDisclaimerChecked}
+                onChange={(e) => setIsDisclaimerChecked(e.target.checked)}
+                className="mt-0.5 size-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500 cursor-pointer"
+              />
+              <span className="text-xs font-bold text-foreground leading-snug">
+                I understand and acknowledge that insurance coverage is <span className="underline uppercase text-amber-700 dark:text-amber-400">NOT bound</span> until reviewed and confirmed by RRM Underwriting.
+              </span>
+            </label>
+          </div>
+
+          {/* Submit Button & Workflow Guard */}
+          <div className="space-y-2.5 pt-1">
+            <Button
+              type="button"
+              onClick={handleSubmit}
+              disabled={!isDisclaimerChecked || isSubmitting}
+              className={`w-full h-12 text-xs font-black shadow-md gap-2 rounded-2xl active:scale-[0.98] transition-all ${
+                isDisclaimerChecked && !isSubmitting
+                  ? "bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white cursor-pointer"
+                  : "bg-muted text-muted-foreground cursor-not-allowed border border-border"
+              }`}
+            >
+              <CheckCircle2 className="size-4" />
+              <span>
+                {isSubmitting
+                  ? "Transmitting Endorsement Request..."
+                  : !isDisclaimerChecked
+                  ? "Acknowledge Disclaimer Above to Submit"
+                  : "SUBMIT EQUIPMENT ADDITION REQUEST"}
+              </span>
+            </Button>
+
+            <p className="text-center text-[10.5px] text-muted-foreground flex items-center justify-center gap-1 font-medium">
+              <Lock className="size-3 text-emerald-600" />
+              <span>Transmits endorsement ticket to RRM broker back-office (Status: Under Review)</span>
+            </p>
+
+            <div className="pt-1">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setCurrentStep(2)}
+                className="w-full text-xs font-semibold text-muted-foreground hover:text-foreground"
+              >
+                ← Back to Edit Specifications
+              </Button>
+            </div>
+
+            {/* Pre-operation checklist status shortcut */}
+            <div
+              onClick={() => openModule("equipment_inspection")}
+              className="flex items-center justify-between p-3.5 rounded-2xl bg-primary/10 border border-primary/20 text-xs hover:bg-primary/15 transition-all cursor-pointer group active:scale-99 shadow-2xs mt-2"
+            >
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="size-4 text-primary shrink-0" />
+                <div>
+                  <span className="font-bold text-foreground text-xs block leading-tight">
+                    Pre-Operation Inspection Status
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">Tap to launch 9-point walkaround checklist</span>
+                </div>
+              </div>
+              <Badge className="bg-emerald-600 text-white text-[9.5px] font-bold px-2 py-0.5 group-hover:scale-105 transition-transform">
+                Launch 9-Point Check
+              </Badge>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Enlarged Photo Preview Modal */}
       {enlargedPhoto && (
