@@ -109,7 +109,7 @@ export function DailyChecklistModule() {
     try {
       const raw = localStorage.getItem("service_safety_draft_daily_checklist")
       if (raw) return JSON.parse(raw)
-    } catch {}
+    } catch { }
     return null
   })
 
@@ -240,7 +240,7 @@ export function DailyChecklistModule() {
   const handleDiscardDraft = () => {
     try {
       localStorage.removeItem("service_safety_draft_daily_checklist")
-    } catch {}
+    } catch { }
     setSavedDraft(null)
     setDraftRecovered(false)
     dispatch(resetInspection())
@@ -338,7 +338,7 @@ export function DailyChecklistModule() {
 
     try {
       localStorage.removeItem("service_safety_draft_daily_checklist")
-    } catch {}
+    } catch { }
 
     setIsSubmitting(false)
     if (isRevising) {
@@ -680,9 +680,8 @@ export function DailyChecklistModule() {
               <button
                 type="button"
                 onClick={() => setViewFilter("all")}
-                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
-                  viewFilter === "all" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
-                }`}
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${viewFilter === "all" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
+                  }`}
               >
                 All ({submittedItems.length})
               </button>
@@ -690,9 +689,8 @@ export function DailyChecklistModule() {
               <button
                 type="button"
                 onClick={() => setViewFilter("fail")}
-                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
-                  viewFilter === "fail" ? "bg-rose-500 text-white shadow-2xs" : "text-rose-600 dark:text-rose-400"
-                }`}
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${viewFilter === "fail" ? "bg-rose-500 text-white shadow-2xs" : "text-rose-600 dark:text-rose-400"
+                  }`}
               >
                 Fail ({subFailedCount})
               </button>
@@ -700,9 +698,8 @@ export function DailyChecklistModule() {
               <button
                 type="button"
                 onClick={() => setViewFilter("pass")}
-                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
-                  viewFilter === "pass" ? "bg-emerald-600 text-white shadow-2xs" : "text-emerald-700 dark:text-emerald-400"
-                }`}
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${viewFilter === "pass" ? "bg-emerald-600 text-white shadow-2xs" : "text-emerald-700 dark:text-emerald-400"
+                  }`}
               >
                 Pass ({subPassedCount})
               </button>
@@ -710,9 +707,8 @@ export function DailyChecklistModule() {
               <button
                 type="button"
                 onClick={() => setViewFilter("na")}
-                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
-                  viewFilter === "na" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
-                }`}
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${viewFilter === "na" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
+                  }`}
               >
                 N/A ({subNaCount})
               </button>
@@ -728,13 +724,12 @@ export function DailyChecklistModule() {
               return (
                 <div
                   key={item.id || idx}
-                  className={`p-3 rounded-2xl border transition-all space-y-2 ${
-                    isFail
+                  className={`p-3 rounded-2xl border transition-all space-y-2 ${isFail
                       ? "border-rose-500/40 bg-rose-500/5 shadow-2xs"
                       : isPass
-                      ? "border-border/70 bg-card"
-                      : "border-border/50 bg-muted/20"
-                  }`}
+                        ? "border-border/70 bg-card"
+                        : "border-border/50 bg-muted/20"
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
@@ -1027,13 +1022,12 @@ export function DailyChecklistModule() {
           return (
             <Card
               key={item.id}
-              className={`rounded-3xl border transition-all ${
-                isFailed
+              className={`rounded-3xl border transition-all ${isFailed
                   ? "border-rose-500/50 bg-rose-500/5 shadow-2xs"
                   : item.status === "pass"
-                  ? "border-emerald-500/30 bg-card"
-                  : "border-border/80 bg-card"
-              }`}
+                    ? "border-emerald-500/30 bg-card"
+                    : "border-border/80 bg-card"
+                }`}
             >
               <CardContent className="p-3.5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
@@ -1064,11 +1058,10 @@ export function DailyChecklistModule() {
                   <button
                     type="button"
                     onClick={() => handleStatusChange(item.id, "pass")}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                      item.status === "pass"
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${item.status === "pass"
                         ? "bg-emerald-600 text-white shadow-xs"
                         : "bg-muted/60 text-muted-foreground hover:bg-muted"
-                    }`}
+                      }`}
                   >
                     <CheckCircle2 className="size-3.5" />
                     Pass
@@ -1077,11 +1070,10 @@ export function DailyChecklistModule() {
                   <button
                     type="button"
                     onClick={() => handleStatusChange(item.id, "fail")}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                      item.status === "fail"
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${item.status === "fail"
                         ? "bg-rose-600 text-white shadow-xs"
                         : "bg-muted/60 text-muted-foreground hover:bg-muted"
-                    }`}
+                      }`}
                   >
                     <AlertTriangle className="size-3.5" />
                     Fail
@@ -1090,11 +1082,10 @@ export function DailyChecklistModule() {
                   <button
                     type="button"
                     onClick={() => handleStatusChange(item.id, "na")}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                      item.status === "na"
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${item.status === "na"
                         ? "bg-slate-700 text-white shadow-xs"
                         : "bg-muted/60 text-muted-foreground hover:bg-muted"
-                    }`}
+                      }`}
                   >
                     <MinusCircle className="size-3.5" />
                     N/A
