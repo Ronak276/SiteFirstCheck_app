@@ -44,6 +44,7 @@ import {
   ZoomIn,
   ShieldAlert,
   ClipboardList,
+  Search,
 } from "lucide-react"
 
 export function BossDashboard() {
@@ -69,6 +70,7 @@ export function BossDashboard() {
 
   // Boss portal active tab state
   const [activeTab, setActiveTab] = React.useState<"feed" | "crew" | "certifications" | "checklists" | "toolbox">(initialTab)
+  const [crewSearchQuery, setCrewSearchQuery] = React.useState("")
 
   const selectTab = (tab: "feed" | "crew" | "certifications" | "checklists" | "toolbox") => {
     setActiveTab(tab)
@@ -465,6 +467,23 @@ export function BossDashboard() {
     })
   }, [checklistSubmissions, checklistFeedFilter])
 
+  const filteredCrew = React.useMemo(() => {
+    return crew
+      .filter((worker) => {
+        if (crewStatusFilter === "active") return worker.active !== false
+        if (crewStatusFilter === "inactive") return worker.active === false
+        return true
+      })
+      .filter((worker) => {
+        if (!crewSearchQuery.trim()) return true
+        const q = crewSearchQuery.trim().toLowerCase()
+        const name = (worker.name || "").toLowerCase()
+        const role = (worker.role || "").toLowerCase()
+        const phone = (worker.phone || "").toLowerCase()
+        return name.includes(q) || role.includes(q) || phone.includes(q)
+      })
+  }, [crew, crewStatusFilter, crewSearchQuery])
+
   const filteredSubmissions = relevantSubmissions.filter((sub) => {
     if (filterType === "checklist") return sub.moduleType === "daily_checklist"
     if (filterType === "toolbox") return sub.moduleType === "toolbox_talk"
@@ -552,44 +571,44 @@ export function BossDashboard() {
         </div>
       </div>
 
-      {/* Horizontal Scrollable Navigation Pills (Clean, No Ellipses) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
+      {/* Sleek Minimal Tab Strip */}
+      <div className="flex items-center gap-1 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-semibold overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => selectTab("crew")}
-          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
             activeTab === "crew"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
+              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Users className="size-3.5 shrink-0" />
+          <Users className="size-3.5 text-primary" />
           <span>Crew ({crew.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => selectTab("checklists")}
-          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
             activeTab === "checklists"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
+              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <ClipboardList className="size-3.5 shrink-0" />
+          <ClipboardList className="size-3.5 text-primary" />
           <span>Checklists ({checklistSubmissions.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => selectTab("toolbox")}
-          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
             activeTab === "toolbox"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
+              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <FileCheck className="size-3.5 shrink-0" />
+          <FileCheck className="size-3.5 text-emerald-600" />
           <span>Toolbox ({toolboxSubmissions.length})</span>
         </button>
 
@@ -599,234 +618,223 @@ export function BossDashboard() {
             selectTab("feed")
             setFilterType("all")
           }}
-          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
             activeTab === "feed"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
+              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <FileText className="size-3.5 shrink-0" />
+          <FileText className="size-3.5 text-sky-600" />
           <span>All Logs</span>
         </button>
 
         <button
           type="button"
           onClick={() => selectTab("certifications")}
-          className={`shrink-0 py-2 px-3.5 rounded-xl text-center flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
             activeTab === "certifications"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60"
+              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Award className="size-3.5 shrink-0" />
+          <Award className="size-3.5 text-amber-600" />
           <span>Certifications</span>
         </button>
       </div>
 
       {/* TAB 1: CREW WORKFORCE MANAGEMENT (PRIMARY TAB) */}
       {activeTab === "crew" && (
-        <div className="space-y-3.5 animate-in fade-in duration-200">
-          {/* Section Title & Counter */}
-          <div className="flex items-center justify-between pt-1 pb-0.5">
-            <div>
-              <h3 className="text-sm sm:text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                <Users className="size-4 text-primary" />
-                Crew Workforce Roster
-              </h3>
-              <p className="text-xs text-muted-foreground font-medium">
-                Registered field crew for foreman daily attendance
-              </p>
+        <div className="space-y-3 animate-in fade-in duration-200">
+          {/* Minimal Executive Action Toolbar */}
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            {/* Status Filter (All / Active / Inactive) */}
+            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-muted/60 border border-border/60 text-xs">
+              <button
+                type="button"
+                onClick={() => setCrewStatusFilter("all")}
+                className={`py-1 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  crewStatusFilter === "all"
+                    ? "bg-background text-foreground font-bold shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                All <span className="text-[10px] opacity-75 font-mono">({crew.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCrewStatusFilter("active")}
+                className={`py-1 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                  crewStatusFilter === "active"
+                    ? "bg-background text-emerald-700 font-bold shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
+                Active <span className="text-[10px] opacity-75 font-mono">({crew.filter((w) => w.active !== false).length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCrewStatusFilter("inactive")}
+                className={`py-1 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                  crewStatusFilter === "inactive"
+                    ? "bg-background text-rose-700 font-bold shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />
+                Inactive <span className="text-[10px] opacity-75 font-mono">({crew.filter((w) => w.active === false).length})</span>
+              </button>
             </div>
-            <Badge variant="outline" className="text-xs font-mono font-bold py-1 px-2.5">
-              {crew.length} Crew Total
-            </Badge>
-          </div>
-          
-          {/* 3 Executive Action Buttons */}
-          <div className="grid grid-cols-3 gap-2">
-            <Button
-              size="sm"
-              onClick={() => setIsAddWorkerSheetOpen(true)}
-              className="text-xs font-bold h-9 px-2 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
-            >
-              <Plus className="size-3.5 stroke-[2.5] shrink-0" />
-              <span className="truncate">Add Worker</span>
-            </Button>
 
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setIsBulkImportOpen(true)}
-              className="text-xs font-bold h-9 px-2 gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20 shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
-            >
-              <FileSpreadsheet className="size-3.5 text-emerald-600 shrink-0" />
-              <span className="truncate">Import Excel</span>
-            </Button>
+            {/* Quick Actions (Icons + Primary Add Worker) */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setIsBulkImportOpen(true)}
+                title="Import Excel Roster"
+                className="size-8.5 p-0 rounded-xl border-border/80 text-muted-foreground hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-500/10 transition-all cursor-pointer"
+              >
+                <FileSpreadsheet className="size-4 text-emerald-600" />
+              </Button>
 
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => navigate('/modules/worker-attendance')}
-              className="text-xs font-bold h-9 px-2 gap-1.5 border-sky-500/30 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
-            >
-              <Calendar className="size-3.5 text-sky-600 shrink-0" />
-              <span className="truncate">Calendar</span>
-            </Button>
-          </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigate('/modules/worker-attendance')}
+                title="Attendance & Roster Calendar"
+                className="size-8.5 p-0 rounded-xl border-border/80 text-muted-foreground hover:text-sky-700 hover:border-sky-300 hover:bg-sky-500/10 transition-all cursor-pointer"
+              >
+                <Calendar className="size-4 text-sky-600" />
+              </Button>
 
-          {/* Full-Width Status Filter Segment Bar (No awkward wrapping!) */}
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-muted/60 border border-border/70 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => setCrewStatusFilter("all")}
-              className={`py-2 px-1 rounded-xl text-center text-xs transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
-                crewStatusFilter === "all"
-                  ? "bg-background text-foreground font-black shadow-xs border border-border/80"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span>All Workers</span>
-              <span className="text-[10px] font-mono opacity-80">({crew.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCrewStatusFilter("active")}
-              className={`py-2 px-1 rounded-xl text-center text-xs transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
-                crewStatusFilter === "active"
-                  ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-black shadow-xs border border-emerald-500/30"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
-              <span>Active</span>
-              <span className="text-[10px] font-mono">({crew.filter((w) => w.active !== false).length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCrewStatusFilter("inactive")}
-              className={`py-2 px-1 rounded-xl text-center text-xs transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
-                crewStatusFilter === "inactive"
-                  ? "bg-rose-500/15 text-rose-800 dark:text-rose-300 font-black shadow-xs border border-rose-500/30"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />
-              <span>Inactive</span>
-              <span className="text-[10px] font-mono">({crew.filter((w) => w.active === false).length})</span>
-            </button>
-          </div>
-
-          {/* Clean Workers List or Empty State */}
-          {crew.length === 0 ? (
-            <div className="rounded-3xl border-2 border-dashed border-border/80 bg-card/60 p-8 text-center space-y-3">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <Users className="size-6 stroke-[2]" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-foreground">No Crew Workers Registered</h4>
-                <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                  Your workforce roster is currently clean with no hardcoded mock data. Add your first crew member to start assigning trades and tracking OSHA certs.
-                </p>
-              </div>
               <Button
                 size="sm"
                 onClick={() => setIsAddWorkerSheetOpen(true)}
-                className="text-xs font-bold h-9 px-4 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs rounded-xl cursor-pointer"
+                className="h-8.5 px-3.5 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-xs cursor-pointer active:scale-95 transition-all"
               >
-                <Plus className="size-4" />
-                <span>Add First Worker</span>
+                <Plus className="size-3.5 stroke-[2.5]" />
+                <span>Add Worker</span>
               </Button>
+            </div>
+          </div>
+
+          {/* Minimal Search Bar */}
+          <div className="relative">
+            <Input
+              type="text"
+              value={crewSearchQuery}
+              onChange={(e) => setCrewSearchQuery(e.target.value)}
+              placeholder="Search workers by name, trade or phone..."
+              className="h-9 pl-9 pr-8 text-xs rounded-xl bg-card border-border/70 focus-visible:ring-1 focus-visible:ring-primary placeholder:text-muted-foreground/60 shadow-2xs"
+            />
+            <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            {crewSearchQuery && (
+              <button
+                type="button"
+                onClick={() => setCrewSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="size-3" />
+              </button>
+            )}
+          </div>
+
+          {/* Workers List */}
+          {filteredCrew.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-8 text-center space-y-2">
+              <div className="mx-auto flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Users className="size-5 stroke-[2]" />
+              </div>
+              <h4 className="text-xs font-bold text-foreground">No Crew Workers Found</h4>
+              <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
+                {crewSearchQuery
+                  ? "No workers match your search query."
+                  : "Add your first crew member to start assigning trades and tracking OSHA certs."}
+              </p>
             </div>
           ) : (
             <div className="space-y-2">
-              {crew
-                .filter((worker) => {
-                  if (crewStatusFilter === "active") return worker.active !== false
-                  if (crewStatusFilter === "inactive") return worker.active === false
-                  return true
-                })
-                .map((worker) => {
-                  const isActive = worker.active !== false
-                  return (
-                    <div
-                      key={worker.id}
-                      onClick={() => {
-                        setSelectedWorker(worker)
-                        setIsWorkerDetailsOpen(true)
-                      }}
-                      className={`p-3.5 rounded-2xl border bg-card space-y-2.5 text-xs shadow-2xs hover:border-primary/50 hover:shadow-xs transition-all cursor-pointer active:scale-[0.99] group ${
-                        isActive ? "border-border/80" : "border-border/60 bg-muted/20 opacity-80"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className={`flex size-10 items-center justify-center rounded-2xl font-black text-xs shrink-0 transition-colors ${
-                              isActive
-                                ? "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white"
-                                : "bg-muted text-muted-foreground"
-                            }`}
-                          >
-                            {worker.name
-                              .split(" ")
-                              .map((n: string) => n[0])
-                              .join("")
-                              .substring(0, 2)
-                              .toUpperCase()}
-                          </div>
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex items-center gap-1.5">
-                              <h4 className="font-bold text-sm text-foreground leading-snug group-hover:text-primary transition-colors truncate">
-                                {worker.name}
-                              </h4>
-                              <ChevronRight className="size-3.5 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
-                            </div>
-                            <p className="text-xs text-muted-foreground flex items-center gap-1.5 truncate">
-                              <Briefcase className="size-3 text-primary shrink-0" />
-                              <span className="truncate font-medium">{worker.role}</span>
-                            </p>
-                          </div>
-                        </div>
+              {filteredCrew.map((worker) => {
+                const isActive = worker.active !== false
+                const certsCount = worker.certifications?.length || 0
+                const jobsite = jobsites.find((j) => j.id === worker.jobSiteId)
 
-                        {/* Dynamic Active / Inactive Interactive Pill */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            toggleWorkerActiveStatus(worker.id)
-                          }}
-                          title={`Click to mark ${isActive ? "Inactive" : "Active"}`}
-                          className={`flex items-center gap-1.5 text-[10.5px] font-bold px-2.5 py-1 rounded-full border transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95 shrink-0 ${
+                return (
+                  <div
+                    key={worker.id}
+                    onClick={() => {
+                      setSelectedWorker(worker)
+                      setIsWorkerDetailsOpen(true)
+                    }}
+                    className={`p-3 rounded-2xl border bg-card transition-all cursor-pointer active:scale-[0.99] group ${
+                      isActive ? "border-border/70 hover:border-border shadow-2xs hover:shadow-xs" : "border-border/40 bg-muted/20 opacity-70"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {/* Initials Avatar */}
+                        <div
+                          className={`size-10 rounded-2xl flex items-center justify-center text-xs font-black shrink-0 transition-colors ${
                             isActive
-                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25"
-                              : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/25"
+                              ? "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white"
+                              : "bg-muted text-muted-foreground"
                           }`}
                         >
-                          <span
-                            className={`size-1.5 rounded-full ${
-                              isActive ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
-                            }`}
-                          />
-                          <span>{isActive ? "Active" : "Inactive"}</span>
-                        </button>
+                          {worker.name
+                            .split(" ")
+                            .map((n: string) => n[0])
+                            .join("")
+                            .substring(0, 2)
+                            .toUpperCase()}
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <h4 className="font-bold text-sm text-foreground truncate group-hover:text-primary transition-colors">
+                              {worker.name}
+                            </h4>
+                            <ChevronRight className="size-3 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+                          </div>
+                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                            {worker.role || "General Laborer"}
+                          </p>
+                        </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px] text-muted-foreground">
-                        <span className="flex items-center gap-1 text-foreground font-medium truncate max-w-[150px]">
-                          <Building2 className="size-3 text-primary shrink-0" />
-                          <span className="truncate">
-                            {jobsites.find((j) => j.id === worker.jobSiteId)?.name || "Jobsite Alpha"}
-                          </span>
-                        </span>
-
-                        <span className="flex items-center gap-1 font-semibold text-emerald-700 shrink-0">
-                          <ShieldCheck className="size-3.5 text-emerald-600" />
-                          <span>OSHA Verified</span>
-                        </span>
-                      </div>
+                      {/* Status Indicator */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggleWorkerActiveStatus(worker.id)
+                        }}
+                        title={`Click to mark ${isActive ? "Inactive" : "Active"}`}
+                        className={`flex items-center gap-1.5 text-[10.5px] font-semibold px-2.5 py-1 rounded-full border transition-all cursor-pointer shrink-0 ${
+                          isActive
+                            ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 hover:bg-emerald-500/20"
+                            : "bg-muted text-muted-foreground border-border/60 hover:bg-muted/80"
+                        }`}
+                      >
+                        <span className={`size-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-muted-foreground/50"}`} />
+                        <span>{isActive ? "Active" : "Inactive"}</span>
+                      </button>
                     </div>
-                  )
-                })}
+
+                    {/* Bottom Meta Line */}
+                    <div className="flex items-center justify-between pt-2 mt-2 border-t border-border/50 text-[10.5px] text-muted-foreground">
+                      <span className="flex items-center gap-1 truncate max-w-[170px]">
+                        <Building2 className="size-3 text-primary/70 shrink-0" />
+                        <span className="truncate">{jobsite?.name || "Jobsite Alpha"}</span>
+                      </span>
+                      <span className="flex items-center gap-1 font-medium text-emerald-700 shrink-0">
+                        <ShieldCheck className="size-3 text-emerald-600" />
+                        <span>{certsCount > 0 ? `${certsCount} OSHA Certs` : "OSHA Verified"}</span>
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>
