@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { submissionsService } from "@/services/submissionsService"
+import { downloadComplianceReportPDF, openReportPrintPreview } from "@/lib/pdfGenerator"
+import type { ChecklistItem, SubmissionRecord } from "@/types"
 import {
   Dialog,
   DialogHeader,
@@ -40,6 +42,18 @@ import {
   Radio,
   ZoomIn,
   Trash2,
+  ShieldCheck,
+  Clock,
+  Lock,
+  Download,
+  Printer,
+  ChevronLeft,
+  ChevronRight,
+  Building2,
+  Calendar,
+  User,
+  MessageSquare,
+  Edit3,
 } from "lucide-react"
 
 export function DailyChecklistModule() {
@@ -62,7 +76,33 @@ export function DailyChecklistModule() {
     language,
     bossEmail,
     showToast,
+    submissions,
+    foremanName,
   } = useApp()
+
+  // 1. Check if the foreman already submitted today's checklist for this jobsite
+  const todaySubmission = React.useMemo(() => {
+    const now = new Date()
+    return submissions.find((s) => {
+      if (s.moduleType !== "daily_checklist") return false
+      if (s.syncStatus === "draft") return false
+      if (activeJob?.id && s.jobSiteId && s.jobSiteId !== activeJob.id) return false
+      if (!s.createdAt) return false
+      const subDate = new Date(s.createdAt)
+      if (isNaN(subDate.getTime())) return false
+      return (
+        subDate.getFullYear() === now.getFullYear() &&
+        subDate.getMonth() === now.getMonth() &&
+        subDate.getDate() === now.getDate()
+      )
+    })
+  }, [submissions, activeJob?.id])
+
+  // Revision state: allows foreman to revise ONLY if admin requested revisions
+  const [isRevising, setIsRevising] = React.useState(false)
+
+  // Filter for view-only submitted items
+  const [viewFilter, setViewFilter] = React.useState<"all" | "fail" | "pass" | "na">("all")
 
   // Saved offline draft recovery state
   const [savedDraft, setSavedDraft] = React.useState<any>(() => {
@@ -81,10 +121,10 @@ export function DailyChecklistModule() {
     if (searchParams.get("resumeDraft") === "true" && savedDraft) {
       return
     }
-    if (activeJob?.id) {
+    if (activeJob?.id && !todaySubmission) {
       dispatch(fetchSiteChecklist(activeJob.id))
     }
-  }, [dispatch, activeJob?.id, searchParams, savedDraft])
+  }, [dispatch, activeJob?.id, searchParams, savedDraft, todaySubmission])
 
   const PAGE_SIZE = 10
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
@@ -150,10 +190,7 @@ export function DailyChecklistModule() {
   const handleFileUpload = async (itemId: string, file: File) => {
     setUploadingItemId(itemId)
     try {
-      // 1. Process image to high-quality compressed data URI
       const compressedDataUri = await processImageFile(file)
-
-      // 2. Attempt Supabase Storage upload
       let finalUri = compressedDataUri
       try {
         const storageUrl = await submissionsService.uploadPhoto(file, "deficiencies")
@@ -247,6 +284,23 @@ export function DailyChecklistModule() {
     closeModule()
   }
 
+  // Handler to start revising a submission requested by admin
+  const handleStartRevision = () => {
+    if (!todaySubmission) return
+    const prevItems = todaySubmission.data?.items
+    if (Array.isArray(prevItems) && prevItems.length > 0) {
+      dispatch(setItems(prevItems))
+    }
+    if (todaySubmission.data?.inspectingArea) {
+      dispatch(setInspectingArea(todaySubmission.data.inspectingArea))
+    }
+    if (todaySubmission.signatureUri) {
+      dispatch(setSignatureData(todaySubmission.signatureUri))
+    }
+    setIsRevising(true)
+    showToast("Checklist Unlocked", "You can now revise flagged items and resubmit per admin request.", "info")
+  }
+
   const handleCompleteAndSend = async () => {
     if (!signatureData) {
       showToast("Signature Required", "Please provide foreman signature before submitting audit.", "warning")
@@ -254,8 +308,11 @@ export function DailyChecklistModule() {
     }
 
     setIsSubmitting(true)
+    const subId = isRevising && todaySubmission ? todaySubmission.id : undefined
+
     await addSubmission(
       {
+        ...(subId ? { id: subId } : {}),
         moduleType: "daily_checklist",
         title: `Daily Safety Inspection Checklist (${items.length} Items Verified) - ${activeJob.name}`,
         data: {
@@ -268,6 +325,10 @@ export function DailyChecklistModule() {
           items,
           failedItems: items.filter((i) => i.status === "fail"),
           signatureUri: signatureData,
+          approvalStatus: "pending_approval",
+          approvalNotes: todaySubmission?.approvalNotes || "",
+          previousApprovalStatus: todaySubmission?.approvalStatus,
+          revisionSubmittedAt: isRevising ? new Date().toISOString() : undefined,
         },
         recipients: [bossEmail],
         signatureUri: signatureData,
@@ -280,9 +341,521 @@ export function DailyChecklistModule() {
     } catch {}
 
     setIsSubmitting(false)
-    closeModule()
+    if (isRevising) {
+      setIsRevising(false)
+      showToast("Revision Submitted", "Your updated checklist was submitted for admin re-evaluation.", "success")
+    } else {
+      closeModule()
+    }
   }
 
+  // =========================================================================
+  // VIEW-ONLY COMPLETED CHECKLIST SCREEN (When already submitted today)
+  // =========================================================================
+  if (todaySubmission && !isRevising) {
+    const submittedItems: ChecklistItem[] = Array.isArray(todaySubmission.data?.items)
+      ? todaySubmission.data.items
+      : items
+
+    const subPassedCount = typeof todaySubmission.data?.passedCount === "number"
+      ? todaySubmission.data.passedCount
+      : submittedItems.filter((i) => i.status === "pass").length
+
+    const subFailedCount = typeof todaySubmission.data?.failedCount === "number"
+      ? todaySubmission.data.failedCount
+      : submittedItems.filter((i) => i.status === "fail").length
+
+    const subNaCount = typeof todaySubmission.data?.naCount === "number"
+      ? todaySubmission.data.naCount
+      : submittedItems.filter((i) => i.status === "na").length
+
+    const filteredItems = submittedItems.filter((item) => {
+      if (viewFilter === "all") return true
+      return item.status === viewFilter
+    })
+
+    const approvalStatus = todaySubmission.approvalStatus || "pending_approval"
+    const approvalNotes = todaySubmission.approvalNotes || todaySubmission.data?.approvalNotes || ""
+    const approvedBy = todaySubmission.approvedBy || todaySubmission.data?.approvedBy || "Compliance Admin"
+    const approvedAt = todaySubmission.approvedAt || todaySubmission.data?.approvedAt
+
+    const formatTime = (ts?: string) => {
+      if (!ts) return "Today"
+      try {
+        const d = new Date(ts)
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      } catch {
+        return ts
+      }
+    }
+
+    return (
+      <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+        {/* Top Navigation & Status Bar */}
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={closeModule}
+            className="text-xs font-bold gap-1.5 -ml-2 text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            <ChevronLeft className="size-4" />
+            Back to Dashboard
+          </Button>
+
+          <div className="flex items-center gap-1.5">
+            <Badge
+              variant="outline"
+              className="text-[9px] gap-1 text-slate-700 dark:text-slate-300 bg-slate-500/10 border-slate-500/20 font-bold"
+            >
+              <Lock className="size-2.5 text-slate-500" />
+              Locked (View Only)
+            </Badge>
+            <Badge className="bg-primary/15 text-primary border border-primary/30 text-[9.5px] font-bold">
+              OSHA 1926
+            </Badge>
+          </div>
+        </div>
+
+        {/* Screen Title Banner */}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-card p-4 text-foreground shadow-2xs border border-emerald-500/25 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="size-2 rounded-full bg-emerald-500" />
+                <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+                  Daily Checklist Completed
+                </h2>
+              </div>
+              <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5">
+                {activeJob.name} • Submitted Today at {formatTime(todaySubmission.createdAt)}
+              </p>
+            </div>
+            <div className="size-9 rounded-2xl bg-emerald-500/20 text-emerald-600 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="size-5" />
+            </div>
+          </div>
+          <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80 leading-snug pt-1">
+            Inspection finished and archived. Only one checklist submission is permitted per workday shift.
+          </p>
+        </div>
+
+        {/* =========================================================================
+            ADMIN FEEDBACK & REVIEW STATUS CARD (PROMINENT HERO COMPONENT)
+           ========================================================================= */}
+        {approvalStatus === "approved" && (
+          <div className="rounded-3xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3 shadow-2xs">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-2xl bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+                  <ShieldCheck className="size-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-emerald-950 dark:text-emerald-100">
+                    Approved & Certified by Admin
+                  </h4>
+                  <p className="text-[11px] text-emerald-800 dark:text-emerald-200 font-medium">
+                    Reviewed by {approvedBy} {approvedAt ? `• ${formatTime(approvedAt)}` : ""}
+                  </p>
+                </div>
+              </div>
+              <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-bold text-[9.5px]">
+                CERTIFIED
+              </Badge>
+            </div>
+
+            {approvalNotes && (
+              <div className="p-3 rounded-2xl bg-background/80 border border-emerald-500/25 text-xs text-foreground space-y-1">
+                <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider block">
+                  Admin Review Notes
+                </span>
+                <p className="italic font-medium leading-relaxed text-foreground/90">
+                  "{approvalNotes}"
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {approvalStatus === "revision_requested" && (
+          <div className="rounded-3xl border-2 border-amber-500/60 bg-amber-500/15 p-4 space-y-3 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-2xl bg-amber-500/30 text-amber-700 dark:text-amber-200 flex items-center justify-center shrink-0 shadow-2xs">
+                  <AlertTriangle className="size-5 animate-pulse" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-amber-950 dark:text-amber-100">
+                    Action Required: Revision Requested
+                  </h4>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-200 font-medium">
+                    Requested by {approvedBy}
+                  </p>
+                </div>
+              </div>
+              <Badge className="bg-amber-600 hover:bg-amber-600 text-white font-bold text-[9.5px] animate-pulse">
+                REVISION NEEDED
+              </Badge>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-background/90 border border-amber-500/35 text-xs text-foreground space-y-1">
+              <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider block">
+                Admin Feedback / Required Fixes
+              </span>
+              <p className="font-semibold leading-relaxed text-foreground">
+                "{approvalNotes || "Please address flagged deficiency items and provide updated notes or photos."}"
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              onClick={handleStartRevision}
+              className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs h-10 rounded-2xl shadow-xs gap-2 cursor-pointer transition-all"
+            >
+              <Edit3 className="size-4" />
+              Unlock Checklist to Revise & Resubmit
+            </Button>
+          </div>
+        )}
+
+        {approvalStatus === "rejected" && (
+          <div className="rounded-3xl border border-rose-500/40 bg-rose-500/10 p-4 space-y-3 shadow-2xs">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-2xl bg-rose-500/20 text-rose-600 flex items-center justify-center shrink-0">
+                  <XCircle className="size-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-rose-950 dark:text-rose-100">
+                    Audit Rejected by Compliance
+                  </h4>
+                  <p className="text-[11px] text-rose-800 dark:text-rose-200 font-medium">
+                    Reviewed by {approvedBy}
+                  </p>
+                </div>
+              </div>
+              <Badge className="bg-rose-600 hover:bg-rose-600 text-white font-bold text-[9.5px]">
+                REJECTED
+              </Badge>
+            </div>
+
+            {approvalNotes && (
+              <div className="p-3 rounded-2xl bg-background/80 border border-rose-500/25 text-xs text-foreground space-y-1">
+                <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider block">
+                  Admin Feedback
+                </span>
+                <p className="italic font-medium leading-relaxed text-foreground/90">
+                  "{approvalNotes}"
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {approvalStatus === "pending_approval" && (
+          <div className="rounded-3xl border border-sky-500/30 bg-sky-500/10 p-4 space-y-2 shadow-2xs">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-2xl bg-sky-500/20 text-sky-600 flex items-center justify-center shrink-0">
+                  <Clock className="size-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-sky-950 dark:text-sky-100">
+                    Pending Admin Review & Sign-Off
+                  </h4>
+                  <p className="text-[11px] text-sky-800/90 dark:text-sky-200/90 font-medium mt-0.5">
+                    Your completed checklist is queued in the compliance portal. Admin feedback and approval will appear here automatically.
+                  </p>
+                </div>
+              </div>
+              <Badge className="bg-sky-600 hover:bg-sky-600 text-white font-bold text-[9.5px]">
+                IN QUEUE
+              </Badge>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[10px] text-sky-700 dark:text-sky-300 font-medium pt-1">
+              <Radio className="size-3 text-sky-600 animate-pulse" />
+              <span>Live Cloud Sync Active — automatically refreshes on admin review</span>
+            </div>
+          </div>
+        )}
+
+        {/* 2. Inspection Scoreboard */}
+        <div className="grid grid-cols-4 gap-2">
+          <div className="p-2.5 rounded-2xl border border-border/80 bg-card text-center">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase block">Total</span>
+            <span className="text-base font-black text-foreground mt-0.5 block">
+              {submittedItems.length}
+            </span>
+          </div>
+
+          <div className="p-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-center">
+            <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block">Passed</span>
+            <span className="text-base font-black text-emerald-700 dark:text-emerald-400 mt-0.5 block">
+              {subPassedCount}
+            </span>
+          </div>
+
+          <div className="p-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-center">
+            <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase block">Deficient</span>
+            <span className="text-base font-black text-rose-700 dark:text-rose-400 mt-0.5 block">
+              {subFailedCount}
+            </span>
+          </div>
+
+          <div className="p-2.5 rounded-2xl border border-border/80 bg-muted/40 text-center">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase block">N/A</span>
+            <span className="text-base font-black text-foreground mt-0.5 block">
+              {subNaCount}
+            </span>
+          </div>
+        </div>
+
+        {/* 3. Action Buttons (PDF Report & Print) */}
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => downloadComplianceReportPDF(todaySubmission, activeJob, todaySubmission.signatureUri)}
+            className="flex-1 h-10 rounded-2xl text-xs font-bold gap-1.5 border-border/80 hover:bg-muted cursor-pointer shadow-2xs"
+          >
+            <Download className="size-3.5 text-primary" />
+            Download PDF Report
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => openReportPrintPreview(todaySubmission, activeJob, todaySubmission.signatureUri)}
+            className="flex-1 h-10 rounded-2xl text-xs font-bold gap-1.5 border-border/80 hover:bg-muted cursor-pointer shadow-2xs"
+          >
+            <Printer className="size-3.5 text-muted-foreground" />
+            Print / Share
+          </Button>
+        </div>
+
+        {/* 4. Digital Signature & Inspector Verification */}
+        <Card className="rounded-3xl border-border/80 shadow-2xs">
+          <CardContent className="p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h5 className="text-xs font-bold text-foreground">
+                  Certified Foreman Signature
+                </h5>
+                <p className="text-[10.5px] text-muted-foreground">
+                  Inspected and attested by {todaySubmission.foremanName || foremanName}
+                </p>
+              </div>
+              <Badge variant="outline" className="text-[9px] font-mono">
+                TIMESTAMPED
+              </Badge>
+            </div>
+
+            {todaySubmission.signatureUri ? (
+              <div className="p-2 rounded-2xl bg-muted/30 border border-border/60 flex items-center justify-center">
+                <img
+                  src={todaySubmission.signatureUri}
+                  alt="Foreman Signature"
+                  className="h-14 max-w-full object-contain filter dark:invert"
+                />
+              </div>
+            ) : (
+              <div className="p-3 rounded-2xl bg-muted/20 text-center text-xs text-muted-foreground italic">
+                Digital signature on file
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 5. Item Breakdown (View Only) */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <h4 className="text-xs font-bold text-foreground">
+              Inspection Items ({submittedItems.length})
+            </h4>
+
+            {/* Filter Pills */}
+            <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-xl border border-border/60">
+              <button
+                type="button"
+                onClick={() => setViewFilter("all")}
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
+                  viewFilter === "all" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
+                }`}
+              >
+                All ({submittedItems.length})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewFilter("fail")}
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
+                  viewFilter === "fail" ? "bg-rose-500 text-white shadow-2xs" : "text-rose-600 dark:text-rose-400"
+                }`}
+              >
+                Fail ({subFailedCount})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewFilter("pass")}
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
+                  viewFilter === "pass" ? "bg-emerald-600 text-white shadow-2xs" : "text-emerald-700 dark:text-emerald-400"
+                }`}
+              >
+                Pass ({subPassedCount})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewFilter("na")}
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
+                  viewFilter === "na" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
+                }`}
+              >
+                N/A ({subNaCount})
+              </button>
+            </div>
+          </div>
+
+          {/* List of Inspected Items */}
+          <div className="space-y-2">
+            {filteredItems.map((item, idx) => {
+              const isFail = item.status === "fail"
+              const isPass = item.status === "pass"
+
+              return (
+                <div
+                  key={item.id || idx}
+                  className={`p-3 rounded-2xl border transition-all space-y-2 ${
+                    isFail
+                      ? "border-rose-500/40 bg-rose-500/5 shadow-2xs"
+                      : isPass
+                      ? "border-border/70 bg-card"
+                      : "border-border/50 bg-muted/20"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-mono font-bold text-muted-foreground">
+                          #{idx + 1}
+                        </span>
+                        {item.oshaRef && (
+                          <Badge variant="outline" className="text-[8.5px] py-0 px-1 font-mono text-muted-foreground">
+                            OSHA {item.oshaRef}
+                          </Badge>
+                        )}
+                        {item.category && (
+                          <span className="text-[9.5px] uppercase font-bold text-muted-foreground">
+                            {item.category}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs font-semibold text-foreground mt-1 leading-snug">
+                        {item.labelEn}
+                      </p>
+                      {item.labelEs && (
+                        <p className="text-[10.5px] text-muted-foreground italic mt-0.5 leading-snug">
+                          {item.labelEs}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="shrink-0">
+                      {isPass && (
+                        <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-bold text-[9px] gap-1">
+                          <CheckCircle2 className="size-2.5" /> Pass
+                        </Badge>
+                      )}
+                      {isFail && (
+                        <Badge className="bg-rose-600 hover:bg-rose-600 text-white font-bold text-[9px] gap-1">
+                          <AlertTriangle className="size-2.5" /> Deficient
+                        </Badge>
+                      )}
+                      {!isPass && !isFail && (
+                        <Badge variant="outline" className="text-[9px] text-muted-foreground">
+                          N/A
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Inspector Notes Callout */}
+                  {item.notes && (
+                    <div className="p-2 rounded-xl bg-muted/50 border border-border/50 text-[11px] text-foreground flex items-start gap-1.5">
+                      <MessageSquare className="size-3 text-primary shrink-0 mt-0.5" />
+                      <span className="leading-snug">{item.notes}</span>
+                    </div>
+                  )}
+
+                  {/* Attached Evidence Photo Thumbnail */}
+                  {item.photoUri && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPhoto({ uri: item.photoUri!, label: item.labelEn })}
+                        className="relative size-14 rounded-xl overflow-hidden border border-border hover:opacity-90 transition-opacity cursor-pointer shadow-2xs group shrink-0"
+                      >
+                        <img
+                          src={item.photoUri}
+                          alt="Evidence Photo"
+                          className="size-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <ZoomIn className="size-4 text-white" />
+                        </div>
+                      </button>
+
+                      <div className="text-[10.5px] text-muted-foreground">
+                        <span className="font-bold text-foreground block">Evidence Photo</span>
+                        <span>Tap thumbnail to expand</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Return Button */}
+        <div className="pt-2">
+          <Button
+            type="button"
+            onClick={closeModule}
+            className="w-full h-11 rounded-2xl text-xs font-bold bg-muted hover:bg-muted/80 text-foreground border border-border cursor-pointer shadow-2xs"
+          >
+            Return to Home Dashboard
+          </Button>
+        </div>
+
+        {/* Lightbox Dialog for Full Image Preview */}
+        <Dialog open={Boolean(previewPhoto)} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold text-foreground">
+              {previewPhoto?.label || "Hazard Evidence Photo"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="mt-2 rounded-2xl overflow-hidden bg-black/90 flex items-center justify-center max-h-[70vh]">
+            {previewPhoto && (
+              <img
+                src={previewPhoto.uri}
+                alt={previewPhoto.label}
+                className="max-h-[65vh] max-w-full object-contain"
+              />
+            )}
+          </div>
+        </Dialog>
+      </div>
+    )
+  }
+
+  // =========================================================================
+  // EDITABLE CHECKLIST INSPECTION FLOW (When not yet submitted, or revising)
+  // =========================================================================
   return (
     <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
       {/* Screen Title Banner */}
@@ -314,8 +887,26 @@ export function DailyChecklistModule() {
         </div>
       </div>
 
+      {/* REVISION ACTIVE BANNER */}
+      {isRevising && todaySubmission && (
+        <div className="p-3.5 rounded-2xl border-2 border-amber-500/60 bg-amber-500/15 space-y-2 animate-in fade-in duration-200 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-amber-950 dark:text-amber-100 flex items-center gap-1.5">
+              <Edit3 className="size-4 text-amber-600" />
+              Revision Mode: Addressing Admin Feedback
+            </span>
+            <Badge className="bg-amber-600 text-white text-[9.5px] font-bold">
+              Revision Active
+            </Badge>
+          </div>
+          <p className="text-[11px] text-amber-900 dark:text-amber-200 font-semibold leading-relaxed">
+            Admin Feedback: "{todaySubmission.approvalNotes || "Please address flagged deficiency items and resubmit."}"
+          </p>
+        </div>
+      )}
+
       {/* DRAFT RECOVERY ALERT BANNER */}
-      {savedDraft && !draftRecovered && (
+      {savedDraft && !draftRecovered && !isRevising && (
         <div className="p-3.5 rounded-2xl border border-amber-500/50 bg-amber-500/10 space-y-2.5 animate-in fade-in duration-200 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
@@ -352,351 +943,258 @@ export function DailyChecklistModule() {
         </div>
       )}
 
-      {/* Inspection Area & Stats Card */}
-      <div className="rounded-2xl border border-border bg-card p-4 shadow-xs space-y-3">
-        <div>
-          <label className="text-xs font-semibold text-muted-foreground block mb-1">
-            Jobsite Specific Inspection Area:
-          </label>
-          <Input
-            value={inspectingArea}
-            onChange={(e) => dispatch(setInspectingArea(e.target.value))}
-            className="text-xs h-9 rounded-xl border-border/80"
-            placeholder="e.g. Deck Level 3 East Pour Area, Foundation Trenches, West Gate"
-          />
+      {/* Inspection Area Input */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-bold text-foreground">
+          Work Zone / Inspection Location
+        </label>
+        <Input
+          value={inspectingArea}
+          onChange={(e) => dispatch(setInspectingArea(e.target.value))}
+          placeholder="e.g. Level 3 Pour Area, Grid Lines C-G"
+          className="rounded-2xl text-xs h-10 border-border/80 shadow-2xs"
+        />
+      </div>
+
+      {/* Scoreboard & Pass All Shortcut */}
+      <div className="grid grid-cols-4 gap-2">
+        <div className="p-2.5 rounded-2xl border border-border/80 bg-card text-center shadow-2xs">
+          <span className="text-[10px] font-bold text-muted-foreground uppercase block">Total</span>
+          <span className="text-sm font-black text-foreground mt-0.5 block">{items.length}</span>
         </div>
-
-        {/* Stats Bar with Integrated Pass Remaining Action */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-muted/40 p-2.5 rounded-xl border border-border/50 text-xs">
-          <div className="flex items-center justify-around sm:justify-start gap-2.5">
-            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-              <CheckCircle2 className="size-3.5" />
-              {passedCount} Passed
-            </span>
-            <span className="text-muted-foreground/60">|</span>
-            <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
-              <XCircle className="size-3.5" />
-              {failedCount} Flagged
-            </span>
-            <span className="text-muted-foreground/60">|</span>
-            <span className="flex items-center gap-1 text-muted-foreground">
-              <MinusCircle className="size-3.5" />
-              {naCount} N/A
-            </span>
-          </div>
-
-          {unansweredCount > 0 && (
-            <button
-              type="button"
-              onClick={handlePassAllRemaining}
-              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-2xs cursor-pointer shrink-0"
-            >
-              <CheckCircle2 className="size-3" />
-              <span>Pass Remaining ({unansweredCount})</span>
-            </button>
-          )}
+        <div className="p-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-center shadow-2xs">
+          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block">Passed</span>
+          <span className="text-sm font-black text-emerald-700 dark:text-emerald-400 mt-0.5 block">{passedCount}</span>
+        </div>
+        <div className="p-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-center shadow-2xs">
+          <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase block">Deficient</span>
+          <span className="text-sm font-black text-rose-700 dark:text-rose-400 mt-0.5 block">{failedCount}</span>
+        </div>
+        <div className="p-2.5 rounded-2xl border border-border/80 bg-muted/40 text-center shadow-2xs">
+          <span className="text-[10px] font-bold text-muted-foreground uppercase block">Pending</span>
+          <span className="text-sm font-black text-foreground mt-0.5 block">{unansweredCount}</span>
         </div>
       </div>
 
-      {/* Dynamic Segmented Tab Selector */}
-      {totalPages === 2 ? (
-        <div className="grid grid-cols-2 p-1 bg-muted/60 rounded-xl border border-border/70 text-xs">
-          {[1, 2].map((pageNum) => {
-            const pageItemsSlice = items.slice((pageNum - 1) * PAGE_SIZE, pageNum * PAGE_SIZE)
-            const answeredCount = pageItemsSlice.filter((i) => i.status !== "unanswered").length
-            const isFirst = pageNum === 1
-            const label = isFirst
-              ? (language === "es" ? "EPP y Herramientas" : "Part 1 • 1-10")
-              : (language === "es" ? "Caídas y Andamios" : `Part 2 • 11-${items.length}`)
+      {/* Pass All Remaining Button */}
+      {unansweredCount > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handlePassAllRemaining}
+          className="w-full text-xs font-bold gap-1.5 h-9 rounded-2xl border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer shadow-2xs"
+        >
+          <CheckCircle2 className="size-3.5 text-emerald-600" />
+          Mark Remaining Unanswered as Pass / OK ({unansweredCount})
+        </Button>
+      )}
 
-            return (
-              <button
-                key={pageNum}
-                type="button"
-                onClick={() => dispatch(setActivePage(pageNum))}
-                className={`py-2 px-2 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  safeActivePage === pageNum
-                    ? "bg-background text-foreground shadow-xs font-bold"
-                    : "text-muted-foreground hover:text-foreground font-medium"
-                }`}
-              >
-                <span
-                  className={`size-4.5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 transition-colors ${
-                    safeActivePage === pageNum
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted-foreground/20 text-muted-foreground"
-                  }`}
-                >
-                  {pageNum}
-                </span>
-                <span className="truncate">{label}</span>
-                <span className="text-[10px] font-mono text-muted-foreground font-normal shrink-0">
-                  {answeredCount}/{pageItemsSlice.length}
-                </span>
-              </button>
-            )
-          })}
+      {/* Page Selector Tabs */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between p-1 bg-muted/60 rounded-2xl border border-border/60">
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            disabled={safeActivePage === 1}
+            onClick={() => dispatch(setActivePage(safeActivePage - 1))}
+            className="text-xs h-8 rounded-xl font-bold cursor-pointer"
+          >
+            &larr; Prev
+          </Button>
+          <span className="text-xs font-bold text-foreground">
+            Page {safeActivePage} of {totalPages}
+          </span>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            disabled={safeActivePage === totalPages}
+            onClick={() => dispatch(setActivePage(safeActivePage + 1))}
+            className="text-xs h-8 rounded-xl font-bold cursor-pointer"
+          >
+            Next &rarr;
+          </Button>
         </div>
-      ) : totalPages > 2 ? (
-        <div className="flex gap-1.5 p-1 bg-muted/60 rounded-xl border border-border/70 text-xs overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {Array.from({ length: totalPages }).map((_, i) => {
-            const pageNum = i + 1
-            const pageItemsSlice = items.slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE)
-            const answeredCount = pageItemsSlice.filter((it) => it.status !== "unanswered").length
-            const startIdx = i * PAGE_SIZE + 1
-            const endIdx = Math.min((i + 1) * PAGE_SIZE, items.length)
+      )}
 
-            return (
-              <button
-                key={pageNum}
-                type="button"
-                onClick={() => dispatch(setActivePage(pageNum))}
-                className={`py-1.5 px-3 rounded-lg transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
-                  safeActivePage === pageNum
-                    ? "bg-background text-foreground shadow-xs font-bold"
-                    : "text-muted-foreground hover:text-foreground font-medium"
-                }`}
-              >
-                <span
-                  className={`size-4 rounded-full flex items-center justify-center text-[9.5px] font-bold shrink-0 ${
-                    safeActivePage === pageNum
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted-foreground/20 text-muted-foreground"
-                  }`}
-                >
-                  {pageNum}
-                </span>
-                <span>Part {pageNum} ({startIdx}-{endIdx})</span>
-                <span className="text-[9.5px] font-mono text-muted-foreground font-normal">
-                  {answeredCount}/{pageItemsSlice.length}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
-
-      {/* Checklist Items for Current Page */}
+      {/* Inspection Items List */}
       <div className="space-y-3">
         {currentItems.map((item, idx) => {
-          const itemNumber = (safeActivePage - 1) * PAGE_SIZE + idx + 1
-          const label = language === "es" && item.labelEs ? item.labelEs : item.labelEn
+          const itemIndex = (safeActivePage - 1) * PAGE_SIZE + idx + 1
           const isFailed = item.status === "fail"
-          const isPassed = item.status === "pass"
 
           return (
-            <div
+            <Card
               key={item.id}
-              className={`rounded-2xl border p-3.5 transition-all space-y-3 ${
+              className={`rounded-3xl border transition-all ${
                 isFailed
-                  ? "border-rose-500/50 bg-rose-500/5 shadow-xs"
-                  : isPassed
-                  ? "border-emerald-500/30 bg-card hover:border-emerald-500/50"
-                  : "border-border/80 bg-muted/20"
+                  ? "border-rose-500/50 bg-rose-500/5 shadow-2xs"
+                  : item.status === "pass"
+                  ? "border-emerald-500/30 bg-card"
+                  : "border-border/80 bg-card"
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted text-[11px] font-bold text-muted-foreground font-mono mt-0.5">
-                    {itemNumber}
-                  </span>
-                  <div className="space-y-0.5">
-                    <p className="text-xs font-semibold text-foreground leading-snug">
-                      {label}
-                    </p>
-                    {item.oshaRef && (
-                      <span className="text-[9.5px] font-mono text-muted-foreground block">
-                        Standard: {item.oshaRef}
+              <CardContent className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-mono font-bold text-muted-foreground">
+                        #{itemIndex}
                       </span>
+                      {item.oshaRef && (
+                        <Badge variant="outline" className="text-[8.5px] py-0 px-1 font-mono text-muted-foreground">
+                          OSHA {item.oshaRef}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs font-semibold text-foreground mt-0.5 leading-snug">
+                      {item.labelEn}
+                    </p>
+                    {item.labelEs && (
+                      <p className="text-[10.5px] text-muted-foreground italic mt-0.5 leading-snug">
+                        {item.labelEs}
+                      </p>
                     )}
                   </div>
                 </div>
-              </div>
 
-              {/* Status Toggle Buttons: Pass / Fail / N/A */}
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => handleStatusChange(item.id, "pass")}
-                  className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    item.status === "pass"
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "bg-muted/40 text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  <CheckCircle2 className="size-3.5" />
-                  Pass / OK
-                </button>
+                {/* Status Toggle Buttons */}
+                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleStatusChange(item.id, "pass")}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                      item.status === "pass"
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "bg-muted/60 text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <CheckCircle2 className="size-3.5" />
+                    Pass
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleStatusChange(item.id, "fail")}
-                  className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                    item.status === "fail"
-                      ? "bg-rose-600 text-white shadow-xs animate-in zoom-in-95"
-                      : "bg-muted/40 text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  <XCircle className="size-3.5 shrink-0" />
-                  {language === "es" ? "Reportar" : "Flag"}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handleStatusChange(item.id, "fail")}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                      item.status === "fail"
+                        ? "bg-rose-600 text-white shadow-xs"
+                        : "bg-muted/60 text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <AlertTriangle className="size-3.5" />
+                    Fail
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleStatusChange(item.id, "na")}
-                  className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    item.status === "na"
-                      ? "bg-slate-600 text-white shadow-xs"
-                      : "bg-muted/40 text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  <MinusCircle className="size-3.5" />
-                  N/A
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => handleStatusChange(item.id, "na")}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                      item.status === "na"
+                        ? "bg-slate-700 text-white shadow-xs"
+                        : "bg-muted/60 text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <MinusCircle className="size-3.5" />
+                    N/A
+                  </button>
+                </div>
 
-              {/* If Failed: Show Photo Upload, Deficiency Notes & Voice Assistant */}
-              {isFailed && (
-                <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 space-y-2.5 animate-in fade-in-50 duration-150">
-                  <div className="flex items-center justify-between text-xs text-rose-700 dark:text-rose-400 font-bold">
-                    <span className="flex items-center gap-1">
-                      <AlertTriangle className="size-3.5" />
-                      Deficiency Action Required
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => handleVoiceNote(item.id)}
-                      className="h-6 text-[10px] text-rose-700 dark:text-rose-400 gap-1 hover:bg-rose-500/20"
-                    >
-                      <Mic className="size-3" />
-                      Voice Note
-                    </Button>
-                  </div>
+                {/* Deficiency Notes & Photo Evidence (Shown if Failed or has notes) */}
+                {(isFailed || item.notes || item.photoUri) && (
+                  <div className="space-y-2 pt-1 border-t border-border/50 animate-in fade-in duration-150">
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        value={item.notes || ""}
+                        onChange={(e) => handleNotesChange(item.id, e.target.value)}
+                        placeholder="Add deficiency notes or remediation action..."
+                        className="text-xs h-8 rounded-xl flex-1 border-border/70"
+                      />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        onClick={() => handleVoiceNote(item.id)}
+                        className="size-8 rounded-xl shrink-0 cursor-pointer"
+                        title="Dictate note via voice"
+                      >
+                        <Mic className="size-3.5 text-primary" />
+                      </Button>
+                    </div>
 
-                  <Input
-                    placeholder="Describe hazard condition & immediate corrective action..."
-                    value={item.notes || ""}
-                    onChange={(e) => handleNotesChange(item.id, e.target.value)}
-                    className="text-xs bg-background/90 rounded-xl"
-                  />
+                    {/* Photo Upload / Preview */}
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-border/80 bg-muted/40 hover:bg-muted text-xs font-medium text-foreground cursor-pointer transition-colors shadow-2xs">
+                        <Camera className="size-3.5 text-primary" />
+                        <span>{item.photoUri ? "Replace Photo" : "Add Photo"}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0]
+                            if (file) handleFileUpload(item.id, file)
+                          }}
+                          className="hidden"
+                          disabled={uploadingItemId === item.id}
+                        />
+                      </label>
 
-                  {/* Real File Upload & Photo Attachment */}
-                  <div className="pt-1">
-                    <input
-                      type="file"
-                      id={`photo-input-${item.id}`}
-                      accept="image/*"
-                      capture="environment"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) {
-                          handleFileUpload(item.id, file)
-                        }
-                        e.target.value = ""
-                      }}
-                    />
+                      {uploadingItemId === item.id && (
+                        <span className="text-[11px] text-muted-foreground animate-pulse">
+                          Processing image...
+                        </span>
+                      )}
 
-                    {item.photoUri ? (
-                      <div className="flex items-center justify-between p-2 rounded-xl bg-background/80 border border-emerald-500/30 gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div
-                            className="size-11 rounded-lg border border-border overflow-hidden bg-muted shrink-0 cursor-pointer relative group"
-                            onClick={() => setPreviewPhoto({ uri: item.photoUri!, label: item.labelEn })}
-                            title="Click to view full photo"
-                          >
-                            <img
-                              src={item.photoUri}
-                              alt="Deficiency"
-                              className="size-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                              <ZoomIn className="size-3.5" />
-                            </div>
-                          </div>
-                          <div className="min-w-0 text-left">
-                            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 block truncate flex items-center gap-1">
-                              <CheckCircle2 className="size-3 shrink-0" />
-                              Hazard Photo Attached
-                            </span>
-                            <span className="text-[10px] text-muted-foreground block truncate">
-                              Tap thumbnail to preview
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <label
-                            htmlFor={`photo-input-${item.id}`}
-                            className="h-7 px-2 text-[11px] font-medium rounded-lg border border-border bg-card hover:bg-muted text-foreground flex items-center gap-1 cursor-pointer transition-colors"
-                            title="Replace photo"
-                          >
-                            <Camera className="size-3 text-primary" />
-                            <span>Retake</span>
-                          </label>
+                      {item.photoUri && (
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
+                            onClick={() => setPreviewPhoto({ uri: item.photoUri!, label: item.labelEn })}
+                            className="relative size-8 rounded-lg overflow-hidden border border-border cursor-pointer shrink-0"
+                          >
+                            <img src={item.photoUri} alt="Evidence" className="size-full object-cover" />
+                          </button>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
                             onClick={() => handleRemovePhoto(item.id)}
-                            className="h-7 px-2 text-[11px] font-medium rounded-lg text-rose-600 hover:bg-rose-500/10 flex items-center gap-1 cursor-pointer transition-colors"
+                            className="size-7 rounded-lg text-rose-600 hover:bg-rose-500/10 cursor-pointer"
                             title="Remove photo"
                           >
                             <Trash2 className="size-3" />
-                          </button>
+                          </Button>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-between">
-                        <label
-                          htmlFor={`photo-input-${item.id}`}
-                          className={`h-8 px-3 text-xs font-semibold rounded-xl border border-rose-300 dark:border-rose-800 bg-background hover:bg-rose-500/10 text-rose-700 dark:text-rose-400 flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs ${
-                            uploadingItemId === item.id ? "opacity-60 pointer-events-none" : ""
-                          }`}
-                        >
-                          {uploadingItemId === item.id ? (
-                            <>
-                              <div className="size-3.5 border-2 border-rose-600 border-t-transparent rounded-full animate-spin" />
-                              <span>Uploading photo...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Camera className="size-3.5 text-rose-600" />
-                              <span>Snap / Attach Photo</span>
-                            </>
-                          )}
-                        </label>
-                        <span className="text-[10px] text-muted-foreground italic">
-                          Real device photo upload
-                        </span>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </CardContent>
+            </Card>
           )
         })}
       </div>
 
-      {/* Page Switcher Navigation */}
-      <div className="flex items-center justify-between pt-2 gap-2">
-        {safeActivePage > 1 && (
+      {/* Pagination Controls */}
+      <div className="flex items-center justify-between pt-2">
+        {safeActivePage > 1 ? (
           <Button
             type="button"
             variant="outline"
-            onClick={() => dispatch(setActivePage(Math.max(1, safeActivePage - 1)))}
-            className="flex-1 text-xs gap-1 rounded-2xl h-11"
+            onClick={() => dispatch(setActivePage(safeActivePage - 1))}
+            className="text-xs font-bold rounded-2xl h-10 px-4 cursor-pointer"
           >
             &larr; Previous Page
           </Button>
-        )}
+        ) : <div />}
 
         {safeActivePage < totalPages && (
           <Button
             type="button"
-            onClick={() => dispatch(setActivePage(Math.min(totalPages, safeActivePage + 1)))}
-            className="flex-1 text-xs font-bold gap-1 rounded-2xl h-11"
+            onClick={() => dispatch(setActivePage(safeActivePage + 1))}
+            className="text-xs font-bold rounded-2xl h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer shadow-xs ml-auto"
           >
             Continue to Page {safeActivePage + 1} &rarr;
           </Button>
@@ -726,16 +1224,19 @@ export function DailyChecklistModule() {
 
           {/* Actions */}
           <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleSaveDraft}
-              disabled={isSubmitting}
-              className="flex-1 text-xs gap-1.5 h-11 rounded-2xl cursor-pointer"
-            >
-              <Save className="size-3.5" />
-              Save Offline Draft
-            </Button>
+            {!isRevising && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleSaveDraft}
+                disabled={isSubmitting}
+                className="flex-1 text-xs gap-1.5 h-11 rounded-2xl cursor-pointer"
+              >
+                <Save className="size-3.5" />
+                Save Offline Draft
+              </Button>
+            )}
+
             <Button
               type="button"
               onClick={handleCompleteAndSend}
@@ -743,11 +1244,12 @@ export function DailyChecklistModule() {
               className="flex-1 text-xs gap-1.5 font-bold shadow-md h-11 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
             >
               <Send className="size-3.5" />
-              Complete & Send Notice
+              {isRevising ? "Resubmit Revised Inspection" : "Complete & Send Notice"}
             </Button>
           </div>
         </div>
       )}
+
       {/* Lightbox Dialog for Full Image Preview */}
       <Dialog open={Boolean(previewPhoto)} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
         <DialogHeader>

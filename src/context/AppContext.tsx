@@ -438,6 +438,57 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isOnline, setIsOnline] = useState<boolean>(true)
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([])
 
+  // Continuous cloud sync of submissions so admin reviews, approvals, and feedback appear in real time
+  useEffect(() => {
+    let mounted = true
+
+    const syncSubmissions = async () => {
+      try {
+        const cloudRecords = await submissionsService.fetchAll()
+        if (mounted && cloudRecords && cloudRecords.length > 0) {
+          setSubmissions((prev) => {
+            const drafts = prev.filter((p) => p.syncStatus === "draft")
+            const cloudIds = new Set(cloudRecords.map((c) => c.id))
+            const uniqueDrafts = drafts.filter((d) => !cloudIds.has(d.id))
+            return [...cloudRecords, ...uniqueDrafts]
+          })
+        }
+      } catch (err) {
+        console.warn("[AppContext] Submissions sync warning:", err)
+      }
+    }
+
+    void syncSubmissions()
+    const pollTimer = setInterval(syncSubmissions, 4000)
+    window.addEventListener("focus", syncSubmissions)
+
+    const chName = "submissions_live_sync"
+    try {
+      supabase.removeChannel(supabase.channel(chName))
+      supabase
+        .channel(chName)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "submissions" },
+          () => {
+            void syncSubmissions()
+          }
+        )
+        .subscribe()
+    } catch (e) {
+      console.warn("[AppContext] Realtime submissions channel error:", e)
+    }
+
+    return () => {
+      mounted = false
+      clearInterval(pollTimer)
+      window.removeEventListener("focus", syncSubmissions)
+      try {
+        supabase.removeChannel(supabase.channel(chName))
+      } catch {}
+    }
+  }, [])
+
   const [equipmentFleet, setEquipmentFleet] = useState<EquipmentFleetItem[]>(MOCK_EQUIPMENT_FLEET)
   const [certifications, setCertifications] = useState<CertificationRecord[]>([
     {
@@ -957,7 +1008,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ): Promise<SubmissionRecord> => {
     const newRecord: SubmissionRecord = {
       ...recordData,
-      id: `sub-${Date.now()}`,
+      id: (recordData as any).id || `sub-${Date.now()}`,
       companyName,
       foremanName,
       foremanEmail,
@@ -966,10 +1017,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }),
       syncStatus: isDraft ? "draft" : isOnline ? "synced" : "pending",
       pdfGenerated: true,
-      createdAt: new Date().toISOString(),
+      createdAt: (recordData as any).createdAt || new Date().toISOString(),
     }
 
-    setSubmissions((prev) => [newRecord, ...prev])
+    setSubmissions((prev) => {
+      const idx = prev.findIndex((s) => s.id === newRecord.id)
+      if (idx >= 0) {
+        const copy = [...prev]
+        copy[idx] = newRecord
+        return copy
+      }
+      return [newRecord, ...prev]
+    })
 
     if (isOnline && !isDraft) {
       // Persist to Supabase in the background

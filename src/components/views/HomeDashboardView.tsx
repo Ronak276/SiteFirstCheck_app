@@ -35,10 +35,21 @@ export function HomeDashboardView() {
   }, [submissions])
 
   const todayCompletedChecklist = React.useMemo(() => {
-    return submissions.find(
-      (s) => s.syncStatus === "synced" && s.moduleType === "daily_checklist"
-    )
-  }, [submissions])
+    const now = new Date()
+    return submissions.find((s) => {
+      if (s.moduleType !== "daily_checklist") return false
+      if (s.syncStatus === "draft") return false
+      if (activeJob?.id && s.jobSiteId && s.jobSiteId !== activeJob.id) return false
+      if (!s.createdAt) return false
+      const subDate = new Date(s.createdAt)
+      if (isNaN(subDate.getTime())) return false
+      return (
+        subDate.getFullYear() === now.getFullYear() &&
+        subDate.getMonth() === now.getMonth() &&
+        subDate.getDate() === now.getDate()
+      )
+    })
+  }, [submissions, activeJob?.id])
 
   return (
     <div className="px-4 py-3.5 space-y-3.5 w-full max-w-full overflow-hidden pb-12">
@@ -96,16 +107,32 @@ export function HomeDashboardView() {
                     Draft
                   </Badge>
                 ) : todayCompletedChecklist ? (
-                  <Badge variant="success" className="text-[9px] font-bold px-1.5 py-0.5">
-                    Done
-                  </Badge>
+                  todayCompletedChecklist.approvalStatus === "approved" ? (
+                    <Badge className="bg-emerald-600 text-white font-bold text-[9px] px-1.5 py-0.5">
+                      Approved
+                    </Badge>
+                  ) : todayCompletedChecklist.approvalStatus === "revision_requested" ? (
+                    <Badge className="bg-amber-600 text-white font-bold text-[9px] px-1.5 py-0.5 animate-pulse">
+                      Revision Needed
+                    </Badge>
+                  ) : todayCompletedChecklist.approvalStatus === "rejected" ? (
+                    <Badge className="bg-rose-600 text-white font-bold text-[9px] px-1.5 py-0.5">
+                      Rejected
+                    </Badge>
+                  ) : (
+                    <Badge className="bg-sky-600 text-white font-bold text-[9px] px-1.5 py-0.5">
+                      Submitted
+                    </Badge>
+                  )
                 ) : null}
               </div>
               <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                 {activeChecklistDraft
                   ? (language === "es" ? "Borrador pendiente de reanudar" : "Draft saved • Tap to resume")
                   : todayCompletedChecklist
-                  ? (language === "es" ? "Inspección de hoy completada" : "Completed today • PDF signed")
+                  ? (todayCompletedChecklist.approvalNotes
+                    ? (language === "es" ? "Comentarios del admin disponibles • Ver" : `Admin Feedback: "${todayCompletedChecklist.approvalNotes.slice(0, 32)}..."`)
+                    : (language === "es" ? "Inspección completada • Ver detalles" : "Completed today • Tap to view submission & feedback"))
                   : (language === "es" ? "Inspección diaria de 2 páginas" : "2-page digital site inspection")}
               </p>
             </div>
