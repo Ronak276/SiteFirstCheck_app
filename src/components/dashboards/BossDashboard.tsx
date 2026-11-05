@@ -49,14 +49,18 @@ import {
   ClipboardList,
   Clock,
   Search,
+  Truck,
+  RefreshCw,
 } from "lucide-react"
+import { equipmentService } from "@/services/equipmentService"
+import type { EquipmentFleetItem } from "@/types"
 
 export function BossDashboard() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const tabParam = searchParams.get("tab")
-  const initialTab = (tabParam && ["feed", "crew", "certifications", "checklists", "toolbox"].includes(tabParam))
-    ? (tabParam as "feed" | "crew" | "certifications" | "checklists" | "toolbox")
+  const initialTab = (tabParam && ["feed", "crew", "equipment", "certifications", "checklists", "toolbox"].includes(tabParam))
+    ? (tabParam as "feed" | "crew" | "equipment" | "certifications" | "checklists" | "toolbox")
     : "crew"
 
   const {
@@ -65,6 +69,7 @@ export function BossDashboard() {
     submissions,
     crew,
     jobsites,
+    equipmentFleet,
     addWorkerToCrew,
     updateWorkerInCrew,
     deleteWorkerFromCrew,
@@ -74,10 +79,10 @@ export function BossDashboard() {
   } = useApp()
 
   // Boss portal active tab state
-  const [activeTab, setActiveTab] = React.useState<"feed" | "crew" | "certifications" | "checklists" | "toolbox">(initialTab)
+  const [activeTab, setActiveTab] = React.useState<"feed" | "crew" | "equipment" | "certifications" | "checklists" | "toolbox">(initialTab)
   const [crewSearchQuery, setCrewSearchQuery] = React.useState("")
 
-  const selectTab = (tab: "feed" | "crew" | "certifications" | "checklists" | "toolbox") => {
+  const selectTab = (tab: "feed" | "crew" | "equipment" | "certifications" | "checklists" | "toolbox") => {
     setActiveTab(tab)
     navigate(`/?tab=${tab}`, { replace: true })
   }
@@ -85,12 +90,88 @@ export function BossDashboard() {
   // Sync state if user clicks tab in NativeTabBar
   React.useEffect(() => {
     const p = searchParams.get("tab")
-    if (p && ["feed", "crew", "certifications", "checklists", "toolbox"].includes(p)) {
+    if (p && ["feed", "crew", "equipment", "certifications", "checklists", "toolbox"].includes(p)) {
       setActiveTab(p as any)
     } else if (p === "home" || !p) {
       setActiveTab("crew")
     }
   }, [searchParams])
+
+  // Fleet & Equipment live sync state
+  const [liveFleet, setLiveFleet] = React.useState<EquipmentFleetItem[]>(equipmentFleet || [])
+  const [isSyncingFleet, setIsSyncingFleet] = React.useState(false)
+  const [equipmentStatusFilter, setEquipmentStatusFilter] = React.useState<"all" | "pending" | "endorsed">("all")
+  const [equipmentSearchQuery, setEquipmentSearchQuery] = React.useState("")
+
+  React.useEffect(() => {
+    if (equipmentFleet) {
+      setLiveFleet(equipmentFleet)
+    }
+  }, [equipmentFleet])
+
+  const handleSyncFleet = React.useCallback(async (isManual = false) => {
+    setIsSyncingFleet(true)
+    try {
+      const fresh = await equipmentService.fetchFleet(companyName || "all")
+      if (fresh && fresh.length > 0) {
+        setLiveFleet(fresh)
+        if (isManual) {
+          showToast("Fleet Synced", `Loaded ${fresh.length} equipment units from cloud.`, "success")
+        }
+      }
+    } catch (err) {
+      console.warn("Fleet sync error:", err)
+      if (isManual) {
+        showToast("Sync Notice", "Using cached equipment list.", "info")
+      }
+    } finally {
+      setIsSyncingFleet(false)
+    }
+  }, [companyName, showToast])
+
+  // Automatically fetch fresh equipment silently once when opening the equipment tab
+  const lastFetchedTabRef = React.useRef<string | null>(null)
+  React.useEffect(() => {
+    if (activeTab === "equipment" && lastFetchedTabRef.current !== "equipment") {
+      lastFetchedTabRef.current = "equipment"
+      handleSyncFleet(false)
+    } else if (activeTab !== "equipment") {
+      lastFetchedTabRef.current = null
+    }
+  }, [activeTab, handleSyncFleet])
+
+  const pendingEquipmentCount = React.useMemo(() => {
+    return liveFleet.filter(
+      (eq) => eq.insuranceStatus === "under_review" || eq.insuranceStatus === "pending_backoffice"
+    ).length
+  }, [liveFleet])
+
+  const endorsedEquipmentCount = React.useMemo(() => {
+    return liveFleet.filter(
+      (eq) => eq.insuranceStatus === "endorsed" || eq.insuranceStatus === "insured"
+    ).length
+  }, [liveFleet])
+
+  const filteredFleet = React.useMemo(() => {
+    return liveFleet.filter((eq) => {
+      const q = equipmentSearchQuery.toLowerCase()
+      const matchesSearch =
+        !q ||
+        eq.unitNumber.toLowerCase().includes(q) ||
+        eq.make.toLowerCase().includes(q) ||
+        eq.model.toLowerCase().includes(q) ||
+        eq.vinOrSerial.toLowerCase().includes(q)
+
+      let matchesStatus = true
+      if (equipmentStatusFilter === "pending") {
+        matchesStatus = eq.insuranceStatus === "under_review" || eq.insuranceStatus === "pending_backoffice"
+      } else if (equipmentStatusFilter === "endorsed") {
+        matchesStatus = eq.insuranceStatus === "endorsed" || eq.insuranceStatus === "insured"
+      }
+
+      return matchesSearch && matchesStatus
+    })
+  }, [liveFleet, equipmentSearchQuery, equipmentStatusFilter])
 
   const [filterType, setFilterType] = React.useState<"all" | "checklist" | "toolbox" | "claims">("all")
   const [checklistFeedFilter, setChecklistFeedFilter] = React.useState<"all" | "flagged" | "compliant">("all")
@@ -597,59 +678,80 @@ export function BossDashboard() {
           </p>
         </div>
 
-        {/* High-Level Metrics (4 Pillars) */}
-        <div className="grid grid-cols-4 gap-1.5 pt-2.5 border-t border-border/60 text-center">
+        {/* High-Level Metrics (5 Pillars) */}
+        <div className="grid grid-cols-5 gap-1 pt-2.5 border-t border-border/60 text-center">
           <div
             onClick={() => selectTab("crew")}
-            className={`p-2 rounded-2xl border transition-all cursor-pointer ${
+            className={`p-1.5 rounded-2xl border transition-all cursor-pointer ${
               activeTab === "crew"
                 ? "bg-primary/10 border-primary/40 shadow-xs ring-1 ring-primary/30"
                 : "bg-card/90 border-border/60 hover:bg-muted/40"
             }`}
           >
             <div className="flex items-baseline justify-center gap-1">
-              <span className="text-base sm:text-lg font-black text-primary">
+              <span className="text-sm sm:text-base font-black text-primary">
                 {crew.filter((w) => w.active !== false).length}
               </span>
-              <span className="text-[10px] font-bold text-muted-foreground">/{crew.length}</span>
+              <span className="text-[9px] font-bold text-muted-foreground">/{crew.length}</span>
             </div>
-            <p className="text-[10px] text-muted-foreground font-bold">Crew</p>
+            <p className="text-[9.5px] text-muted-foreground font-bold">Crew</p>
+          </div>
+
+          <div
+            onClick={() => selectTab("equipment")}
+            className={`p-1.5 rounded-2xl border transition-all cursor-pointer ${
+              (activeTab as string) === "equipment"
+                ? "bg-amber-500/10 border-amber-500/40 shadow-xs ring-1 ring-amber-500/30"
+                : "bg-card/90 border-border/60 hover:bg-muted/40"
+            }`}
+          >
+            <div className="flex items-baseline justify-center gap-0.5">
+              <span className="text-sm sm:text-base font-black text-foreground">
+                {liveFleet.length}
+              </span>
+              {pendingEquipmentCount > 0 && (
+                <span className="text-[8.5px] font-black text-amber-700 bg-amber-500/20 px-1 rounded-full animate-pulse">
+                  {pendingEquipmentCount}
+                </span>
+              )}
+            </div>
+            <p className="text-[9.5px] text-muted-foreground font-bold">Fleet</p>
           </div>
 
           <div
             onClick={() => selectTab("checklists")}
-            className={`p-2 rounded-2xl border transition-all cursor-pointer ${
+            className={`p-1.5 rounded-2xl border transition-all cursor-pointer ${
               (activeTab as string) === "checklists"
                 ? "bg-primary/10 border-primary/40 shadow-xs ring-1 ring-primary/30"
                 : "bg-card/90 border-border/60 hover:bg-muted/40"
             }`}
           >
-            <span className="text-base sm:text-lg font-black text-primary">{checklistSubmissions.length}</span>
-            <p className="text-[10px] text-muted-foreground font-bold">Checklists</p>
+            <span className="text-sm sm:text-base font-black text-primary">{checklistSubmissions.length}</span>
+            <p className="text-[9.5px] text-muted-foreground font-bold">Checklists</p>
           </div>
 
           <div
             onClick={() => selectTab("toolbox")}
-            className={`p-2 rounded-2xl border transition-all cursor-pointer ${
+            className={`p-1.5 rounded-2xl border transition-all cursor-pointer ${
               (activeTab as string) === "toolbox"
                 ? "bg-emerald-500/10 border-emerald-500/40 shadow-xs ring-1 ring-emerald-500/30"
                 : "bg-card/90 border-border/60 hover:bg-muted/40"
             }`}
           >
-            <span className="text-base sm:text-lg font-black text-emerald-700">{toolboxSubmissions.length}</span>
-            <p className="text-[10px] text-muted-foreground font-bold">Toolbox</p>
+            <span className="text-sm sm:text-base font-black text-emerald-700">{toolboxSubmissions.length}</span>
+            <p className="text-[9.5px] text-muted-foreground font-bold">Toolbox</p>
           </div>
 
           <div
             onClick={() => selectTab("certifications")}
-            className={`p-2 rounded-2xl border transition-all cursor-pointer ${
+            className={`p-1.5 rounded-2xl border transition-all cursor-pointer ${
               (activeTab as string) === "certifications"
                 ? "bg-amber-500/10 border-amber-500/40 shadow-xs ring-1 ring-amber-500/30"
                 : "bg-card/90 border-border/60 hover:bg-muted/40"
             }`}
           >
-            <span className="text-base sm:text-lg font-black text-amber-700">{expiringSoonCount || 0}</span>
-            <p className="text-[10px] text-muted-foreground font-bold">Cert Alerts</p>
+            <span className="text-sm sm:text-base font-black text-amber-700">{expiringSoonCount || 0}</span>
+            <p className="text-[9.5px] text-muted-foreground font-bold">Certs</p>
           </div>
         </div>
       </div>
@@ -815,6 +917,281 @@ export function BossDashboard() {
                         <span>{certsCount > 0 ? `${certsCount} OSHA Certs` : "OSHA Verified"}</span>
                       </span>
                     </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB: EQUIPMENT & MACHINERY FLEET SCHEDULE (BOSS VIEW) */}
+      {activeTab === "equipment" && (
+        <div className="space-y-5 animate-in fade-in duration-200 pb-8">
+          {/* Section Header */}
+          <div className="flex items-center justify-between gap-2 pt-1 pb-1">
+            <div>
+              <div className="flex items-center gap-2">
+                <Truck className="size-4 text-primary shrink-0" />
+                <h2 className="text-base font-black text-foreground tracking-tight">Equipment & Fleet</h2>
+                <span className="text-[11px] font-bold text-muted-foreground bg-muted/80 px-2 py-0.5 rounded-full border border-border/60">
+                  {liveFleet.length}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Machinery schedule & Exhibit A8 underwriter review status
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => handleSyncFleet(true)}
+                disabled={isSyncingFleet}
+                className="h-8 px-2.5 text-xs font-semibold gap-1.5 rounded-full border-border/70 cursor-pointer shadow-2xs"
+                title="Sync latest status from cloud"
+              >
+                <RefreshCw className={`size-3 text-primary ${isSyncingFleet ? "animate-spin" : ""}`} />
+                <span>{isSyncingFleet ? "Syncing..." : "Sync"}</span>
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                onClick={() => navigate("/modules/add-equipment")}
+                className="h-8 px-3 text-xs font-bold gap-1 rounded-full bg-primary text-white hover:bg-primary/90 cursor-pointer shadow-2xs"
+              >
+                <Plus className="size-3.5" />
+                <span>Add</span>
+              </Button>
+            </div>
+          </div>
+
+          {/* Search & Filter Bar */}
+          <div className="space-y-2.5">
+            <div className="relative">
+              <Search className="size-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={equipmentSearchQuery}
+                onChange={(e) => setEquipmentSearchQuery(e.target.value)}
+                placeholder="Search unit #, make, model, or serial..."
+                className="h-10 pl-9 text-xs rounded-2xl bg-card border-border/80 shadow-2xs focus:bg-background"
+              />
+              {equipmentSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setEquipmentSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Clean Segmented Filter Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setEquipmentStatusFilter("all")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                  equipmentStatusFilter === "all"
+                    ? "bg-foreground text-background shadow-2xs"
+                    : "bg-muted/70 text-muted-foreground hover:text-foreground border border-border/60"
+                }`}
+              >
+                All ({liveFleet.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setEquipmentStatusFilter("pending")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                  equipmentStatusFilter === "pending"
+                    ? "bg-amber-600 text-white shadow-2xs"
+                    : "bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/20"
+                }`}
+              >
+                Under Review ({pendingEquipmentCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setEquipmentStatusFilter("endorsed")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                  equipmentStatusFilter === "endorsed"
+                    ? "bg-emerald-600 text-white shadow-2xs"
+                    : "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20"
+                }`}
+              >
+                Insured & Endorsed ({endorsedEquipmentCount})
+              </button>
+            </div>
+          </div>
+
+          {/* Machinery Unit Cards - Clean Apple Card Aesthetic */}
+          {filteredFleet.length === 0 ? (
+            <div className="p-8 text-center rounded-3xl bg-card border border-border/70 space-y-2">
+              <Truck className="size-8 text-muted-foreground mx-auto stroke-[1.5]" />
+              <p className="text-xs font-bold text-foreground">No Equipment Records Found</p>
+              <p className="text-[11px] text-muted-foreground">
+                No machinery matches the selected filter or search term.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredFleet.map((item) => {
+                const isUnderReview =
+                  item.insuranceStatus === "under_review" || item.insuranceStatus === "pending_backoffice"
+                const isEndorsed =
+                  item.insuranceStatus === "endorsed" || item.insuranceStatus === "insured"
+                const isDeclined = item.insuranceStatus === "declined"
+
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-3xl border border-border/80 bg-card p-5 shadow-xs space-y-4 hover:border-primary/40 transition-colors"
+                  >
+                    {/* Unit Header Row */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-black text-primary bg-primary/10 px-2.5 py-0.5 rounded-lg border border-primary/20">
+                            {item.unitNumber}
+                          </span>
+                          <span className="text-[11px] font-semibold text-muted-foreground">
+                            {item.type || "Heavy Equipment"}
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-black text-foreground leading-snug">
+                          {item.year} {item.make} {item.model}
+                        </h3>
+                        <p className="text-[11px] text-muted-foreground">
+                          {item.ownership === "rented"
+                            ? "Rented / Leased Unit"
+                            : item.ownership === "owned"
+                            ? "Company Owned Fleet"
+                            : "Subcontractor Unit"}
+                        </p>
+                      </div>
+
+                      {/* Clean Insurance Status Badge */}
+                      <div className="shrink-0 pt-0.5">
+                        {isUnderReview && (
+                          <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 text-[10px] font-bold px-2.5 py-1 rounded-full animate-pulse">
+                            ⏳ Under Review
+                          </Badge>
+                        )}
+                        {isEndorsed && (
+                          <Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                            ✅ Insured & Endorsed
+                          </Badge>
+                        )}
+                        {isDeclined && (
+                          <Badge className="bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/40 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                            ❌ Declined
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Clean Specs Table (Spacious dividers instead of cramped nested boxes) */}
+                    <div className="rounded-2xl bg-muted/30 border border-border/60 px-3.5 py-2 divide-y divide-border/50 text-xs">
+                      <div className="flex items-center justify-between py-2">
+                        <span className="text-muted-foreground font-medium">Serial / PIN</span>
+                        <span className="font-mono font-bold text-foreground">{item.vinOrSerial}</span>
+                      </div>
+                      <div className="flex items-center justify-between py-2">
+                        <span className="text-muted-foreground font-medium">Insured Value</span>
+                        <span className="font-bold text-foreground">
+                          ${item.estimatedValue ? item.estimatedValue.toLocaleString() : "85,000"} USD
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between py-2">
+                        <span className="text-muted-foreground font-medium">Staging Location</span>
+                        <span className="font-semibold text-foreground truncate max-w-[180px] text-right">
+                          {item.jobSiteName || activeJob?.name || "Active Jobsite"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* SUPER ADMIN & UNDERWRITER RESPONSE BOX */}
+                    {isEndorsed && (
+                      <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
+                            <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                            <span>Super Admin Response: Endorsement Approved</span>
+                          </div>
+                          <span className="text-[10px] font-mono text-emerald-700/80 shrink-0">
+                            {item.endorsementStatusDate
+                              ? new Date(item.endorsementStatusDate).toLocaleDateString()
+                              : "Active"}
+                          </span>
+                        </div>
+                        <p className="text-[11.5px] text-foreground leading-relaxed font-medium">
+                          {item.endorsementNotes ||
+                            "Commercial inland marine floater schedule endorsement active. Certificate of insurance and fleet policy updated."}
+                        </p>
+                        <div className="pt-1.5 border-t border-emerald-500/20 text-[10px] text-muted-foreground font-mono flex items-center justify-between">
+                          <span>Confirmed by: {item.reviewedBy || "Super Admin (RRM Broker Desk)"}</span>
+                          <span className="text-emerald-700 font-bold">Policy Bound</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {isUnderReview && (
+                      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+                            <Clock className="size-4 text-amber-600 shrink-0 animate-pulse" />
+                            <span>Awaiting Super Admin Response</span>
+                          </div>
+                          <span className="text-[10px] font-mono text-amber-700/80 shrink-0">
+                            {item.dateAdded}
+                          </span>
+                        </div>
+                        <p className="text-[11.5px] text-amber-900/90 dark:text-amber-300 leading-relaxed font-medium">
+                          Endorsement request has been submitted to RRM Broker Desk. Under Exhibit A8 compliance, coverage is NOT yet bound until official underwriter confirmation is issued.
+                        </p>
+                      </div>
+                    )}
+
+                    {isDeclined && (
+                      <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 space-y-1.5 text-xs">
+                        <div className="flex items-center gap-1.5 font-bold text-red-800 dark:text-red-300">
+                          <AlertTriangle className="size-4 text-red-600 shrink-0" />
+                          <span>Super Admin Response: Endorsement Declined</span>
+                        </div>
+                        <p className="text-[11.5px] text-foreground leading-relaxed">
+                          {item.endorsementNotes ||
+                            "Request could not be endorsed. Please contact your RRM insurance broker representative."}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Serial Plate Photo Evidence Thumbnail */}
+                    {item.platePhotoUri && (
+                      <div className="pt-1 flex items-center justify-between border-t border-border/50 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Camera className="size-3.5 text-primary shrink-0" />
+                          <span className="text-[11px] text-muted-foreground truncate">
+                            Physical Plate Photo Attached
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxPhoto({
+                              uri: item.platePhotoUri!,
+                              label: `${item.unitNumber} - ${item.make} ${item.model} (Plate Evidence)`,
+                            })
+                          }
+                          className="text-primary font-bold text-xs hover:underline flex items-center gap-1 cursor-pointer shrink-0 py-1"
+                        >
+                          <Eye className="size-3" />
+                          <span>Inspect Photo</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )
               })}

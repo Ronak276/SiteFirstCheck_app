@@ -85,6 +85,9 @@ export const equipmentService = {
           platePhotoUri: parsedNotes.platePhotoUri,
           deliveryPhotoUri: parsedNotes.deliveryPhotoUri,
           lastInspectionDate: parsedNotes.lastInspectionDate || "Pending Pre-Shift Check",
+          endorsementNotes: parsedNotes.endorsementNotes,
+          endorsementStatusDate: parsedNotes.endorsementStatusDate,
+          reviewedBy: parsedNotes.reviewedBy,
         }
       })
     } catch (err) {

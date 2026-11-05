@@ -152,6 +152,9 @@ export interface EquipmentFleetItem {
   deliveryPhotoUri?: string
   lastInspectionDate?: string
   photoUri?: string
+  endorsementNotes?: string
+  endorsementStatusDate?: string
+  reviewedBy?: string
 }
 
 export interface EmailDispatchLog {

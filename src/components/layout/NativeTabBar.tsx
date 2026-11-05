@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   RefreshCw,
   Users,
+  Truck,
 } from "lucide-react"
 
 export function NativeTabBar() {
@@ -27,6 +28,13 @@ export function NativeTabBar() {
         icon: Users,
         path: "/?tab=crew",
         isActive: pathname === "/" && (currentTab === "crew" || currentTab === "home" || !currentTab),
+      },
+      {
+        id: "equipment",
+        label: language === "es" ? "Equipos" : "Fleet & Units",
+        icon: Truck,
+        path: "/?tab=equipment",
+        isActive: pathname === "/" && currentTab === "equipment",
       },
       {
         id: "checklists",
