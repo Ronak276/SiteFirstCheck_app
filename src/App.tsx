@@ -69,7 +69,6 @@ function ProtectedRoute({
   }
 
   if (allowedRoles && !allowedRoles.includes(role)) {
-    if (role === "boss") return <Navigate to="/boss-portal" replace />
     return <Navigate to="/" replace />
   }
 
@@ -129,11 +128,7 @@ export function App() {
             {/* Management & Admin Portals */}
             <Route
               path="/boss-portal"
-              element={
-                <ProtectedRoute allowedRoles={["boss"]}>
-                  <BossDashboard />
-                </ProtectedRoute>
-              }
+              element={<Navigate to="/" replace />}
             />
             <Route
               path="/admin-portal"

@@ -69,9 +69,9 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
   React.useEffect(() => {
     if (isAuthenticated && mode !== "update_password") {
-      navigate(role === "boss" ? "/boss-portal" : "/", { replace: true })
+      navigate("/", { replace: true })
     }
-  }, [isAuthenticated, navigate, role, mode])
+  }, [isAuthenticated, navigate, mode])
 
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

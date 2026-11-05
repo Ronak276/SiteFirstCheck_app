@@ -500,8 +500,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }))
 
         showToast("Signed In", `Welcome back, ${finalName}! (${finalRole === "boss" ? "Management Console" : "Field Foreman"})`, "success")
-        if (finalRole === "boss") navigate("/boss-portal")
-        else navigate("/")
+        navigate("/")
         return
       }
     }
@@ -530,11 +529,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       `${language === "es" ? "Bienvenido de nuevo" : "Welcome back"}, ${finalName}! (${finalRole === "boss" ? "Management Console" : "Field Foreman"})`,
       "success"
     )
-    if (finalRole === "boss") {
-      navigate("/boss-portal")
-    } else {
-      navigate("/")
-    }
+    navigate("/")
   }
 
   const signup = async (data: {
@@ -587,8 +582,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           `Welcome to the safety portal, ${data.name}!`,
           "success"
         )
-        if (data.role === "boss") navigate("/boss-portal")
-        else navigate("/")
+        navigate("/")
         return
       }
     }
@@ -603,11 +597,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       `${language === "es" ? "Bienvenido al equipo" : "Welcome to the safety portal"}, ${data.name}!`,
       "success"
     )
-    if (data.role === "boss") {
-      navigate("/boss-portal")
-    } else {
-      navigate("/")
-    }
+    navigate("/")
   }
 
   const logout = async () => {
@@ -673,9 +663,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setRole = (newRole: UserRole) => {
     setRoleState(newRole)
-    if (newRole === "boss") {
-      navigate("/boss-portal")
-    } else if (newRole === "super_admin") {
+    if (newRole === "super_admin") {
       navigate("/admin-portal")
     } else {
       navigate("/")
@@ -686,10 +674,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (tab === "sync") {
       navigate("/sync")
     } else if (tab === "admin_portal") {
-      if (role === "boss") navigate("/boss-portal")
+      if (role === "boss") navigate("/")
       else navigate("/admin-portal")
     } else if (tab === "crew_management") {
-      navigate("/boss-portal?tab=crew")
+      navigate("/?tab=crew")
     } else {
       navigate(`/?tab=${tab}`)
     }

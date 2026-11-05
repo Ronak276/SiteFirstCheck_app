@@ -18,29 +18,29 @@ export function NativeTabBar() {
   const currentTab = searchParams.get("tab") || "home"
   const pathname = location.pathname
 
-  // 1. BOSS / MANAGEMENT TABS
+  // 1. BOSS / MANAGEMENT TABS (ROLE-BASED ON MAIN URL)
   if (role === "boss") {
     const bossTabs = [
-      {
-        id: "home",
-        label: language === "es" ? "Inicio" : "Home",
-        icon: LayoutDashboard,
-        path: "/?tab=home",
-        isActive: pathname === "/" && (currentTab === "home" || !currentTab),
-      },
       {
         id: "crew",
         label: language === "es" ? "Cuadrilla" : "Crew Roster",
         icon: Users,
-        path: "/boss-portal?tab=crew",
-        isActive: pathname === "/boss-portal" && (!currentTab || currentTab === "crew"),
+        path: "/?tab=crew",
+        isActive: pathname === "/" && (currentTab === "crew" || currentTab === "home" || !currentTab),
+      },
+      {
+        id: "checklists",
+        label: language === "es" ? "Listas" : "Checklists",
+        icon: ClipboardCheck,
+        path: "/?tab=checklists",
+        isActive: pathname === "/" && currentTab === "checklists",
       },
       {
         id: "compliance",
-        label: language === "es" ? "Cumplimiento" : "Talks Compliance",
+        label: language === "es" ? "Pláticas" : "Toolbox Talks",
         icon: MessageSquare,
-        path: "/boss-portal?tab=feed",
-        isActive: pathname === "/boss-portal" && currentTab === "feed",
+        path: "/?tab=toolbox",
+        isActive: pathname === "/" && (currentTab === "toolbox" || currentTab === "feed"),
       },
       {
         id: "modules",

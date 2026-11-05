@@ -49,10 +49,10 @@ import {
 export function BossDashboard() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const tabParam = searchParams.get("tab") as "feed" | "crew" | "certifications" | "checklists" | "toolbox" | null
-  const initialTab = tabParam && ["feed", "crew", "certifications", "checklists", "toolbox"].includes(tabParam)
-    ? tabParam
-    : "feed"
+  const tabParam = searchParams.get("tab")
+  const initialTab = (tabParam && ["feed", "crew", "certifications", "checklists", "toolbox"].includes(tabParam))
+    ? (tabParam as "feed" | "crew" | "certifications" | "checklists" | "toolbox")
+    : "crew"
 
   const {
     companyName,
@@ -70,11 +70,18 @@ export function BossDashboard() {
   // Boss portal active tab state
   const [activeTab, setActiveTab] = React.useState<"feed" | "crew" | "certifications" | "checklists" | "toolbox">(initialTab)
 
-  // Sync state if user clicks tab in NativeTabBar while already on /boss-portal
+  const selectTab = (tab: "feed" | "crew" | "certifications" | "checklists" | "toolbox") => {
+    setActiveTab(tab)
+    navigate(`/?tab=${tab}`, { replace: true })
+  }
+
+  // Sync state if user clicks tab in NativeTabBar
   React.useEffect(() => {
-    const p = searchParams.get("tab") as "feed" | "crew" | "certifications" | "checklists" | "toolbox" | null
+    const p = searchParams.get("tab")
     if (p && ["feed", "crew", "certifications", "checklists", "toolbox"].includes(p)) {
-      setActiveTab(p)
+      setActiveTab(p as any)
+    } else if (p === "home" || !p) {
+      setActiveTab("crew")
     }
   }, [searchParams])
 
@@ -491,7 +498,7 @@ export function BossDashboard() {
         {/* High-Level Metrics (4 Pillars) */}
         <div className="grid grid-cols-4 gap-1.5 pt-2.5 border-t border-border/60 text-center">
           <div
-            onClick={() => setActiveTab("crew")}
+            onClick={() => selectTab("crew")}
             className={`p-2 rounded-2xl border transition-all cursor-pointer ${
               activeTab === "crew"
                 ? "bg-primary/10 border-primary/40 shadow-xs ring-1 ring-primary/30"
@@ -508,7 +515,7 @@ export function BossDashboard() {
           </div>
 
           <div
-            onClick={() => setActiveTab("checklists")}
+            onClick={() => selectTab("checklists")}
             className={`p-2 rounded-2xl border transition-all cursor-pointer ${
               activeTab === "checklists"
                 ? "bg-primary/10 border-primary/40 shadow-xs ring-1 ring-primary/30"
@@ -520,7 +527,7 @@ export function BossDashboard() {
           </div>
 
           <div
-            onClick={() => setActiveTab("toolbox")}
+            onClick={() => selectTab("toolbox")}
             className={`p-2 rounded-2xl border transition-all cursor-pointer ${
               activeTab === "toolbox"
                 ? "bg-emerald-500/10 border-emerald-500/40 shadow-xs ring-1 ring-emerald-500/30"
@@ -532,7 +539,7 @@ export function BossDashboard() {
           </div>
 
           <div
-            onClick={() => setActiveTab("certifications")}
+            onClick={() => selectTab("certifications")}
             className={`p-2 rounded-2xl border transition-all cursor-pointer ${
               activeTab === "certifications"
                 ? "bg-amber-500/10 border-amber-500/40 shadow-xs ring-1 ring-amber-500/30"
@@ -549,7 +556,7 @@ export function BossDashboard() {
       <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-muted/70 border border-border/70 text-[11px] font-bold">
         <button
           type="button"
-          onClick={() => setActiveTab("crew")}
+          onClick={() => selectTab("crew")}
           className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
             activeTab === "crew"
               ? "bg-background text-foreground shadow-xs border border-border"
@@ -562,7 +569,7 @@ export function BossDashboard() {
 
         <button
           type="button"
-          onClick={() => setActiveTab("checklists")}
+          onClick={() => selectTab("checklists")}
           className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
             activeTab === "checklists"
               ? "bg-background text-foreground shadow-xs border border-border"
@@ -575,7 +582,7 @@ export function BossDashboard() {
 
         <button
           type="button"
-          onClick={() => setActiveTab("toolbox")}
+          onClick={() => selectTab("toolbox")}
           className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
             activeTab === "toolbox"
               ? "bg-background text-foreground shadow-xs border border-border"
@@ -589,7 +596,7 @@ export function BossDashboard() {
         <button
           type="button"
           onClick={() => {
-            setActiveTab("feed")
+            selectTab("feed")
             setFilterType("all")
           }}
           className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
@@ -604,7 +611,7 @@ export function BossDashboard() {
 
         <button
           type="button"
-          onClick={() => setActiveTab("certifications")}
+          onClick={() => selectTab("certifications")}
           className={`py-2 px-1 rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer ${
             activeTab === "certifications"
               ? "bg-background text-foreground shadow-xs border border-border"
