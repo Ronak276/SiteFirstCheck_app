@@ -81,6 +81,8 @@ export interface ChecklistItem {
   oshaRef?: string
 }
 
+export type AuditApprovalStatus = "pending_approval" | "approved" | "revision_requested" | "rejected"
+
 export interface SubmissionRecord {
   id: string
   moduleType:
@@ -108,6 +110,11 @@ export interface SubmissionRecord {
   recipients: string[]
   signatureUri?: string
   pdfGenerated?: boolean
+  createdAt?: string
+  approvalStatus?: AuditApprovalStatus
+  approvedBy?: string
+  approvedAt?: string
+  approvalNotes?: string
 }
 
 export interface CertificationRecord {

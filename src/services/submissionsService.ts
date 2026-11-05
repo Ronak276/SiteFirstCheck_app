@@ -35,6 +35,11 @@ export const submissionsService = {
         data: row.data || {},
         signatureUri: row.signature_uri || row.data?.signatureUri || row.data?.signature,
         pdfGenerated: true,
+        createdAt: row.created_at,
+        approvalStatus: (row.data?.approvalStatus as any) || "pending_approval",
+        approvedBy: row.data?.approvedBy || "",
+        approvedAt: row.data?.approvedAt || "",
+        approvalNotes: row.data?.approvalNotes || "",
       }))
     } catch (err) {
       console.error("[submissionsService] Unexpected fetch error:", err)

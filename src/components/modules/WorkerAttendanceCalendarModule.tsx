@@ -1,28 +1,24 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { attendanceService } from "@/services/attendanceService"
-import type { WorkerAttendanceRecord, AttendanceStatus, Worker } from "@/types"
+import type { WorkerAttendanceRecord, AttendanceStatus } from "@/types"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import {
   Calendar as CalendarIcon,
   CheckCircle2,
-  XCircle,
   Clock,
-  AlertTriangle,
   ChevronLeft,
   ChevronRight,
   UserCheck,
   Search,
-  Filter,
   Save,
   HardHat,
-  Sparkles,
   ArrowLeft,
   CalendarDays,
-  Check,
   Building2,
+  X,
 } from "lucide-react"
 
 export function WorkerAttendanceCalendarModule() {
@@ -37,7 +33,7 @@ export function WorkerAttendanceCalendarModule() {
     const today = new Date()
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`
   })
-  const [selectedJobSiteId, setSelectedJobSiteId] = React.useState<string>(activeJob?.id || "job-101")
+  const [selectedJobSiteId, setSelectedJobSiteId] = React.useState<string>("all")
   const [selectedWorkerId, setSelectedWorkerId] = React.useState<string>("")
   const [searchWorker, setSearchWorker] = React.useState<string>("")
 
@@ -85,8 +81,11 @@ export function WorkerAttendanceCalendarModule() {
   const siteCrew = React.useMemo(() => {
     return crew.filter((w) => {
       const matchesSite = selectedJobSiteId === "all" ? true : w.jobSiteId === selectedJobSiteId
-      const matchesSearch = w.name.toLowerCase().includes(searchWorker.toLowerCase()) || w.role.toLowerCase().includes(searchWorker.toLowerCase())
-      return matchesSite && matchesSearch && w.active
+      const matchesSearch =
+        !searchWorker.trim() ||
+        (w.name || "").toLowerCase().includes(searchWorker.toLowerCase()) ||
+        (w.role || "").toLowerCase().includes(searchWorker.toLowerCase())
+      return matchesSite && matchesSearch && w.active !== false
     })
   }, [crew, selectedJobSiteId, searchWorker])
 
@@ -187,44 +186,37 @@ export function WorkerAttendanceCalendarModule() {
   }
 
   return (
-    <div className="px-3 sm:px-4 py-3 space-y-4 max-w-4xl mx-auto pb-16 animate-in fade-in duration-200">
-      {/* Top Bar with Navigation */}
-      <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3">
-        <div className="flex items-center gap-2">
+    <div className="px-3 sm:px-4 py-3 space-y-3.5 max-w-4xl mx-auto pb-4 animate-in fade-in duration-200">
+      {/* Sleek Minimal Header */}
+      <div className="flex items-center justify-between gap-2 pt-0.5 pb-1">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={closeModule}
-            className="p-1.5 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+            className="p-1.5 -ml-1 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer shrink-0"
+            title="Back"
           >
             <ArrowLeft className="size-4" />
           </button>
-          <div>
-            <h2 className="text-sm sm:text-base font-black text-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <CalendarDays className="size-4 text-primary shrink-0" />
-              Daily Attendance & Roster History
-            </h2>
-            <p className="text-[11px] text-muted-foreground">
-              {role === "boss" ? "Company-wide punch records & monthly compliance" : "Foreman daily punch-in & attendance verification"}
-            </p>
-          </div>
+          <h2 className="text-sm font-bold text-foreground truncate">Attendance Roster</h2>
         </div>
 
-        {/* View Mode Selector */}
-        <div className="flex items-center bg-muted/60 p-1 rounded-2xl border border-border/80 text-[11px] font-bold">
+        {/* Minimal Pill Segmented Switcher */}
+        <div className="inline-flex items-center p-0.5 rounded-xl bg-muted/60 border border-border/60 text-xs shrink-0 font-semibold">
           <button
             type="button"
             onClick={() => setViewMode("daily_punch")}
-            className={`px-2.5 py-1 rounded-xl transition-all cursor-pointer ${
-              viewMode === "daily_punch" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+            className={`py-1 px-2.5 rounded-lg text-xs transition-all cursor-pointer ${
+              viewMode === "daily_punch" ? "bg-background text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Daily Punch
+            Punch
           </button>
           <button
             type="button"
             onClick={() => setViewMode("monthly_calendar")}
-            className={`px-2.5 py-1 rounded-xl transition-all cursor-pointer ${
-              viewMode === "monthly_calendar" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+            className={`py-1 px-2.5 rounded-lg text-xs transition-all cursor-pointer ${
+              viewMode === "monthly_calendar" ? "bg-background text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Calendar
@@ -235,105 +227,116 @@ export function WorkerAttendanceCalendarModule() {
               if (!selectedWorkerId && siteCrew[0]) setSelectedWorkerId(siteCrew[0].id)
               setViewMode("worker_history")
             }}
-            className={`px-2.5 py-1 rounded-xl transition-all cursor-pointer ${
-              viewMode === "worker_history" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+            className={`py-1 px-2.5 rounded-lg text-xs transition-all cursor-pointer ${
+              viewMode === "worker_history" ? "bg-background text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Worker Profile
+            Profiles
           </button>
         </div>
       </div>
 
       {/* Global Filter Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 p-3 rounded-2xl bg-card border border-border/70 shadow-xs">
-        <div>
-          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-            Job Site Filter
-          </label>
-          <select
-            value={selectedJobSiteId}
-            onChange={(e) => setSelectedJobSiteId(e.target.value)}
-            className="w-full h-8.5 rounded-xl border border-border/80 bg-background px-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
-          >
-            <option value="all">All Company Job Sites</option>
-            {jobsites.map((j) => (
-              <option key={j.id} value={j.id}>
-                #{j.jobNumber} - {j.name}
-              </option>
-            ))}
-          </select>
+      <div className="p-3 rounded-2xl bg-card border border-border/70 shadow-xs space-y-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* Job Site Dropdown */}
+          <div className="space-y-1">
+            <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+              Job Site Filter
+            </label>
+            <select
+              value={selectedJobSiteId}
+              onChange={(e) => setSelectedJobSiteId(e.target.value)}
+              className="w-full h-9 rounded-xl border border-border/80 bg-background px-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-primary truncate"
+            >
+              <option value="all">All Company Job Sites ({crew.length} workers)</option>
+              {jobsites
+                .filter((j) => !j.name?.startsWith("#") && !j.id?.startsWith("#"))
+                .map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.name} ({j.jobNumber || j.id})
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          {/* Date Picker or Month Switcher */}
+          {viewMode === "daily_punch" ? (
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                Attendance Date
+              </label>
+              <Input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="h-9 text-xs font-semibold rounded-xl bg-background border-border/80"
+              />
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                Month Range
+              </label>
+              <div className="flex items-center gap-1.5">
+                <Button size="icon" variant="outline" className="size-9 rounded-xl shrink-0" onClick={handlePrevMonth}>
+                  <ChevronLeft className="size-4" />
+                </Button>
+                <div className="flex-1 text-center font-bold text-xs bg-muted/30 py-2 rounded-xl border border-border/60">
+                  {new Date(currentMonth + "-01").toLocaleDateString(language === "es" ? "es-ES" : "en-US", {
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </div>
+                <Button size="icon" variant="outline" className="size-9 rounded-xl shrink-0" onClick={handleNextMonth}>
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
-        {viewMode === "daily_punch" ? (
-          <div>
-            <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-              Select Attendance Date
-            </label>
-            <Input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="h-8.5 text-xs font-semibold"
-            />
-          </div>
-        ) : (
-          <div>
-            <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-              Month Range
-            </label>
-            <div className="flex items-center gap-1.5">
-              <Button size="icon" variant="outline" className="size-8.5 rounded-xl shrink-0" onClick={handlePrevMonth}>
-                <ChevronLeft className="size-3.5" />
-              </Button>
-              <div className="flex-1 text-center font-bold text-xs bg-muted/30 py-1.5 rounded-xl border border-border/60">
-                {new Date(currentMonth + "-01").toLocaleDateString(language === "es" ? "es-ES" : "en-US", {
-                  month: "long",
-                  year: "numeric",
-                })}
-              </div>
-              <Button size="icon" variant="outline" className="size-8.5 rounded-xl shrink-0" onClick={handleNextMonth}>
-                <ChevronRight className="size-3.5" />
-              </Button>
-            </div>
-          </div>
-        )}
-
-        <div>
-          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-            Search Worker / Trade
-          </label>
-          <div className="relative">
-            <Search className="size-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
-            <Input
-              placeholder="e.g. Carlos, Finisher..."
-              value={searchWorker}
-              onChange={(e) => setSearchWorker(e.target.value)}
-              className="h-8.5 pl-8 text-xs font-medium"
-            />
-          </div>
+        {/* Worker Search */}
+        <div className="relative">
+          <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Input
+            placeholder="Search workers by name or craft role..."
+            value={searchWorker}
+            onChange={(e) => setSearchWorker(e.target.value)}
+            className="h-9 pl-9 pr-8 text-xs font-medium rounded-xl bg-background border-border/80 shadow-2xs"
+          />
+          {searchWorker && (
+            <button
+              type="button"
+              onClick={() => setSearchWorker("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <X className="size-3" />
+            </button>
+          )}
         </div>
       </div>
 
       {/* VIEW 1: DAILY PUNCH-IN & ATTENDANCE SHEET */}
       {viewMode === "daily_punch" && (
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           {/* Quick Actions Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-primary/5 border border-primary/20 p-2.5 rounded-2xl">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-foreground">Quick Mark:</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-muted/40 border border-border/80 p-2.5 rounded-2xl">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs font-bold text-foreground mr-1">Quick Mark:</span>
               <button
                 type="button"
                 onClick={() => handleMarkAll("present")}
-                className="text-[10px] font-bold px-2 py-1 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600/20 rounded-lg border border-emerald-600/30 cursor-pointer"
+                className="text-xs font-bold px-2.5 py-1 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600/20 rounded-xl border border-emerald-600/30 cursor-pointer active:scale-95 transition-all"
               >
-                All Present (P)
+                ✓ All Present
               </button>
               <button
                 type="button"
                 onClick={() => handleMarkAll("absent")}
-                className="text-[10px] font-bold px-2 py-1 bg-rose-600/10 text-rose-700 dark:text-rose-400 hover:bg-rose-600/20 rounded-lg border border-rose-600/30 cursor-pointer"
+                className="text-xs font-bold px-2.5 py-1 bg-rose-600/10 text-rose-700 dark:text-rose-400 hover:bg-rose-600/20 rounded-xl border border-rose-600/30 cursor-pointer active:scale-95 transition-all"
               >
-                All Absent (A)
+                ✕ All Absent
               </button>
             </div>
 
@@ -341,22 +344,36 @@ export function WorkerAttendanceCalendarModule() {
               size="sm"
               onClick={handleSaveDailyAttendance}
               disabled={isSaving}
-              className="bg-primary text-primary-foreground text-xs font-bold gap-1.5 h-8.5 rounded-xl shadow-xs cursor-pointer ml-auto"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1.5 h-9 px-4 rounded-xl shadow-xs cursor-pointer active:scale-95 transition-all shrink-0 w-full sm:w-auto"
             >
               <Save className="size-3.5" />
-              {isSaving ? "Saving..." : "Save Today's Roster"}
+              <span>{isSaving ? "Saving..." : "Save Today's Roster"}</span>
             </Button>
           </div>
 
           {/* Worker List Cards */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {siteCrew.length === 0 ? (
-              <div className="p-8 text-center bg-card rounded-2xl border border-dashed border-border/80">
-                <HardHat className="size-8 mx-auto text-muted-foreground mb-2 opacity-50" />
-                <p className="text-xs font-bold text-foreground">No active workers found</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Try switching the job site filter or adding crew members from the Boss Portal.
-                </p>
+              <div className="p-8 text-center bg-card rounded-2xl border border-dashed border-border/80 space-y-3">
+                <HardHat className="size-10 mx-auto text-muted-foreground/50" />
+                <div>
+                  <p className="text-xs font-bold text-foreground">No workers found</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    {selectedJobSiteId !== "all"
+                      ? "No active workers are assigned to this jobsite."
+                      : "No active workers match your search query."}
+                  </p>
+                </div>
+                {selectedJobSiteId !== "all" && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSelectedJobSiteId("all")}
+                    className="text-xs font-bold rounded-xl"
+                  >
+                    View All Company Workers ({crew.length})
+                  </Button>
+                )}
               </div>
             ) : (
               siteCrew.map((worker) => {
@@ -365,16 +382,18 @@ export function WorkerAttendanceCalendarModule() {
                 const isAbsent = curEdit.status === "absent"
                 const isLate = curEdit.status === "late"
                 const isHalfDay = curEdit.status === "half_day"
+                const jobsite = jobsites.find((j) => j.id === worker.jobSiteId)
 
                 return (
                   <div
                     key={worker.id}
-                    className="p-3 rounded-2xl border border-border/80 bg-card shadow-xs transition-all space-y-2"
+                    className="p-3.5 rounded-2xl border border-border/80 bg-card shadow-2xs transition-all space-y-2.5"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="min-w-0 flex items-center gap-2.5">
+                    {/* Top Row: Avatar + Name/Trade + Jobsite Badge */}
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className={`size-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+                          className={`size-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
                             isPresent
                               ? "bg-emerald-500/15 text-emerald-700 border border-emerald-500/30"
                               : isAbsent
@@ -384,69 +403,80 @@ export function WorkerAttendanceCalendarModule() {
                               : "bg-sky-500/15 text-sky-700 border border-sky-500/30"
                           }`}
                         >
-                          {worker.name.charAt(0)}
+                          {worker.name
+                            .split(" ")
+                            .map((n: string) => n[0])
+                            .join("")
+                            .substring(0, 2)
+                            .toUpperCase()}
                         </div>
-                        <div className="truncate">
+                        <div className="min-w-0">
                           <p className="text-xs font-bold text-foreground truncate">{worker.name}</p>
-                          <p className="text-[10px] text-muted-foreground truncate">{worker.role}</p>
+                          <p className="text-[11px] text-muted-foreground truncate">{worker.role || "Craft Worker"}</p>
                         </div>
                       </div>
 
-                      {/* Status Toggle Buttons */}
-                      <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-xl border border-border/60">
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(worker.id, "present")}
-                          className={`px-2 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer ${
-                            isPresent
-                              ? "bg-emerald-600 text-white shadow-2xs"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          Present
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(worker.id, "late")}
-                          className={`px-2 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer ${
-                            isLate
-                              ? "bg-amber-500 text-white shadow-2xs"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          Late
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(worker.id, "half_day")}
-                          className={`px-2 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer ${
-                            isHalfDay
-                              ? "bg-sky-600 text-white shadow-2xs"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          Half Day
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(worker.id, "absent")}
-                          className={`px-2 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer ${
-                            isAbsent
-                              ? "bg-rose-600 text-white shadow-2xs"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          Absent
-                        </button>
-                      </div>
+                      {jobsite && (
+                        <span className="text-[10px] font-medium text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-md border border-border/50 truncate max-w-[130px] shrink-0">
+                          {jobsite.name}
+                        </span>
+                      )}
                     </div>
 
-                    {/* Check In Time & Notes */}
+                    {/* Middle Row: 4 Full-Width Segmented Status Buttons */}
+                    <div className="grid grid-cols-4 gap-1 bg-muted/50 p-1 rounded-xl border border-border/60 text-xs font-bold text-center">
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(worker.id, "present")}
+                        className={`py-1.5 px-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                          isPresent
+                            ? "bg-emerald-600 text-white shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Present
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(worker.id, "late")}
+                        className={`py-1.5 px-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                          isLate
+                            ? "bg-amber-500 text-white shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Late
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(worker.id, "half_day")}
+                        className={`py-1.5 px-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                          isHalfDay
+                            ? "bg-sky-600 text-white shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Half Day
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(worker.id, "absent")}
+                        className={`py-1.5 px-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                          isAbsent
+                            ? "bg-rose-600 text-white shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Absent
+                      </button>
+                    </div>
+
+                    {/* Bottom Row: Check In Time & Notes (when not absent) */}
                     {!isAbsent && (
                       <div className="flex items-center gap-2 pt-1 border-t border-border/40 text-xs">
                         <div className="flex items-center gap-1.5 text-muted-foreground text-[11px] shrink-0">
                           <Clock className="size-3 text-primary" />
-                          <span>Punch In:</span>
+                          <span className="hidden xs:inline">Punch In:</span>
                         </div>
                         <input
                           type="text"
@@ -457,8 +487,8 @@ export function WorkerAttendanceCalendarModule() {
                               [worker.id]: { ...curEdit, checkInTime: e.target.value },
                             }))
                           }
-                          placeholder="e.g. 06:45 AM"
-                          className="h-7 w-24 px-2 rounded-lg border border-border/80 bg-background text-[11px] font-semibold"
+                          placeholder="07:00 AM"
+                          className="h-7.5 w-24 px-2 rounded-lg border border-border/80 bg-background text-xs font-semibold text-center"
                         />
                         <input
                           type="text"
@@ -469,8 +499,8 @@ export function WorkerAttendanceCalendarModule() {
                               [worker.id]: { ...curEdit, notes: e.target.value },
                             }))
                           }
-                          placeholder="Optional notes (e.g. Gate pass delay)"
-                          className="h-7 flex-1 px-2.5 rounded-lg border border-border/80 bg-background text-[11px] placeholder:text-muted-foreground/60"
+                          placeholder="Notes (optional, e.g. Gate pass delay)"
+                          className="h-7.5 flex-1 px-2.5 rounded-lg border border-border/80 bg-background text-xs placeholder:text-muted-foreground/60 min-w-0"
                         />
                       </div>
                     )}

@@ -31,6 +31,9 @@ import {
   File,
   X,
   ChevronRight,
+  ChevronLeft,
+  Filter,
+  Check,
   Calendar,
   UserCheck,
   UserX,
@@ -44,6 +47,7 @@ import {
   ZoomIn,
   ShieldAlert,
   ClipboardList,
+  Clock,
   Search,
 } from "lucide-react"
 
@@ -454,35 +458,112 @@ export function BossDashboard() {
     return relevantSubmissions.filter((s) => s.moduleType === "daily_checklist")
   }, [relevantSubmissions])
 
+  // Date Navigation State for Checklist Audits
+  const todayDateStr = React.useMemo(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+  }, [])
+
+  const [selectedChecklistDate, setSelectedChecklistDate] = React.useState<string>(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+  })
+  const [showAllChecklistDates, setShowAllChecklistDates] = React.useState<boolean>(false)
+  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = React.useState(false)
+  const filterDropdownRef = React.useRef<HTMLDivElement | null>(null)
+
+  React.useEffect(() => {
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      if (filterDropdownRef.current && !filterDropdownRef.current.contains(e.target as Node)) {
+        setIsFilterDropdownOpen(false)
+      }
+    }
+    if (isFilterDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside)
+      document.addEventListener("touchstart", handleClickOutside)
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+      document.removeEventListener("touchstart", handleClickOutside)
+    }
+  }, [isFilterDropdownOpen])
+
+  const handlePrevDay = () => {
+    const d = new Date(selectedChecklistDate + "T00:00:00")
+    d.setDate(d.getDate() - 1)
+    const nextStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    setSelectedChecklistDate(nextStr)
+    setShowAllChecklistDates(false)
+  }
+
+  const handleNextDay = () => {
+    const d = new Date(selectedChecklistDate + "T00:00:00")
+    d.setDate(d.getDate() + 1)
+    const nextStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    setSelectedChecklistDate(nextStr)
+    setShowAllChecklistDates(false)
+  }
+
+  const formattedDateLabel = React.useMemo(() => {
+    if (selectedChecklistDate === todayDateStr) return "Today"
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, "0")}-${String(yesterday.getDate()).padStart(2, "0")}`
+    if (selectedChecklistDate === yStr) return "Yesterday"
+
+    try {
+      const parts = selectedChecklistDate.split("-").map(Number)
+      const d = new Date(parts[0], parts[1] - 1, parts[2])
+      return d.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    } catch {
+      return selectedChecklistDate
+    }
+  }, [selectedChecklistDate, todayDateStr])
+
+  const getSubDateStr = (sub: any): string => {
+    if (sub.createdAt) {
+      try {
+        const d = new Date(sub.createdAt)
+        if (!isNaN(d.getTime())) return d.toISOString().split("T")[0]
+      } catch {}
+    }
+    if (sub.data?.date) return sub.data.date
+    if (typeof sub.id === "string" && sub.id.startsWith("sub-")) {
+      const ts = parseInt(sub.id.replace("sub-", ""), 10)
+      if (!isNaN(ts) && ts > 1000000000000) {
+        return new Date(ts).toISOString().split("T")[0]
+      }
+    }
+    return todayDateStr
+  }
+
   const toolboxSubmissions = React.useMemo(() => {
     return relevantSubmissions.filter((s) => s.moduleType === "toolbox_talk")
   }, [relevantSubmissions])
 
   const filteredChecklistSubmissions = React.useMemo(() => {
     return checklistSubmissions.filter((s) => {
+      if (!showAllChecklistDates) {
+        const sDate = getSubDateStr(s)
+        if (sDate !== selectedChecklistDate) return false
+      }
       const failed = s.data?.failedCount ?? 0
       if (checklistFeedFilter === "flagged") return failed > 0
       if (checklistFeedFilter === "compliant") return failed === 0
       return true
     })
-  }, [checklistSubmissions, checklistFeedFilter])
+  }, [checklistSubmissions, showAllChecklistDates, selectedChecklistDate, checklistFeedFilter, todayDateStr])
 
   const filteredCrew = React.useMemo(() => {
-    return crew
-      .filter((worker) => {
-        if (crewStatusFilter === "active") return worker.active !== false
-        if (crewStatusFilter === "inactive") return worker.active === false
-        return true
-      })
-      .filter((worker) => {
-        if (!crewSearchQuery.trim()) return true
-        const q = crewSearchQuery.trim().toLowerCase()
-        const name = (worker.name || "").toLowerCase()
-        const role = (worker.role || "").toLowerCase()
-        const phone = (worker.phone || "").toLowerCase()
-        return name.includes(q) || role.includes(q) || phone.includes(q)
-      })
-  }, [crew, crewStatusFilter, crewSearchQuery])
+    return crew.filter((worker) => {
+      if (!crewSearchQuery.trim()) return true
+      const q = crewSearchQuery.trim().toLowerCase()
+      const name = (worker.name || "").toLowerCase()
+      const role = (worker.role || "").toLowerCase()
+      const phone = (worker.phone || "").toLowerCase()
+      return name.includes(q) || role.includes(q) || phone.includes(q)
+    })
+  }, [crew, crewSearchQuery])
 
   const filteredSubmissions = relevantSubmissions.filter((sub) => {
     if (filterType === "checklist") return sub.moduleType === "daily_checklist"
@@ -498,8 +579,9 @@ export function BossDashboard() {
   )
 
   return (
-    <div className="px-4 py-3 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-8">
-      {/* Boss Portal Header Card */}
+    <div className="px-4 py-3 space-y-4 animate-in fade-in duration-200 w-full max-w-full pb-4">
+      {/* Boss Portal Header Card (Crew Tab Only) */}
+      {activeTab === "crew" && (
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <Badge className="bg-primary text-white border-0 text-[10px] font-bold px-2.5 py-0.5 shadow-2xs">
@@ -536,7 +618,7 @@ export function BossDashboard() {
           <div
             onClick={() => selectTab("checklists")}
             className={`p-2 rounded-2xl border transition-all cursor-pointer ${
-              activeTab === "checklists"
+              (activeTab as string) === "checklists"
                 ? "bg-primary/10 border-primary/40 shadow-xs ring-1 ring-primary/30"
                 : "bg-card/90 border-border/60 hover:bg-muted/40"
             }`}
@@ -548,7 +630,7 @@ export function BossDashboard() {
           <div
             onClick={() => selectTab("toolbox")}
             className={`p-2 rounded-2xl border transition-all cursor-pointer ${
-              activeTab === "toolbox"
+              (activeTab as string) === "toolbox"
                 ? "bg-emerald-500/10 border-emerald-500/40 shadow-xs ring-1 ring-emerald-500/30"
                 : "bg-card/90 border-border/60 hover:bg-muted/40"
             }`}
@@ -560,7 +642,7 @@ export function BossDashboard() {
           <div
             onClick={() => selectTab("certifications")}
             className={`p-2 rounded-2xl border transition-all cursor-pointer ${
-              activeTab === "certifications"
+              (activeTab as string) === "certifications"
                 ? "bg-amber-500/10 border-amber-500/40 shadow-xs ring-1 ring-amber-500/30"
                 : "bg-card/90 border-border/60 hover:bg-muted/40"
             }`}
@@ -570,132 +652,31 @@ export function BossDashboard() {
           </div>
         </div>
       </div>
-
-      {/* Sleek Minimal Tab Strip */}
-      <div className="flex items-center gap-1 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-semibold overflow-x-auto no-scrollbar">
-        <button
-          type="button"
-          onClick={() => selectTab("crew")}
-          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-            activeTab === "crew"
-              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Users className="size-3.5 text-primary" />
-          <span>Crew ({crew.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => selectTab("checklists")}
-          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-            activeTab === "checklists"
-              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <ClipboardList className="size-3.5 text-primary" />
-          <span>Checklists ({checklistSubmissions.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => selectTab("toolbox")}
-          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-            activeTab === "toolbox"
-              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <FileCheck className="size-3.5 text-emerald-600" />
-          <span>Toolbox ({toolboxSubmissions.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            selectTab("feed")
-            setFilterType("all")
-          }}
-          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-            activeTab === "feed"
-              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <FileText className="size-3.5 text-sky-600" />
-          <span>All Logs</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => selectTab("certifications")}
-          className={`shrink-0 py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-            activeTab === "certifications"
-              ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Award className="size-3.5 text-amber-600" />
-          <span>Certifications</span>
-        </button>
-      </div>
+      )}
 
       {/* TAB 1: CREW WORKFORCE MANAGEMENT (PRIMARY TAB) */}
       {activeTab === "crew" && (
         <div className="space-y-3 animate-in fade-in duration-200">
-          {/* Minimal Executive Action Toolbar */}
+          {/* Executive Action Toolbar */}
           <div className="flex items-center justify-between gap-2 pt-0.5">
-            {/* Status Filter (All / Active / Inactive) */}
-            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-muted/60 border border-border/60 text-xs">
-              <button
-                type="button"
-                onClick={() => setCrewStatusFilter("all")}
-                className={`py-1 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  crewStatusFilter === "all"
-                    ? "bg-background text-foreground font-bold shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                All <span className="text-[10px] opacity-75 font-mono">({crew.length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCrewStatusFilter("active")}
-                className={`py-1 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                  crewStatusFilter === "active"
-                    ? "bg-background text-emerald-700 font-bold shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
-                Active <span className="text-[10px] opacity-75 font-mono">({crew.filter((w) => w.active !== false).length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCrewStatusFilter("inactive")}
-                className={`py-1 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                  crewStatusFilter === "inactive"
-                    ? "bg-background text-rose-700 font-bold shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />
-                Inactive <span className="text-[10px] opacity-75 font-mono">({crew.filter((w) => w.active === false).length})</span>
-              </button>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold tracking-tight text-foreground">Crew Roster</h2>
+              <span className="text-[11px] font-semibold text-muted-foreground bg-muted/80 px-2 py-0.5 rounded-full border border-border/60">
+                {crew.length}
+              </span>
             </div>
 
-            {/* Quick Actions (Icons + Primary Add Worker) */}
+            {/* Quick Actions */}
             <div className="flex items-center gap-1.5 shrink-0">
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setIsBulkImportOpen(true)}
                 title="Import Excel Roster"
-                className="size-8.5 p-0 rounded-xl border-border/80 text-muted-foreground hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-500/10 transition-all cursor-pointer"
+                className="h-8.5 px-2.5 rounded-xl border-border/80 text-muted-foreground hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-500/10 transition-all cursor-pointer text-xs font-semibold gap-1.5"
               >
-                <FileSpreadsheet className="size-4 text-emerald-600" />
+                <FileSpreadsheet className="size-3.5 text-emerald-600" />
+                <span className="hidden sm:inline">Import</span>
               </Button>
 
               <Button
@@ -703,9 +684,10 @@ export function BossDashboard() {
                 variant="outline"
                 onClick={() => navigate('/modules/worker-attendance')}
                 title="Attendance & Roster Calendar"
-                className="size-8.5 p-0 rounded-xl border-border/80 text-muted-foreground hover:text-sky-700 hover:border-sky-300 hover:bg-sky-500/10 transition-all cursor-pointer"
+                className="h-8.5 px-2.5 rounded-xl border-border/80 text-muted-foreground hover:text-sky-700 hover:border-sky-300 hover:bg-sky-500/10 transition-all cursor-pointer text-xs font-semibold gap-1.5"
               >
-                <Calendar className="size-4 text-sky-600" />
+                <Calendar className="size-3.5 text-sky-600" />
+                <span className="hidden sm:inline">Calendar</span>
               </Button>
 
               <Button
@@ -842,69 +824,164 @@ export function BossDashboard() {
 
       {/* TAB: DAILY SAFETY CHECKLIST AUDITS (CLIENT MANAGEMENT / BOSS VIEW) */}
       {activeTab === "checklists" && (
-        <div className="space-y-3.5 animate-in fade-in duration-200">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 pb-0.5">
-            <div>
-              <h3 className="text-sm sm:text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                <ClipboardList className="size-4 text-primary" />
-                Daily Safety Checklist Audits
-              </h3>
-              <p className="text-xs text-muted-foreground font-medium">
-                Foreman field submissions, itemized checkpoint reviews & signed Cal/OSHA PDFs
-              </p>
+        <div className="space-y-3 animate-in fade-in duration-200 min-h-[360px]">
+          {/* Row 1: Clean Section Title */}
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-center gap-2">
+              <ClipboardList className="size-4 text-primary shrink-0" />
+              <h2 className="text-sm font-bold text-foreground">Safety Checklists</h2>
+              <span className="text-[11px] font-semibold text-muted-foreground bg-muted/80 px-2 py-0.5 rounded-full border border-border/60">
+                {checklistSubmissions.length}
+              </span>
             </div>
+          </div>
 
-            {/* Quick Filter Chips */}
-            <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border/60 text-xs self-start sm:self-auto">
+          {/* Row 2: Date Stepper & Custom Filter Icon Button */}
+          <div className="flex items-center justify-between gap-2">
+            {/* Left: Date Stepper */}
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold">
               <button
                 type="button"
-                onClick={() => setChecklistFeedFilter("all")}
-                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                  checklistFeedFilter === "all"
+                onClick={handlePrevDay}
+                title="Previous Day"
+                className="size-7 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="size-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAllChecklistDates(false)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  !showAllChecklistDates
                     ? "bg-background text-foreground shadow-2xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                All ({checklistSubmissions.length})
+                {formattedDateLabel}
               </button>
+
               <button
                 type="button"
-                onClick={() => setChecklistFeedFilter("flagged")}
-                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                  checklistFeedFilter === "flagged"
-                    ? "bg-rose-500/15 text-rose-700 shadow-2xs"
-                    : "text-muted-foreground hover:text-rose-600"
-                }`}
+                onClick={handleNextDay}
+                title="Next Day"
+                className="size-7 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
               >
-                Flagged (
-                {checklistSubmissions.filter((s) => (s.data?.failedCount || 0) > 0).length})
+                <ChevronRight className="size-3.5" />
               </button>
+            </div>
+
+            {/* Right: Custom Filter Icon & Popup Menu */}
+            <div className="relative" ref={filterDropdownRef}>
               <button
                 type="button"
-                onClick={() => setChecklistFeedFilter("compliant")}
-                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                  checklistFeedFilter === "compliant"
-                    ? "bg-emerald-500/15 text-emerald-700 shadow-2xs"
-                    : "text-muted-foreground hover:text-emerald-600"
+                onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
+                className={`size-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer shadow-2xs relative ${
+                  checklistFeedFilter !== "all"
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-card hover:bg-muted/80 text-muted-foreground hover:text-foreground border-border/80"
                 }`}
+                title="Filter Audits"
               >
-                Clean (
-                {checklistSubmissions.filter((s) => (s.data?.failedCount || 0) === 0).length})
+                <Filter className="size-4" />
+                {checklistFeedFilter !== "all" && (
+                  <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-background" />
+                )}
               </button>
+
+              {/* Custom Popover Dropdown */}
+              {isFilterDropdownOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-48 rounded-2xl bg-card border border-border/80 shadow-xl p-1.5 z-50 space-y-0.5 animate-in fade-in zoom-in-95 duration-150">
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2.5 py-1">
+                    Audit Status
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChecklistFeedFilter("all")
+                      setIsFilterDropdownOpen(false)
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-xl font-medium transition-colors cursor-pointer ${
+                      checklistFeedFilter === "all"
+                        ? "bg-primary/10 text-primary font-bold"
+                        : "text-foreground hover:bg-muted/60"
+                    }`}
+                  >
+                    <span>All Audits</span>
+                    {checklistFeedFilter === "all" && <Check className="size-3.5 text-primary" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChecklistFeedFilter("flagged")
+                      setIsFilterDropdownOpen(false)
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-xl font-medium transition-colors cursor-pointer ${
+                      checklistFeedFilter === "flagged"
+                        ? "bg-rose-500/15 text-rose-700 font-bold"
+                        : "text-foreground hover:bg-muted/60"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span className="size-1.5 rounded-full bg-rose-500" />
+                      <span>Flagged Deficiencies</span>
+                    </span>
+                    {checklistFeedFilter === "flagged" && <Check className="size-3.5 text-rose-600" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChecklistFeedFilter("compliant")
+                      setIsFilterDropdownOpen(false)
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-xl font-medium transition-colors cursor-pointer ${
+                      checklistFeedFilter === "compliant"
+                        ? "bg-emerald-500/15 text-emerald-700 font-bold"
+                        : "text-foreground hover:bg-muted/60"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span className="size-1.5 rounded-full bg-emerald-500" />
+                      <span>100% Compliant</span>
+                    </span>
+                    {checklistFeedFilter === "compliant" && <Check className="size-3.5 text-emerald-600" />}
+                  </button>
+
+
+                </div>
+              )}
             </div>
           </div>
 
           {filteredChecklistSubmissions.length === 0 ? (
-            <div className="rounded-3xl border-2 border-dashed border-border/80 bg-card/60 p-8 text-center space-y-3">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <ClipboardList className="size-6 stroke-[2]" />
+            <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-6 text-center space-y-2.5">
+              <div className="mx-auto flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <ClipboardList className="size-5 stroke-[2]" />
               </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-foreground">No Checklist Audits Found</h4>
-                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  When site foremen submit 20-item daily safety checklists from the field, they will appear here in real-time with full itemized markings, photo attachments, and digital signatures.
+              <div className="space-y-0.5">
+                <h4 className="text-xs font-bold text-foreground">
+                  {showAllChecklistDates ? "No Checklist Audits Found" : `No Audits for ${formattedDateLabel}`}
+                </h4>
+                <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
+                  {showAllChecklistDates
+                    ? "When site foremen submit 20-item daily checklists, they will appear here in real-time."
+                    : `No safety checklist was submitted for ${selectedChecklistDate}. Use the date arrows or click All to browse past audits.`}
                 </p>
               </div>
+              {!showAllChecklistDates && checklistSubmissions.length > 0 && (
+                <div className="pt-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowAllChecklistDates(true)}
+                    className="text-xs font-bold h-8 px-3 rounded-xl border-border/80 cursor-pointer"
+                  >
+                    View All Past Audits ({checklistSubmissions.length})
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
@@ -939,6 +1016,27 @@ export function BossDashboard() {
                               100% COMPLIANT
                             </Badge>
                           )}
+                          {/* Super Admin Review Status */}
+                          {sub.approvalStatus === "approved" && (
+                            <Badge className="bg-emerald-500/15 text-emerald-700 border-emerald-500/30 text-[10px] font-bold gap-1 shadow-2xs">
+                              <CheckCircle2 className="size-2.5" /> Certified by Admin
+                            </Badge>
+                          )}
+                          {sub.approvalStatus === "revision_requested" && (
+                            <Badge className="bg-amber-500/15 text-amber-700 border-amber-500/30 text-[10px] font-bold gap-1 shadow-2xs">
+                              <AlertTriangle className="size-2.5" /> Revision Required
+                            </Badge>
+                          )}
+                          {sub.approvalStatus === "rejected" && (
+                            <Badge className="bg-rose-500/15 text-rose-700 border-rose-500/30 text-[10px] font-bold gap-1 shadow-2xs">
+                              <X className="size-2.5" /> Rejected by Admin
+                            </Badge>
+                          )}
+                          {(!sub.approvalStatus || sub.approvalStatus === "pending_approval") && (
+                            <Badge variant="outline" className="bg-sky-500/10 text-sky-700 border-sky-500/20 text-[10px] font-medium gap-1">
+                              <Clock className="size-2.5" /> Pending Admin Review
+                            </Badge>
+                          )}
                           <span className="text-[10.5px] text-muted-foreground font-mono">
                             {sub.timestamp}
                           </span>
@@ -961,6 +1059,17 @@ export function BossDashboard() {
                         Synced
                       </Badge>
                     </div>
+
+                    {/* Admin Feedback Alert */}
+                    {sub.approvalNotes && (
+                      <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-900 text-[11px]">
+                        <AlertTriangle className="size-3.5 shrink-0 mt-0.5 text-amber-600" />
+                        <div>
+                          <span className="font-bold">Super Admin Reviewer Note: </span>
+                          <span>{sub.approvalNotes}</span>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Metadata & Scope Box */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-xl bg-muted/40 border border-border/50 text-xs">
@@ -1040,16 +1149,14 @@ export function BossDashboard() {
 
       {/* TAB: TOOLBOX TALKS VIEW */}
       {activeTab === "toolbox" && (
-        <div className="space-y-3.5 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between pt-1 pb-0.5">
-            <div>
-              <h3 className="text-sm sm:text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                <FileCheck className="size-4 text-emerald-600" />
-                Toolbox Safety Meetings
-              </h3>
-              <p className="text-xs text-muted-foreground font-medium">
-                Mandatory weekly tailgate meetings, signed attendance rosters & Cal/OSHA logs
-              </p>
+        <div className="space-y-3 animate-in fade-in duration-200">
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-center gap-2">
+              <FileCheck className="size-4 text-emerald-600" />
+              <h2 className="text-sm font-bold text-foreground">Toolbox Talks</h2>
+              <span className="text-[11px] font-semibold text-muted-foreground bg-muted/80 px-2 py-0.5 rounded-full border border-border/60">
+                {toolboxSubmissions.length}
+              </span>
             </div>
           </div>
 

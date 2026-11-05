@@ -46,7 +46,7 @@ export function MobileFrame({ children }: { children: React.ReactNode }) {
         <main
           ref={mainRef}
           className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-background/50 relative w-full overscroll-contain ${
-            isLoginPage ? "p-0" : "pb-6"
+            isLoginPage ? "p-0" : "pb-1"
           }`}
         >
           {children}

@@ -267,8 +267,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const cloudJobsites = await jobsitesService.fetchAll(compName)
           if (cloudJobsites && cloudJobsites.length > 0) {
             setJobsites(cloudJobsites)
-            if (!activeJobId || !cloudJobsites.some((j: any) => j.id === activeJobId)) {
-              setActiveJobId(cloudJobsites[0].id)
+            const realJobs = cloudJobsites.filter((j: any) => !j.name?.startsWith("#") && !j.id?.startsWith("#"))
+            if (!activeJobId || !cloudJobsites.some((j: any) => j.id === activeJobId) || activeJobId.startsWith("#")) {
+              setActiveJobId((realJobs[0] || cloudJobsites[0]).id)
             }
           }
         } catch (err) {
@@ -861,6 +862,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }),
       syncStatus: isDraft ? "draft" : isOnline ? "synced" : "pending",
       pdfGenerated: true,
+      createdAt: new Date().toISOString(),
     }
 
     setSubmissions((prev) => [newRecord, ...prev])
