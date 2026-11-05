@@ -626,87 +626,94 @@ export function BossDashboard() {
       {/* TAB 1: CREW WORKFORCE MANAGEMENT (PRIMARY TAB) */}
       {activeTab === "crew" && (
         <div className="space-y-3.5 animate-in fade-in duration-200">
-          {/* Clean Aligned Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 pb-0.5">
-            <div className="space-y-0.5">
-              <h3 className="text-sm sm:text-base font-black text-foreground tracking-wide uppercase">
-                Crew Workers List
+          {/* Section Title & Counter */}
+          <div className="flex items-center justify-between pt-1 pb-0.5">
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
+                <Users className="size-4 text-primary" />
+                Crew Workforce Roster
               </h3>
               <p className="text-xs text-muted-foreground font-medium">
                 Registered field crew for foreman daily attendance
               </p>
             </div>
-            
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => navigate('/modules/worker-attendance')}
-                className="flex-1 sm:flex-none text-xs font-bold h-9 px-3 gap-1.5 border-sky-500/30 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
-              >
-                <Calendar className="size-3.5 text-sky-600 shrink-0" />
-                <span className="truncate">Roster Calendar</span>
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => setIsAddWorkerSheetOpen(true)}
-                className="flex-1 sm:flex-none text-xs font-bold h-9 px-3.5 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
-              >
-                <Plus className="size-4 stroke-[2.5] shrink-0" />
-                <span className="truncate">Add Worker</span>
-              </Button>
-            </div>
+            <Badge variant="outline" className="text-xs font-mono font-bold py-1 px-2.5">
+              {crew.length} Crew Total
+            </Badge>
+          </div>
+          
+          {/* 3 Executive Action Buttons */}
+          <div className="grid grid-cols-3 gap-2">
+            <Button
+              size="sm"
+              onClick={() => setIsAddWorkerSheetOpen(true)}
+              className="text-xs font-bold h-9 px-2 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
+            >
+              <Plus className="size-3.5 stroke-[2.5] shrink-0" />
+              <span className="truncate">Add Worker</span>
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsBulkImportOpen(true)}
+              className="text-xs font-bold h-9 px-2 gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20 shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
+            >
+              <FileSpreadsheet className="size-3.5 text-emerald-600 shrink-0" />
+              <span className="truncate">Import Excel</span>
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => navigate('/modules/worker-attendance')}
+              className="text-xs font-bold h-9 px-2 gap-1.5 border-sky-500/30 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 shadow-xs rounded-xl cursor-pointer active:scale-95 transition-all"
+            >
+              <Calendar className="size-3.5 text-sky-600 shrink-0" />
+              <span className="truncate">Calendar</span>
+            </Button>
           </div>
 
-          {/* Clean Quick Actions & Filters Bar */}
-          <div className="flex items-center gap-2">
-            {/* Quick Active / Inactive Filter Chips */}
-            <div className="flex-1 flex items-center gap-1 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setCrewStatusFilter("all")}
-                className={`flex-1 py-1.5 rounded-xl text-center text-xs transition-all cursor-pointer ${
-                  crewStatusFilter === "all"
-                    ? "bg-background text-foreground font-bold shadow-xs border border-border/80"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                All ({crew.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setCrewStatusFilter("active")}
-                className={`flex-1 py-1.5 rounded-xl text-center text-xs transition-all cursor-pointer ${
-                  crewStatusFilter === "active"
-                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold shadow-xs border border-emerald-500/30"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Active ({crew.filter((w) => w.active !== false).length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setCrewStatusFilter("inactive")}
-                className={`flex-1 py-1.5 rounded-xl text-center text-xs transition-all cursor-pointer ${
-                  crewStatusFilter === "inactive"
-                    ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold shadow-xs border border-rose-500/30"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Inactive ({crew.filter((w) => w.active === false).length})
-              </button>
-            </div>
-
-            {/* Clean Import Excel Action Button */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsBulkImportOpen(true)}
-              className="h-9 px-3 gap-1.5 border-border/80 text-foreground hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:hover:bg-emerald-950/40 shadow-2xs rounded-xl cursor-pointer text-xs font-bold shrink-0 transition-all"
+          {/* Full-Width Status Filter Segment Bar (No awkward wrapping!) */}
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-muted/60 border border-border/70 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setCrewStatusFilter("all")}
+              className={`py-2 px-1 rounded-xl text-center text-xs transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                crewStatusFilter === "all"
+                  ? "bg-background text-foreground font-black shadow-xs border border-border/80"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
             >
-              <FileSpreadsheet className="size-4 text-emerald-600" />
-              <span>Import Excel</span>
-            </Button>
+              <span>All Workers</span>
+              <span className="text-[10px] font-mono opacity-80">({crew.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCrewStatusFilter("active")}
+              className={`py-2 px-1 rounded-xl text-center text-xs transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                crewStatusFilter === "active"
+                  ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-black shadow-xs border border-emerald-500/30"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
+              <span>Active</span>
+              <span className="text-[10px] font-mono">({crew.filter((w) => w.active !== false).length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCrewStatusFilter("inactive")}
+              className={`py-2 px-1 rounded-xl text-center text-xs transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                crewStatusFilter === "inactive"
+                  ? "bg-rose-500/15 text-rose-800 dark:text-rose-300 font-black shadow-xs border border-rose-500/30"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />
+              <span>Inactive</span>
+              <span className="text-[10px] font-mono">({crew.filter((w) => w.active === false).length})</span>
+            </button>
           </div>
 
           {/* Clean Workers List or Empty State */}
@@ -747,14 +754,14 @@ export function BossDashboard() {
                         setSelectedWorker(worker)
                         setIsWorkerDetailsOpen(true)
                       }}
-                      className={`p-3.5 rounded-2xl border bg-card space-y-2 text-xs shadow-2xs hover:border-primary/50 hover:shadow-xs transition-all cursor-pointer active:scale-[0.99] group ${
-                        isActive ? "border-border" : "border-border/60 bg-muted/20 opacity-80"
+                      className={`p-3.5 rounded-2xl border bg-card space-y-2.5 text-xs shadow-2xs hover:border-primary/50 hover:shadow-xs transition-all cursor-pointer active:scale-[0.99] group ${
+                        isActive ? "border-border/80" : "border-border/60 bg-muted/20 opacity-80"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0">
                           <div
-                            className={`flex size-9 items-center justify-center rounded-xl font-bold text-xs shrink-0 transition-colors ${
+                            className={`flex size-10 items-center justify-center rounded-2xl font-black text-xs shrink-0 transition-colors ${
                               isActive
                                 ? "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white"
                                 : "bg-muted text-muted-foreground"
@@ -767,57 +774,53 @@ export function BossDashboard() {
                               .substring(0, 2)
                               .toUpperCase()}
                           </div>
-                          <div className="min-w-0">
+                          <div className="min-w-0 space-y-0.5">
                             <div className="flex items-center gap-1.5">
-                              <h4 className="font-bold text-foreground leading-snug group-hover:text-primary transition-colors truncate">
+                              <h4 className="font-bold text-sm text-foreground leading-snug group-hover:text-primary transition-colors truncate">
                                 {worker.name}
                               </h4>
-                              <ChevronRight className="size-3 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+                              <ChevronRight className="size-3.5 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
                             </div>
-                            <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-0.5 truncate">
+                            <p className="text-xs text-muted-foreground flex items-center gap-1.5 truncate">
                               <Briefcase className="size-3 text-primary shrink-0" />
-                              <span className="truncate">{worker.role}</span>
+                              <span className="truncate font-medium">{worker.role}</span>
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-[9.5px] px-2 py-0.5 rounded-md font-semibold bg-primary/10 text-primary border border-primary/20 max-w-[100px] truncate">
-                            {jobsites.find((j) => j.id === worker.jobSiteId)?.name.split(" ")[0] || "Apex"}
-                          </span>
-
-                          {/* Dynamic Active / Inactive Interactive Pill */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              toggleWorkerActiveStatus(worker.id)
-                            }}
-                            title={`Click to mark ${isActive ? "Inactive" : "Active"}`}
-                            className={`flex items-center gap-1 text-[9.5px] font-bold px-2 py-0.5 rounded-full border transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95 ${
-                              isActive
-                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25"
-                                : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/25"
+                        {/* Dynamic Active / Inactive Interactive Pill */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggleWorkerActiveStatus(worker.id)
+                          }}
+                          title={`Click to mark ${isActive ? "Inactive" : "Active"}`}
+                          className={`flex items-center gap-1.5 text-[10.5px] font-bold px-2.5 py-1 rounded-full border transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95 shrink-0 ${
+                            isActive
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25"
+                              : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/25"
+                          }`}
+                        >
+                          <span
+                            className={`size-1.5 rounded-full ${
+                              isActive ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
                             }`}
-                          >
-                            <span
-                              className={`size-1.5 rounded-full ${
-                                isActive ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
-                              }`}
-                            />
-                            <span>{isActive ? "Active" : "Inactive"}</span>
-                          </button>
-                        </div>
+                          />
+                          <span>{isActive ? "Active" : "Inactive"}</span>
+                        </button>
                       </div>
 
-                      <div className="flex items-center justify-between pt-1.5 border-t border-border/60 text-[10.5px] text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Phone className="size-3 text-muted-foreground" />
-                          <span>{worker.phone || "(555) 000-0000"}</span>
+                      <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px] text-muted-foreground">
+                        <span className="flex items-center gap-1 text-foreground font-medium truncate max-w-[150px]">
+                          <Building2 className="size-3 text-primary shrink-0" />
+                          <span className="truncate">
+                            {jobsites.find((j) => j.id === worker.jobSiteId)?.name || "Jobsite Alpha"}
+                          </span>
                         </span>
 
-                        <span className="flex items-center gap-1 font-semibold text-emerald-700">
-                          <ShieldCheck className="size-3 text-emerald-600" />
+                        <span className="flex items-center gap-1 font-semibold text-emerald-700 shrink-0">
+                          <ShieldCheck className="size-3.5 text-emerald-600" />
                           <span>OSHA Verified</span>
                         </span>
                       </div>
