@@ -31,8 +31,7 @@ export const coiService = {
               if (payload.type === "STATUS_UPDATE") {
                 list = list.map((item) => {
                   const isMatch =
-                    payload.id === "ALL" ||
-                    item.id === payload.id ||
+                    (payload.id && payload.id !== "ALL" && item.id === payload.id) ||
                     (payload.holderName && item.holderName?.toLowerCase().trim() === payload.holderName?.toLowerCase().trim())
 
                   if (isMatch) {
@@ -74,7 +73,7 @@ export const coiService = {
     localStorage.setItem("service_safety_coi_requests", JSON.stringify(list))
 
     if (jobSiteId) {
-      return list.filter((r) => r.jobSiteId === jobSiteId || r.jobNumber === "TST-2026-TEST" || !r.jobSiteId)
+      return list.filter((r) => r.jobSiteId === jobSiteId)
     }
     return list
   },

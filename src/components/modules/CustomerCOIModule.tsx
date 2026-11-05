@@ -88,12 +88,12 @@ export function CustomerCOIModule() {
       setDeliveryEmail(activeJob.gcEmail || "")
     }
     loadHistory()
-  }, [activeJob?.id])
+  }, [activeJob?.id, role])
 
   const loadHistory = async () => {
     setIsLoadingHistory(true)
-    // If Boss role: fetch all company-wide requests. If Foreman: fetch only current site requests.
-    const siteFilter = role === "boss" ? undefined : activeJob?.id
+    // Both Boss and Foreman see their active site requests by default, but Boss can also see site badge
+    const siteFilter = activeJob?.id
     const data = await coiService.fetchRequests(siteFilter)
     setHistory(data)
     setIsLoadingHistory(false)
@@ -708,14 +708,20 @@ export function CustomerCOIModule() {
                     <span className="text-[10.5px] text-muted-foreground">
                       Requested by: {req.requestedByName}
                     </span>
-                    <Button
-                      size="sm"
-                      onClick={() => downloadAcord25Pdf(req)}
-                      className="h-8 rounded-xl bg-primary text-white text-xs font-bold gap-1.5 cursor-pointer shadow-xs"
-                    >
-                      <FileText className="size-3.5" />
-                      View Official ACORD 25 PDF
-                    </Button>
+                    {req.status === "issued" ? (
+                      <Button
+                        size="sm"
+                        onClick={() => downloadAcord25Pdf(req)}
+                        className="h-8 rounded-xl bg-primary text-white text-xs font-bold gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        <FileText className="size-3.5" />
+                        Download ACORD 25 PDF
+                      </Button>
+                    ) : (
+                      <Badge variant="outline" className="text-[10px] text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/30">
+                        Awaiting Underwriter
+                      </Badge>
+                    )}
                   </div>
                 </div>
               ))}
