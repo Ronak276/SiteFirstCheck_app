@@ -65,7 +65,6 @@ export const submissionsService = {
           signatureUri: record.signatureUri || (record as any).signature_uri || record.data?.signatureUri,
           foremanName: record.foremanName,
         },
-        signature_uri: record.signatureUri || (record as any).signature_uri,
         recipients: record.recipients,
       })
 
