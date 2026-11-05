@@ -236,6 +236,57 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (isActive) setIsAuthenticated(false)
           return
         }
+
+        // Check if user is deactivated or access revoked
+        const profileStatus = (profile as any)?.status
+        if (profileStatus === "inactive" || profileStatus === "deactivated") {
+          console.warn("[AppContext] User profile is deactivated. Logging out immediately.")
+          await authService.signOut()
+          if (isActive) {
+            setIsAuthenticated(false)
+            try { localStorage.removeItem("service_safety_session") } catch {}
+            showToast(
+              "Access Revoked",
+              "Your account has been deactivated. Please contact your administrator.",
+              "error"
+            )
+            navigate("/login", { replace: true })
+          }
+          return
+        }
+
+        // Realtime instant revocation listener on this user's profile
+        try {
+          supabase
+            .channel('user_revocation_watch_' + user.id)
+            .on(
+              'postgres_changes',
+              {
+                event: 'UPDATE',
+                schema: 'public',
+                table: 'profiles',
+                filter: 'id=eq.' + user.id,
+              },
+              async (payload: any) => {
+                const newStatus = payload.new?.status
+                if (newStatus === 'inactive' || newStatus === 'deactivated') {
+                  console.warn('[AppContext] Realtime: User account revoked by Admin!')
+                  await authService.signOut()
+                  try { localStorage.removeItem('service_safety_session') } catch {}
+                  setIsAuthenticated(false)
+                  showToast(
+                    'Access Revoked',
+                    'Your account has been deactivated. Please contact your administrator.',
+                    'error'
+                  )
+                  navigate('/login', { replace: true })
+                }
+              }
+            )
+            .subscribe()
+        } catch (e) {
+          console.warn('[AppContext] Could not set up Realtime revocation listener:', e)
+        }
         if (!isActive) return
         setIsAuthenticated(true)
         const compName = profile?.companyName || ""
@@ -510,6 +561,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (data?.user) {
         const profile = await authService.getUserProfile(data.user.id)
         const finalRole: UserRole = profile?.role || userRole || (email.toLowerCase().includes("boss") ? "boss" : "foreman")
+
+        // Check if user is deactivated or revoked
+        const profileStatus = (profile as any)?.status
+        if (profileStatus === "inactive" || profileStatus === "deactivated") {
+          await authService.signOut()
+          setIsAuthenticated(false)
+          try { localStorage.removeItem("service_safety_session") } catch {}
+          showToast(
+            "Account Deactivated",
+            "Your account has been deactivated. Please contact your administrator.",
+            "error"
+          )
+          throw new Error("Your account has been deactivated. Please contact your administrator.")
+        }
 
         // Restrict Super-Admin from Mobile App
         if (finalRole === "super_admin") {
