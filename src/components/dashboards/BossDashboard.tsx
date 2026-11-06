@@ -1391,109 +1391,96 @@ export function BossDashboard() {
                     key={sub.id}
                     className="rounded-2xl border border-border/70 bg-card p-4 space-y-3 shadow-xs transition-all"
                   >
-                    {/* Top Row: Certification, Status & Compact Action Buttons */}
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {sub.approvalStatus === "approved" ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
-                            <CheckCircle2 className="size-3 text-emerald-600" />
-                            Certified by Admin
+                    {/* 1. Header Card Top: Title & Action Group */}
+                    <div className="flex items-start justify-between gap-3 pb-3 border-b border-border/50">
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                            Shift Audit
                           </span>
-                        ) : sub.approvalStatus === "revision_requested" ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/30 animate-pulse">
-                            <AlertTriangle className="size-3 text-amber-600" />
-                            Revision Required
+                          <span className="text-[11px] text-muted-foreground font-mono">
+                            {sub.timestamp}
                           </span>
-                        ) : sub.approvalStatus === "rejected" ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-700 border border-rose-500/30">
-                            <X className="size-3 text-rose-600" />
-                            Rejected by Admin
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/10 text-sky-700 border border-sky-500/20">
-                            <Clock className="size-3 text-sky-600" />
-                            Pending Review
-                          </span>
-                        )}
+                        </div>
 
-                        {failedCount > 0 ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500/15 text-rose-700 border border-rose-500/30">
-                            {failedCount} Deficiencies
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
-                            100% Compliant
-                          </span>
-                        )}
+                        <h3 className="text-base font-bold text-foreground leading-snug">
+                          Daily Site Safety Inspection
+                        </h3>
 
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold text-muted-foreground bg-muted/60">
-                          <CheckCircle2 className="size-2.5 text-emerald-600" />
-                          Synced
-                        </span>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <span className="text-foreground font-semibold flex items-center gap-1 shrink-0">
+                            <HardHat className="size-3.5 text-amber-600 shrink-0" />
+                            {sub.foremanName}
+                          </span>
+                          <span>•</span>
+                          <span className="truncate" title={area}>
+                            {area}
+                          </span>
+                        </div>
                       </div>
 
-                      {/* Top Action Buttons (Compact & Sleek) */}
-                      <div className="flex items-center gap-1.5 ml-auto">
-                        <Button
-                          variant="outline"
-                          size="sm"
+                      {/* Header Actions: Print & PDF */}
+                      <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                        <button
+                          type="button"
                           onClick={() => openReportPrintPreview(sub, job, sub.signatureUri || sub.data?.signatureUri)}
-                          className="h-7 px-2.5 text-[11px] font-semibold gap-1 rounded-lg border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                          className="size-8 rounded-xl border border-border/70 hover:bg-muted/70 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
                           title="Print official report"
                         >
-                          <Printer className="size-3" />
-                          <span className="hidden sm:inline">Print</span>
-                        </Button>
+                          <Printer className="size-3.5" />
+                        </button>
                         <Button
                           size="sm"
                           onClick={() => downloadComplianceReportPDF(sub, job, sub.signatureUri || sub.data?.signatureUri)}
-                          className="h-7 px-3 text-[11px] font-bold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg shadow-2xs cursor-pointer active:scale-95 transition-all"
+                          className="h-8 px-3 text-xs font-bold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-xs cursor-pointer active:scale-95 transition-all"
                         >
-                          <Download className="size-3" />
-                          <span>PDF Report</span>
+                          <Download className="size-3.5" />
+                          <span>PDF</span>
                         </Button>
                       </div>
                     </div>
 
-                    {/* Inspection Details Sub-Header */}
-                    <div className="space-y-0.5">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="text-sm font-bold text-foreground">
-                          Daily Site Safety Inspection
-                        </h3>
-                        <span className="text-[11px] text-muted-foreground font-mono">
-                          {sub.timestamp}
+                    {/* 2. Status Chips Row */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {sub.approvalStatus === "approved" ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
+                          <CheckCircle2 className="size-3 text-emerald-600" />
+                          Certified by Admin
                         </span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <HardHat className="size-3 text-amber-600 shrink-0" />
-                          Foreman: <strong className="text-foreground">{sub.foremanName}</strong>
+                      ) : sub.approvalStatus === "revision_requested" ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/30 animate-pulse">
+                          <AlertTriangle className="size-3 text-amber-600" />
+                          Revision Required
                         </span>
-                        <span>•</span>
-                        <span className="truncate max-w-[200px]" title={area}>
-                          {area}
+                      ) : sub.approvalStatus === "rejected" ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-700 border border-rose-500/30">
+                          <X className="size-3 text-rose-600" />
+                          Rejected by Admin
                         </span>
-                        {trade && trade !== "General Construction & Safety" && (
-                          <>
-                            <span>•</span>
-                            <span className="truncate max-w-[180px]" title={trade}>
-                              {trade}
-                            </span>
-                          </>
-                        )}
-                        {photosCount > 0 && (
-                          <>
-                            <span>•</span>
-                            <span className="text-sky-600 font-semibold flex items-center gap-0.5">
-                              <Camera className="size-3" /> {photosCount} {photosCount === 1 ? "Photo" : "Photos"}
-                            </span>
-                          </>
-                        )}
-                      </div>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/10 text-sky-700 border border-sky-500/20">
+                          <Clock className="size-3 text-sky-600" />
+                          Pending Review
+                        </span>
+                      )}
+
+                      {failedCount > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500/15 text-rose-700 border border-rose-500/30">
+                          {failedCount} Deficiencies
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
+                          100% Compliant
+                        </span>
+                      )}
+
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold text-muted-foreground bg-muted/60 ml-auto">
+                        <CheckCircle2 className="size-2.5 text-emerald-600" />
+                        Synced
+                      </span>
                     </div>
 
-                    {/* Admin Review Note Banner if present */}
+                    {/* 3. Admin Reviewer Note (if present) */}
                     {sub.approvalNotes && (
                       <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-xs">
                         <ShieldAlert className="size-3.5 shrink-0 mt-0.5 text-amber-600" />
