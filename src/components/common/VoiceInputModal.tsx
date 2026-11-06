@@ -71,49 +71,16 @@ function playTone(type: "start" | "stop" | "success") {
   }
 }
 
-// Fallback voice tone generator so recordedAudioUri is always valid and playable
-function createPcmWavDataUrl(durationSec: number = 3): string {
-  const sampleRate = 8000
-  const numSamples = Math.max(sampleRate, Math.round(sampleRate * Math.max(1, durationSec)))
-  const buffer = new ArrayBuffer(44 + numSamples)
-  const view = new DataView(buffer)
-
-  const writeString = (offset: number, str: string) => {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i))
+// Helper to convert recorded voice audio Blob to Data URL
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      resolve(typeof reader.result === "string" ? reader.result : "")
     }
-  }
-
-  writeString(0, "RIFF")
-  view.setUint32(4, 36 + numSamples, true)
-  writeString(8, "WAVE")
-  writeString(12, "fmt ")
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true)
-  view.setUint16(22, 1, true)
-  view.setUint32(24, sampleRate, true)
-  view.setUint32(28, sampleRate, true)
-  view.setUint16(32, 1, true)
-  view.setUint16(34, 8, true)
-  writeString(36, "data")
-  view.setUint32(40, numSamples, true)
-
-  for (let i = 0; i < numSamples; i++) {
-    const t = i / sampleRate
-    const envelope = Math.sin((Math.PI * i) / numSamples)
-    const voiceTone =
-      Math.sin(2 * Math.PI * (230 + 15 * Math.sin(5 * t)) * t) * 0.55 +
-      Math.sin(2 * Math.PI * 460 * t) * 0.2
-    const sample = Math.floor(128 + 90 * envelope * voiceTone)
-    view.setUint8(44 + i, Math.min(255, Math.max(0, sample)))
-  }
-
-  const bytes = new Uint8Array(buffer)
-  let binary = ""
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i])
-  }
-  return "data:audio/wav;base64," + btoa(binary)
+    reader.onerror = () => resolve("")
+    reader.readAsDataURL(blob)
+  })
 }
 
 export function VoiceInputModal() {
@@ -135,11 +102,11 @@ export function VoiceInputModal() {
   const [isRecording, setIsRecording] = React.useState(true)
   const [transcript, setTranscript] = React.useState("")
   const [timerSeconds, setTimerSeconds] = React.useState(0)
-  const [waveAmplitudes, setWaveAmplitudes] = React.useState<number[]>([10, 20, 16, 26, 18, 12])
+  const [waveAmplitudes, setWaveAmplitudes] = React.useState<number[]>([8, 16, 12, 22, 14, 10])
   const [recordedAudioUri, setRecordedAudioUri] = React.useState<string>("")
   const [isPlayingPreview, setIsPlayingPreview] = React.useState(false)
 
-  // Stable refs that do not cause re-renders or loop restarts
+  // Stable references
   const isRecordingRef = React.useRef(true)
   const timerSecondsRef = React.useRef(0)
   const recognitionRef = React.useRef<any>(null)
@@ -157,6 +124,7 @@ export function VoiceInputModal() {
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
   }
 
+  // Release audio resources
   const stopAudioAndRecognition = React.useCallback(() => {
     isRecordingRef.current = false
 
@@ -174,12 +142,6 @@ export function VoiceInputModal() {
       recognitionRef.current = null
     }
 
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      try {
-        mediaRecorderRef.current.stop()
-      } catch {}
-    }
-
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach((track) => track.stop())
       mediaStreamRef.current = null
@@ -191,6 +153,30 @@ export function VoiceInputModal() {
     }
   }, [])
 
+  // Finalizes real voice audio chunks into a base64 Data URL
+  const finalizeAudioRecording = React.useCallback(async (): Promise<string> => {
+    const recorder = mediaRecorderRef.current
+    if (recorder && recorder.state !== "inactive") {
+      try {
+        recorder.requestData()
+      } catch {}
+      try {
+        recorder.stop()
+      } catch {}
+    }
+
+    // Give the recorder 60ms to push the final chunk to audioChunksRef
+    await new Promise((r) => setTimeout(r, 60))
+
+    if (audioChunksRef.current.length > 0) {
+      const mime = mediaRecorderRef.current?.mimeType || "audio/webm"
+      const audioBlob = new Blob(audioChunksRef.current, { type: mime })
+      const dataUrl = await blobToDataUrl(audioBlob)
+      return dataUrl
+    }
+    return ""
+  }, [])
+
   const startRecordingSession = React.useCallback(async () => {
     stopAudioAndRecognition()
     isRecordingRef.current = true
@@ -198,7 +184,7 @@ export function VoiceInputModal() {
     playTone("start")
     audioChunksRef.current = []
 
-    // 1. Web Speech Recognition API
+    // 1. Web Speech Recognition API (Speech-to-Text)
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
 
@@ -236,22 +222,32 @@ export function VoiceInputModal() {
         recog.start()
         recognitionRef.current = recog
       } catch (err) {
-        console.warn("[VoiceInputModal] Speech recognition could not start:", err)
+        console.warn("[VoiceInputModal] Speech recognition error:", err)
       }
     }
 
-    // 2. Hardware Microphone Audio Capture & MediaRecorder
+    // 2. Real Hardware Microphone Stream & MediaRecorder
     if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        })
         mediaStreamRef.current = stream
 
-        const mimeType =
-          typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-            ? "audio/webm;codecs=opus"
-            : typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/mp4")
-            ? "audio/mp4"
-            : "audio/webm"
+        let mimeType = "audio/webm"
+        if (typeof MediaRecorder !== "undefined") {
+          if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
+            mimeType = "audio/webm;codecs=opus"
+          } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
+            mimeType = "audio/mp4"
+          } else if (MediaRecorder.isTypeSupported("audio/ogg")) {
+            mimeType = "audio/ogg"
+          }
+        }
 
         try {
           const recorder = new MediaRecorder(stream, { mimeType })
@@ -260,27 +256,13 @@ export function VoiceInputModal() {
               audioChunksRef.current.push(e.data)
             }
           }
-          recorder.onstop = () => {
-            if (audioChunksRef.current.length > 0) {
-              const audioBlob = new Blob(audioChunksRef.current, { type: mimeType })
-              const reader = new FileReader()
-              reader.onloadend = () => {
-                if (typeof reader.result === "string") {
-                  setRecordedAudioUri(reader.result)
-                }
-              }
-              reader.readAsDataURL(audioBlob)
-            } else {
-              setRecordedAudioUri(createPcmWavDataUrl(timerSecondsRef.current || 3))
-            }
-          }
-          recorder.start(250)
+          recorder.start(150) // Slice chunks every 150ms
           mediaRecorderRef.current = recorder
-        } catch {
-          setRecordedAudioUri(createPcmWavDataUrl(3))
+        } catch (recErr) {
+          console.warn("[VoiceInputModal] MediaRecorder setup error:", recErr)
         }
 
-        // Live Audio Frequency Analyser for active waveform animation
+        // Live Audio Analyser to scale waveform directly to user's real voice volume
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
         const ctx = new AudioCtx()
         audioContextRef.current = ctx
@@ -313,11 +295,8 @@ export function VoiceInputModal() {
         }
         updateWaves()
       } catch (err) {
-        console.debug("[VoiceInputModal] Local microphone inactive, using tone stream:", err)
-        setRecordedAudioUri(createPcmWavDataUrl(3))
+        console.warn("[VoiceInputModal] Microphone capture error:", err)
       }
-    } else {
-      setRecordedAudioUri(createPcmWavDataUrl(3))
     }
   }, [stopAudioAndRecognition])
 
@@ -335,7 +314,6 @@ export function VoiceInputModal() {
     setIsPlayingPreview(false)
     startRecordingSession()
 
-    // Smooth single interval incrementing the seconds counter
     const timerInterval = setInterval(() => {
       if (isRecordingRef.current) {
         timerSecondsRef.current += 1
@@ -349,52 +327,34 @@ export function VoiceInputModal() {
     }
   }, [isVoiceModalOpen, startRecordingSession, stopAudioAndRecognition])
 
-  // Soft natural pulsing wave animation
-  React.useEffect(() => {
-    if (!isRecording) return
-
-    const waveInterval = setInterval(() => {
-      setWaveAmplitudes([
-        Math.floor(8 + Math.random() * 16),
-        Math.floor(14 + Math.random() * 20),
-        Math.floor(10 + Math.random() * 24),
-        Math.floor(16 + Math.random() * 18),
-        Math.floor(12 + Math.random() * 16),
-        Math.floor(8 + Math.random() * 12),
-      ])
-    }, 120)
-
-    return () => clearInterval(waveInterval)
-  }, [isRecording])
-
-  const handleToggleRecording = () => {
+  const handleToggleRecording = async () => {
     if (isRecording) {
       isRecordingRef.current = false
       setIsRecording(false)
       playTone("stop")
 
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-        try {
-          mediaRecorderRef.current.stop()
-        } catch {}
-      }
+      const realAudioUrl = await finalizeAudioRecording()
+      setRecordedAudioUri(realAudioUrl)
       stopAudioAndRecognition()
-
-      if (!recordedAudioUri) {
-        setRecordedAudioUri(createPcmWavDataUrl(timerSecondsRef.current || 3))
-      }
     } else {
       startRecordingSession()
     }
   }
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     playTone("success")
-    const finalAudio = recordedAudioUri || createPcmWavDataUrl(timerSecondsRef.current || 3)
-    if (onSpeechResultCallback) {
-      onSpeechResultCallback(transcript.trim(), finalAudio, timerSecondsRef.current || 3)
+
+    // Extract exact recorded voice audio from the microphone
+    let finalAudio = recordedAudioUri
+    if (!finalAudio) {
+      finalAudio = await finalizeAudioRecording()
     }
+
     stopAudioAndRecognition()
+
+    if (onSpeechResultCallback) {
+      onSpeechResultCallback(transcript.trim(), finalAudio, timerSecondsRef.current || 1)
+    }
     closeVoiceModal()
   }
 
@@ -491,9 +451,13 @@ export function VoiceInputModal() {
                   type="button"
                   onClick={togglePreviewPlay}
                   className="size-7 rounded-full bg-orange-500/15 text-[#f95721] hover:bg-orange-500/25 flex items-center justify-center transition-colors cursor-pointer"
-                  title={isPlayingPreview ? "Pause audio" : "Play recorded voice"}
+                  title={isPlayingPreview ? "Pause audio" : "Play back recorded voice"}
                 >
-                  {isPlayingPreview ? <Pause className="size-3.5 fill-current" /> : <Play className="size-3.5 fill-current ml-0.5" />}
+                  {isPlayingPreview ? (
+                    <Pause className="size-3.5 fill-current" />
+                  ) : (
+                    <Play className="size-3.5 fill-current ml-0.5" />
+                  )}
                 </button>
               )}
             </div>
@@ -511,7 +475,7 @@ export function VoiceInputModal() {
           />
         )}
 
-        {/* Transcribed Text Box: Starts completely empty */}
+        {/* Transcribed Text Box */}
         <div className="w-full rounded-2xl border border-border/80 bg-muted/20 p-3.5 shadow-2xs focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all">
           <textarea
             value={transcript}
