@@ -9,6 +9,7 @@ import { SignaturePad } from "@/components/common/SignaturePad"
 import { submissionsService } from "@/services/submissionsService"
 import { downloadComplianceReportPDF, openReportPrintPreview } from "@/lib/pdfGenerator"
 import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
+import { GsapPageTransition } from "@/components/layout/GsapPageTransition"
 import type { ChecklistItem, SubmissionRecord } from "@/types"
 import {
   Dialog,
@@ -1157,7 +1158,7 @@ export function DailyChecklistModule() {
       )}
 
       {/* Inspection Items List */}
-      <div key={safeActivePage} className="space-y-3 animate-page-in">
+      <GsapPageTransition transitionKey={String(safeActivePage)} className="space-y-3">
         {currentItems.map((item, idx) => {
           const itemIndex = (safeActivePage - 1) * PAGE_SIZE + idx + 1
           const isFailed = item.status === "fail"
@@ -1316,7 +1317,7 @@ export function DailyChecklistModule() {
             </Card>
           )
         })}
-      </div>
+      </GsapPageTransition>
 
       {/* Pagination Controls */}
       <div className="flex items-center justify-between pt-2">

@@ -8,6 +8,7 @@ import { VoiceInputModal } from "@/components/common/VoiceInputModal"
 import { EmailDispatchModal } from "@/components/common/EmailDispatchModal"
 import { SplashScreen } from "@/components/common/SplashScreen"
 import { OnboardingScreen } from "@/components/common/OnboardingScreen"
+import { GsapPageTransition } from "./GsapPageTransition"
 
 export function MobileFrame({ children }: { children: React.ReactNode }) {
   const location = useLocation()
@@ -49,12 +50,12 @@ export function MobileFrame({ children }: { children: React.ReactNode }) {
             isLoginPage ? "p-0" : "pb-1"
           }`}
         >
-          <div
-            key={location.pathname + location.search}
-            className="animate-page-in min-h-full flex flex-col w-full"
+          <GsapPageTransition
+            transitionKey={location.pathname + location.search}
+            className="min-h-full flex flex-col w-full"
           >
             {children}
-          </div>
+          </GsapPageTransition>
         </main>
 
         {/* Global Bottom Tab Bar - Permanently Fixed Bottom (hidden on login) */}
