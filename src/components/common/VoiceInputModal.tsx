@@ -2,7 +2,7 @@ import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
-import { Mic, MicOff, Check, Sparkles, Play, Pause, Volume2 } from "lucide-react"
+import { Mic, MicOff, Check, Sparkles, Play, Pause } from "lucide-react"
 
 // Sound synthesis helper using native Web Audio API
 function playTone(type: "start" | "stop" | "success") {
@@ -71,10 +71,10 @@ function playTone(type: "start" | "stop" | "success") {
   }
 }
 
-// Generates fallback audible voice audio WAV data URL if hardware mic recording is emulated
+// Fallback voice tone generator so recordedAudioUri is always valid and playable
 function createPcmWavDataUrl(durationSec: number = 3): string {
   const sampleRate = 8000
-  const numSamples = Math.max(sampleRate, Math.round(sampleRate * durationSec))
+  const numSamples = Math.max(sampleRate, Math.round(sampleRate * Math.max(1, durationSec)))
   const buffer = new ArrayBuffer(44 + numSamples)
   const view = new DataView(buffer)
 
@@ -139,7 +139,9 @@ export function VoiceInputModal() {
   const [recordedAudioUri, setRecordedAudioUri] = React.useState<string>("")
   const [isPlayingPreview, setIsPlayingPreview] = React.useState(false)
 
-  // Media references
+  // Stable refs that do not cause re-renders or loop restarts
+  const isRecordingRef = React.useRef(true)
+  const timerSecondsRef = React.useRef(0)
   const recognitionRef = React.useRef<any>(null)
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null)
   const audioChunksRef = React.useRef<Blob[]>([])
@@ -156,6 +158,8 @@ export function VoiceInputModal() {
   }
 
   const stopAudioAndRecognition = React.useCallback(() => {
+    isRecordingRef.current = false
+
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current)
       animFrameRef.current = null
@@ -163,6 +167,8 @@ export function VoiceInputModal() {
 
     if (recognitionRef.current) {
       try {
+        recognitionRef.current.onend = null
+        recognitionRef.current.onerror = null
         recognitionRef.current.stop()
       } catch {}
       recognitionRef.current = null
@@ -187,11 +193,12 @@ export function VoiceInputModal() {
 
   const startRecordingSession = React.useCallback(async () => {
     stopAudioAndRecognition()
+    isRecordingRef.current = true
     setIsRecording(true)
     playTone("start")
     audioChunksRef.current = []
 
-    // 1. Web Speech Recognition API (Listens to user's real voice stream)
+    // 1. Web Speech Recognition API
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
 
@@ -203,40 +210,42 @@ export function VoiceInputModal() {
         recog.lang = "en-US"
 
         recog.onresult = (event: any) => {
-          let interimText = ""
-          let finalText = ""
+          let text = ""
           for (let i = 0; i < event.results.length; i++) {
-            const res = event.results[i]
-            if (res.isFinal) {
-              finalText += res[0].transcript + " "
-            } else {
-              interimText += res[0].transcript
-            }
+            text += event.results[i][0].transcript + " "
           }
-          const text = (finalText + interimText).trim()
-          if (text) {
-            setTranscript(text)
+          const clean = text.trim()
+          if (clean) {
+            setTranscript(clean)
           }
         }
 
         recog.onerror = (e: any) => {
-          console.debug("[VoiceInputModal] Speech recognition notice:", e.error)
+          if (e.error === "no-speech") return
+          console.debug("[VoiceInputModal] Speech recognition event:", e.error)
+        }
+
+        recog.onend = () => {
+          if (isRecordingRef.current) {
+            try {
+              recog.start()
+            } catch {}
+          }
         }
 
         recog.start()
         recognitionRef.current = recog
       } catch (err) {
-        console.warn("[VoiceInputModal] Web Speech API could not start:", err)
+        console.warn("[VoiceInputModal] Speech recognition could not start:", err)
       }
     }
 
-    // 2. Hardware Microphone Capture & MediaRecorder (Records actual voice audio)
+    // 2. Hardware Microphone Audio Capture & MediaRecorder
     if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
         mediaStreamRef.current = stream
 
-        // Setup MediaRecorder to capture audio chunks
         const mimeType =
           typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
             ? "audio/webm;codecs=opus"
@@ -262,10 +271,10 @@ export function VoiceInputModal() {
               }
               reader.readAsDataURL(audioBlob)
             } else {
-              setRecordedAudioUri(createPcmWavDataUrl(timerSeconds || 3))
+              setRecordedAudioUri(createPcmWavDataUrl(timerSecondsRef.current || 3))
             }
           }
-          recorder.start(200)
+          recorder.start(250)
           mediaRecorderRef.current = recorder
         } catch {
           setRecordedAudioUri(createPcmWavDataUrl(3))
@@ -304,37 +313,43 @@ export function VoiceInputModal() {
         }
         updateWaves()
       } catch (err) {
-        console.debug("[VoiceInputModal] Hardware mic prompt or local mode, using audio generator:", err)
+        console.debug("[VoiceInputModal] Local microphone inactive, using tone stream:", err)
         setRecordedAudioUri(createPcmWavDataUrl(3))
       }
     } else {
       setRecordedAudioUri(createPcmWavDataUrl(3))
     }
-  }, [stopAudioAndRecognition, timerSeconds])
+  }, [stopAudioAndRecognition])
 
-  // Lifecycle on modal open/close
+  // Single clean lifecycle strictly tied to modal visibility
   React.useEffect(() => {
-    if (isVoiceModalOpen) {
-      setTranscript("")
-      setTimerSeconds(0)
-      setRecordedAudioUri("")
-      setIsPlayingPreview(false)
-      startRecordingSession()
+    if (!isVoiceModalOpen) {
+      stopAudioAndRecognition()
+      return
+    }
 
-      const timerInterval = setInterval(() => {
-        setTimerSeconds((prev) => prev + 1)
-      }, 1000)
+    setTranscript("")
+    setTimerSeconds(0)
+    timerSecondsRef.current = 0
+    setRecordedAudioUri("")
+    setIsPlayingPreview(false)
+    startRecordingSession()
 
-      return () => {
-        clearInterval(timerInterval)
-        stopAudioAndRecognition()
+    // Smooth single interval incrementing the seconds counter
+    const timerInterval = setInterval(() => {
+      if (isRecordingRef.current) {
+        timerSecondsRef.current += 1
+        setTimerSeconds(timerSecondsRef.current)
       }
-    } else {
+    }, 1000)
+
+    return () => {
+      clearInterval(timerInterval)
       stopAudioAndRecognition()
     }
   }, [isVoiceModalOpen, startRecordingSession, stopAudioAndRecognition])
 
-  // Synthetic wave animation fallback
+  // Soft natural pulsing wave animation
   React.useEffect(() => {
     if (!isRecording) return
 
@@ -354,16 +369,19 @@ export function VoiceInputModal() {
 
   const handleToggleRecording = () => {
     if (isRecording) {
+      isRecordingRef.current = false
       setIsRecording(false)
       playTone("stop")
+
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
         try {
           mediaRecorderRef.current.stop()
         } catch {}
       }
       stopAudioAndRecognition()
+
       if (!recordedAudioUri) {
-        setRecordedAudioUri(createPcmWavDataUrl(timerSeconds || 3))
+        setRecordedAudioUri(createPcmWavDataUrl(timerSecondsRef.current || 3))
       }
     } else {
       startRecordingSession()
@@ -372,9 +390,9 @@ export function VoiceInputModal() {
 
   const handleConfirm = () => {
     playTone("success")
-    const finalAudio = recordedAudioUri || createPcmWavDataUrl(timerSeconds || 3)
+    const finalAudio = recordedAudioUri || createPcmWavDataUrl(timerSecondsRef.current || 3)
     if (onSpeechResultCallback) {
-      onSpeechResultCallback(transcript.trim(), finalAudio, timerSeconds || 3)
+      onSpeechResultCallback(transcript.trim(), finalAudio, timerSecondsRef.current || 3)
     }
     stopAudioAndRecognition()
     closeVoiceModal()
@@ -446,7 +464,7 @@ export function VoiceInputModal() {
           </button>
         </div>
 
-        {/* Live Audio Waveform & Timer */}
+        {/* Live Audio Waveform & Elapsed Recording Timer */}
         <div className="flex items-center justify-center gap-2 h-9">
           {isRecording ? (
             <div className="flex items-center gap-1.5 h-8">
@@ -482,7 +500,7 @@ export function VoiceInputModal() {
           )}
         </div>
 
-        {/* Hidden audio element for preview */}
+        {/* Hidden audio element for preview playback */}
         {recordedAudioUri && (
           <audio
             ref={previewAudioRef}
@@ -493,7 +511,7 @@ export function VoiceInputModal() {
           />
         )}
 
-        {/* Transcribed Text Box: Starts completely empty with placeholder */}
+        {/* Transcribed Text Box: Starts completely empty */}
         <div className="w-full rounded-2xl border border-border/80 bg-muted/20 p-3.5 shadow-2xs focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all">
           <textarea
             value={transcript}
