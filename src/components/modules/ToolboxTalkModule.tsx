@@ -17,7 +17,6 @@ import {
   CheckCircle2,
   Users,
   Mic,
-  QrCode,
   Clock,
   Send,
   Save,
@@ -592,69 +591,75 @@ export function ToolboxTalkModule() {
           /* Step 2, 3, 4, 5: Topic Content + Roster + Signature */
           <div className="space-y-4 animate-in slide-in-from-right duration-200">
             {/* Selected Topic Banner */}
-            <div className="rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/5 to-card p-4 shadow-xs">
+            <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-card p-3.5 shadow-2xs space-y-2.5">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Badge variant="default" className="text-[10px]">
-                      Topic #{selectedTopic.number} (1 of {topics.length || 26})
-                    </Badge>
-                    <span className="text-xs font-mono text-muted-foreground">
-                      {selectedTopic.oshaStandard}
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center font-mono font-bold text-[10px] bg-primary text-white px-2 py-0.5 rounded-full shadow-2xs">
+                      Topic #{selectedTopic.number}
                     </span>
+                    <span className="text-[10px] font-mono text-muted-foreground font-semibold px-2 py-0.5 rounded-md bg-background/80 border border-border/60">
+                      1 of {topics.length || 26}
+                    </span>
+                    {selectedTopic.oshaStandard && (
+                      <span className="text-[10.5px] font-mono text-muted-foreground font-medium truncate">
+                        {selectedTopic.oshaStandard}
+                      </span>
+                    )}
                   </div>
-                  <h3 className="text-base font-bold text-foreground leading-snug">
+                  <h3 className="text-sm font-black text-foreground leading-snug">
                     {language === "es" ? selectedTopic.titleEs : selectedTopic.titleEn}
                   </h3>
                 </div>
+
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="xs"
                   onClick={() => setSelectedTopic(null)}
-                  className="text-xs text-primary"
+                  className="text-xs h-7 px-2.5 rounded-xl text-primary border-primary/30 hover:bg-primary/10 font-bold shrink-0 cursor-pointer"
                 >
                   Change
                 </Button>
               </div>
 
-              <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground border-t border-border/50 pt-2.5">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground border-t border-border/50 pt-2 flex-wrap gap-1">
                 <span className="flex items-center gap-1">
                   <Calendar className="size-3.5 text-primary" />
-                  Today: {new Date().toLocaleDateString()}
+                  Today: {new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}
                 </span>
-                <span className="flex items-center gap-1 font-medium text-foreground">
+                <span className="flex items-center gap-1 font-semibold text-foreground">
                   <Clock className="size-3.5 text-primary" />
-                  {selectedTopic.durationMinutes || 15}-Minute Safety Briefing
+                  {selectedTopic.durationMinutes || 15}-Min Safety Briefing
                 </span>
               </div>
             </div>
 
             {/* If Locked, show clear Read-Only Banner */}
             {isLockedForSite && (
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                  <div className="size-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                     <Check className="size-4" />
                   </div>
-                  <div>
+                  <div className="min-w-0 space-y-0.5">
                     <div className="text-xs font-bold text-foreground">
                       {isTopicCompletedThisWeek(selectedTopic)
                         ? "Certified Topic for this Week"
                         : "Weekly Briefing Completed (Read-Only Mode)"}
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
-                      Attendance is locked to prevent duplicate submissions. You can read talking points or view signed PDF.
+                    <div className="text-[11px] text-muted-foreground leading-relaxed">
+                      Attendance is locked to prevent duplicate submissions. You can read talking points or view PDF.
                     </div>
                   </div>
                 </div>
                 {siteWeeklyRecord.latestSubmission && (
                   <Button
-                    size="xs"
+                    size="sm"
                     onClick={() => openReportPrintPreview(siteWeeklyRecord.latestSubmission, activeJob)}
-                    className="h-8 rounded-xl bg-primary text-white text-[11px] font-bold gap-1 shrink-0 cursor-pointer shadow-xs"
+                    className="h-8.5 px-3 rounded-xl bg-primary text-white text-xs font-bold gap-1.5 shrink-0 cursor-pointer shadow-xs self-start sm:self-auto"
                   >
-                    <FileText className="size-3" />
-                    View Signed PDF
+                    <FileText className="size-3.5" />
+                    <span>View Signed PDF</span>
                   </Button>
                 )}
               </div>
@@ -871,36 +876,26 @@ export function ToolboxTalkModule() {
 
                     {!isLockedForSite ? (
                       <>
-                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/50">
+                        <div className="flex items-center gap-2 pt-2 border-t border-border/50">
                           <Button
                             type="button"
                             variant="outline"
-                            size="xs"
+                            size="sm"
                             onClick={() => setShowAddWorkerModal(true)}
-                            className="text-xs gap-1"
+                            className="flex-1 text-xs h-8.5 rounded-xl gap-1.5 font-semibold"
                           >
-                            <UserPlus className="size-3" />
+                            <UserPlus className="size-3.5" />
                             + {t.addWorker}
                           </Button>
                           <Button
                             type="button"
                             variant="outline"
-                            size="xs"
+                            size="sm"
                             onClick={handleVoiceAddAttendees}
-                            className="text-xs gap-1 text-primary border-primary/30"
+                            className="flex-1 text-xs h-8.5 rounded-xl gap-1.5 text-primary border-primary/30 font-semibold bg-primary/5 hover:bg-primary/10"
                           >
-                            <Mic className="size-3" />
+                            <Mic className="size-3.5" />
                             {language === "es" ? "Dictar por Voz" : "Voice Attendee"}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="xs"
-                            onClick={() => setShowQRModal(true)}
-                            className="text-xs gap-1 ml-auto"
-                          >
-                            <QrCode className="size-3.5" />
-                            {language === "es" ? "Código QR" : "QR Crew Sign-In"}
                           </Button>
                         </div>
 
@@ -912,7 +907,7 @@ export function ToolboxTalkModule() {
                             placeholder="e.g., Crew discussed correct 4:1 ladder lean ratio and tying off tops."
                             value={customNotes}
                             onChange={(e) => setCustomNotes(e.target.value)}
-                            className="text-xs"
+                            className="text-xs h-9 rounded-xl"
                           />
                         </div>
                       </>
@@ -940,9 +935,10 @@ export function ToolboxTalkModule() {
                   <Button
                     onClick={() => setActiveTab("sign")}
                     disabled={jobsiteCrew.length > 0 && attendingCrew.length === 0}
-                    className="flex-1 text-xs font-bold gap-2"
+                    className="flex-1 text-[11px] font-bold gap-1.5 h-9 rounded-xl"
                   >
-                    {isLockedForSite ? "View Signed Certification" : "Proceed to Sign"} <ChevronRight className="size-3.5" />
+                    <span>{isLockedForSite ? "View Certificate" : "Proceed to Sign"}</span>
+                    <ChevronRight className="size-3" />
                   </Button>
                 </div>
               </div>
@@ -1068,45 +1064,6 @@ export function ToolboxTalkModule() {
         )}
       </div>
 
-      {/* QR Code Modal for Self-service Crew Sign-in */}
-      {showQRModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 shadow-2xl text-center space-y-4">
-            <div className="flex justify-center">
-              <div className="p-4 rounded-2xl bg-white shadow-md">
-                <div className="size-48 bg-slate-900 rounded-xl p-3 flex flex-col items-center justify-between">
-                  <div className="w-full flex justify-between">
-                    <div className="size-10 border-4 border-white bg-black rounded" />
-                    <div className="size-10 border-4 border-white bg-black rounded" />
-                  </div>
-                  <div className="text-[10px] font-mono font-bold text-white text-center">
-                    SCAN TO SIGN
-                    <br />
-                    TALK #{selectedTopic?.number || "17"}
-                  </div>
-                  <div className="w-full flex justify-between">
-                    <div className="size-10 border-4 border-white bg-black rounded" />
-                    <div className="size-6 bg-primary rounded-full animate-pulse" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-bold text-foreground">
-                Crew Self-Service QR Sign-In
-              </h4>
-              <p className="text-xs text-muted-foreground mt-1">
-                Workers can scan this QR code on their own mobile devices, confirm their name, and digitally sign.
-              </p>
-            </div>
-
-            <Button onClick={() => setShowQRModal(false)} className="w-full">
-              Done / Return
-            </Button>
-          </div>
-        </div>
-      )}
 
       {/* Modal to Add Crew Member directly to active site */}
       {showAddWorkerModal && (
