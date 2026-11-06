@@ -14,6 +14,7 @@ import {
   SheetFooter,
 } from "@/components/ui/sheet"
 import { downloadComplianceReportPDF, openReportPrintPreview } from "@/lib/pdfGenerator"
+import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
 import {
   Building2,
   FileText,
@@ -1626,6 +1627,17 @@ export function BossDashboard() {
                                       Field Remediation Note:
                                     </span>
                                     <p className="leading-relaxed">{item.notes}</p>
+                                  </div>
+                                )}
+
+                                {/* Attached Foreman Exact Voice Recording */}
+                                {item.audioUri && (
+                                  <div className="pt-1">
+                                    <VoiceAudioPlayer
+                                      audioUri={item.audioUri}
+                                      duration={item.audioDuration}
+                                      label="Foreman Exact Voice Recording"
+                                    />
                                   </div>
                                 )}
 

@@ -83,6 +83,16 @@ export const checklistSlice = createSlice({
         item.photoUri = action.payload.photoUri
       }
     },
+    attachItemAudio: (
+      state,
+      action: PayloadAction<{ id: string; audioUri: string; audioDuration?: number }>
+    ) => {
+      const item = state.items.find((i) => i.id === action.payload.id)
+      if (item) {
+        item.audioUri = action.payload.audioUri
+        item.audioDuration = action.payload.audioDuration
+      }
+    },
     passAllRemaining: (state) => {
       state.items.forEach((item) => {
         if (item.status === "unanswered") {
@@ -169,6 +179,7 @@ export const {
   updateItemStatus,
   updateItemNotes,
   attachItemPhoto,
+  attachItemAudio,
   passAllRemaining,
   setActivePage,
   setInspectingArea,

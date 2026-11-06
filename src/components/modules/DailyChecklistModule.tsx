@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { submissionsService } from "@/services/submissionsService"
 import { downloadComplianceReportPDF, openReportPrintPreview } from "@/lib/pdfGenerator"
+import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
 import type { ChecklistItem, SubmissionRecord } from "@/types"
 import {
   Dialog,
@@ -20,6 +21,7 @@ import {
   updateItemStatus,
   updateItemNotes,
   attachItemPhoto,
+  attachItemAudio,
   passAllRemaining as passAllAction,
   setActivePage,
   setInspectingArea,
@@ -290,8 +292,12 @@ export function DailyChecklistModule() {
   }
 
   const handleVoiceNote = (id: string) => {
-    openVoiceModal("Inspection Note", (transcript) => {
-      handleNotesChange(id, transcript)
+    openVoiceModal("Inspection Note", (transcript, audioUri, duration) => {
+      if (transcript) handleNotesChange(id, transcript)
+      if (audioUri) {
+        dispatch(attachItemAudio({ id, audioUri, audioDuration: duration }))
+        showToast("Voice Audio Attached", "Exact foreman voice recording attached to checkpoint.", "success")
+      }
     })
   }
 
@@ -884,6 +890,17 @@ export function DailyChecklistModule() {
                     </div>
                   )}
 
+                  {/* Attached Foreman Exact Voice Audio Recording */}
+                  {item.audioUri && (
+                    <div className="pt-1">
+                      <VoiceAudioPlayer
+                        audioUri={item.audioUri}
+                        duration={item.audioDuration}
+                        label="Foreman Voice Audio Recording"
+                      />
+                    </div>
+                  )}
+
                   {/* Attached Evidence Photo Thumbnail */}
                   {item.photoUri && (
                     <div className="flex items-center gap-2 pt-1">
@@ -1253,6 +1270,18 @@ export function DailyChecklistModule() {
                         </div>
                       )}
                     </div>
+
+                    {/* Attached Foreman Exact Voice Recording */}
+                    {item.audioUri && (
+                      <div className="pt-1.5">
+                        <VoiceAudioPlayer
+                          audioUri={item.audioUri}
+                          duration={item.audioDuration}
+                          label="Foreman Voice Audio Recording"
+                          onRemove={() => dispatch(attachItemAudio({ id: item.id, audioUri: "" }))}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
               </CardContent>

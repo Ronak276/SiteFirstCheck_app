@@ -105,9 +105,12 @@ interface AppContextType {
   // Voice Input Helper
   isVoiceModalOpen: boolean
   voiceContextField: string
-  openVoiceModal: (fieldName: string, onSpeechResult: (text: string) => void) => void
+  openVoiceModal: (
+    fieldName: string,
+    onSpeechResult: (text: string, audioUri?: string, duration?: number) => void
+  ) => void
   closeVoiceModal: () => void
-  onSpeechResultCallback: ((text: string) => void) | null
+  onSpeechResultCallback: ((text: string, audioUri?: string, duration?: number) => void) | null
 
   // Email & Alert Preview modal
   isEmailModalOpen: boolean
@@ -559,7 +562,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Voice Modal State
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false)
   const [voiceContextField, setVoiceContextField] = useState("")
-  const [onSpeechResultCallback, setOnSpeechResultCallback] = useState<((text: string) => void) | null>(null)
+  const [onSpeechResultCallback, setOnSpeechResultCallback] = useState<
+    ((text: string, audioUri?: string, duration?: number) => void) | null
+  >(null)
 
   // Email Preview Modal State
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false)
@@ -1125,7 +1130,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const openVoiceModal = (
     fieldName: string,
-    onSpeechResult: (text: string) => void
+    onSpeechResult: (text: string, audioUri?: string, duration?: number) => void
   ) => {
     setVoiceContextField(fieldName)
     setOnSpeechResultCallback(() => onSpeechResult)
