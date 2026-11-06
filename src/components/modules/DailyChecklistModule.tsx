@@ -752,11 +752,6 @@ export function DailyChecklistModule() {
                       <p className="text-xs font-semibold text-foreground mt-1 leading-snug">
                         {item.labelEn}
                       </p>
-                      {item.labelEs && (
-                        <p className="text-[10.5px] text-muted-foreground italic mt-0.5 leading-snug">
-                          {item.labelEs}
-                        </p>
-                      )}
                     </div>
 
                     <div className="shrink-0">
@@ -1045,11 +1040,6 @@ export function DailyChecklistModule() {
                     <p className="text-xs font-semibold text-foreground mt-0.5 leading-snug">
                       {item.labelEn}
                     </p>
-                    {item.labelEs && (
-                      <p className="text-[10.5px] text-muted-foreground italic mt-0.5 leading-snug">
-                        {item.labelEs}
-                      </p>
-                    )}
                   </div>
                 </div>
 

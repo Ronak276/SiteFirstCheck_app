@@ -2784,11 +2784,6 @@ export function BossDashboard() {
                               <p className="text-xs font-bold text-foreground leading-snug">
                                 {item.labelEn}
                               </p>
-                              {item.labelEs && (
-                                <p className="text-[10.5px] text-muted-foreground italic">
-                                  {item.labelEs}
-                                </p>
-                              )}
                             </div>
 
                             <div className="shrink-0">
