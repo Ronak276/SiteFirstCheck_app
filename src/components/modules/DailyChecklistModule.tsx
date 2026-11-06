@@ -768,19 +768,6 @@ export function DailyChecklistModule() {
                 Digital signature on file
               </div>
             )}
-
-            {/* GPS Geofence Stamp */}
-            <div className="flex items-center justify-between p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <MapPin className="size-3.5 text-emerald-600 shrink-0" />
-                <span className="font-mono text-[11px] font-semibold text-foreground truncate">
-                  GPS: {todaySubmission.data?.gpsCoordinates || "34.0689° N, 118.4452° W (±4m)"}
-                </span>
-              </div>
-              <Badge className="bg-emerald-600 text-white text-[9px] font-bold py-0 px-1.5 shrink-0">
-                Geofence Verified
-              </Badge>
-            </div>
           </CardContent>
         </Card>
 
@@ -1301,40 +1288,6 @@ export function DailyChecklistModule() {
       {/* Digital Signature & Submission (Shown on final page or single-page checklist) */}
       {safeActivePage === totalPages && (
         <div className="space-y-4 pt-2 animate-in fade-in duration-200">
-          {/* On-Site GPS Geolocation Stamp Card */}
-          <div className="p-3.5 rounded-3xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-3 shadow-2xs">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="size-8 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
-                <Navigation className={`size-4 text-emerald-600 ${isLocating ? "animate-spin" : ""}`} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
-                    On-Site GPS Geolocation Stamp
-                  </span>
-                  <Badge className="bg-emerald-600 text-white text-[8.5px] font-bold py-0 px-1.5 h-4">
-                    {isLocating ? "Acquiring..." : "Geofence Verified"}
-                  </Badge>
-                </div>
-                <p className="text-xs font-mono font-bold text-foreground mt-0.5 truncate">
-                  {gpsLocation?.coordsString || "Acquiring high-accuracy GPS coordinates..."}
-                </p>
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={acquireGpsLocation}
-              disabled={isLocating}
-              className="h-7 px-2 text-[10px] font-bold text-emerald-700 hover:bg-emerald-500/20 shrink-0 cursor-pointer"
-              title="Re-ping GPS location"
-            >
-              Re-ping
-            </Button>
-          </div>
-
           <Card className="rounded-3xl border-border/80 shadow-xs">
             <CardContent className="p-4 space-y-3">
               <div className="flex items-center justify-between">
