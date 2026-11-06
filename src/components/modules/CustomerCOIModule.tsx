@@ -175,7 +175,7 @@ export function CustomerCOIModule() {
   }
 
   return (
-    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-20">
       {/* Top Header Navigation Bar */}
       <div className="flex items-center justify-between pb-0.5">
         <button
@@ -192,10 +192,10 @@ export function CustomerCOIModule() {
       </div>
 
       {/* Screen Title Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
-        <div className="flex items-center justify-between gap-2">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-3.5 sm:p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="inline-flex items-center font-mono font-bold text-[10px] bg-primary text-white px-2 py-0.5 rounded-full shadow-2xs">
                 ACORD 25
               </span>
@@ -203,16 +203,16 @@ export function CustomerCOIModule() {
                 Insurance Compliance
               </span>
             </div>
-            <h2 className="text-sm font-black text-foreground tracking-tight leading-snug truncate">
+            <h2 className="text-base font-black text-foreground tracking-tight leading-snug">
               {language === "es" ? "Solicitud de Certificado COI" : "Customer COI Request"}
             </h2>
-            <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5 truncate">
+            <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5 line-clamp-2">
               {language === "es"
                 ? "Emita certificado de seguro para el contratista general"
                 : "Issue proof of insurance certificate for GC & Project Client"}
             </p>
           </div>
-          <Badge variant="outline" className="text-[10px] font-bold bg-background/80 shrink-0 border-primary/30">
+          <Badge variant="outline" className="text-[10px] font-bold bg-background/80 shrink-0 border-primary/30 mt-0.5">
             {activeJob.jobNumber || "TST-2026"}
           </Badge>
         </div>
@@ -220,47 +220,47 @@ export function CustomerCOIModule() {
 
       {/* Role-Adaptive Tab Switcher */}
       {role === "boss" ? (
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold">
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold gap-1">
           <button
             type="button"
             onClick={() => setActiveTab("history")}
-            className={`py-1.5 rounded-lg text-center transition-all ${
+            className={`py-2 px-2 rounded-lg text-center transition-all truncate ${
               activeTab === "history"
                 ? "bg-background text-foreground shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Company Live Monitor ({history.length})
+            Live Monitor ({history.length})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("new")}
-            className={`py-1.5 rounded-lg text-center transition-all ${
+            className={`py-2 px-2 rounded-lg text-center transition-all truncate ${
               activeTab === "new"
                 ? "bg-background text-foreground shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            + Office Create Request
+            + Create Request
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold">
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold gap-1">
           <button
             type="button"
             onClick={() => setActiveTab("new")}
-            className={`py-1.5 rounded-lg text-center transition-all ${
+            className={`py-2 px-2 rounded-lg text-center transition-all truncate leading-tight ${
               activeTab === "new"
                 ? "bg-background text-foreground shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Submit Request to Underwriter
+            Submit Request
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("history")}
-            className={`py-1.5 rounded-lg text-center transition-all ${
+            className={`py-2 px-2 rounded-lg text-center transition-all truncate leading-tight ${
               activeTab === "history"
                 ? "bg-background text-foreground shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
@@ -278,7 +278,7 @@ export function CustomerCOIModule() {
             <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-2.5 shadow-2xs">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-amber-900 dark:text-amber-300 text-xs flex items-center gap-1.5">
-                  <ShieldCheck className="size-4 text-amber-600" /> Executive COI Management Console
+                  <ShieldCheck className="size-4 text-amber-600 shrink-0" /> Executive COI Management Console
                 </span>
                 <Badge variant="outline" className="text-[9.5px] font-bold border-amber-500/40 text-amber-700 bg-amber-500/20">
                   Boss / Office Mode
@@ -294,7 +294,7 @@ export function CustomerCOIModule() {
                 <select
                   value={activeJob.id}
                   onChange={(e) => setActiveJobId(e.target.value)}
-                  className="w-full text-xs font-semibold h-9 rounded-xl border border-amber-500/40 bg-background px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full text-xs font-semibold h-9.5 rounded-xl border border-amber-500/40 bg-background px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-primary truncate"
                 >
                   {jobsites.map((j) => (
                     <option key={j.id} value={j.id}>
@@ -310,19 +310,21 @@ export function CustomerCOIModule() {
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3.5 text-xs space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-foreground flex items-center gap-1.5">
-                  <Building className="size-3.5 text-primary" /> {activeJob.name}
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3.5 text-xs space-y-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-bold text-foreground flex items-start gap-1.5 leading-snug">
+                  <Building className="size-4 text-primary shrink-0 mt-0.5" />
+                  <span className="line-clamp-2">{activeJob.name}</span>
                 </span>
-                <span className="font-mono text-[10px] text-muted-foreground">
+                <span className="font-mono text-[10px] text-muted-foreground shrink-0 bg-background/60 px-1.5 py-0.5 rounded border border-border/40">
                   Job #{activeJob.jobNumber}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <MapPin className="size-3 text-muted-foreground" /> {activeJob.address}, {activeJob.cityStateZip}
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                <MapPin className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="line-clamp-1">{activeJob.address}, {activeJob.cityStateZip}</span>
               </p>
-              <p className="text-[10.5px] text-muted-foreground pt-1 border-t border-border/40">
+              <p className="text-[10.5px] text-muted-foreground pt-1.5 border-t border-border/40">
                 Certified Lead / Requester: <span className="font-semibold text-foreground">{foremanName} (Field Foreman)</span>
               </p>
             </div>
@@ -334,41 +336,41 @@ export function CustomerCOIModule() {
             <div className="grid grid-cols-2 gap-2">
               <div
                 onClick={() => setUrgency("normal")}
-                className={`p-3 rounded-2xl border text-xs cursor-pointer transition-all flex items-center gap-2.5 ${
+                className={`p-3 rounded-2xl border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
                   urgency === "normal"
                     ? "border-primary bg-primary/10 font-bold text-foreground shadow-xs"
                     : "border-border bg-card text-muted-foreground hover:bg-muted/20"
                 }`}
               >
-                <Clock className="size-4 text-primary shrink-0" />
-                <div>
-                  <div>Standard Issuance</div>
-                  <div className="text-[10px] font-normal opacity-70">24-48h Broker Queue</div>
+                <Clock className="size-4 text-primary shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="leading-snug">Standard Issuance</div>
+                  <div className="text-[10px] font-normal opacity-70 mt-0.5">24-48h Broker Queue</div>
                 </div>
               </div>
 
               <div
                 onClick={() => setUrgency("crew_stopped")}
-                className={`p-3 rounded-2xl border text-xs cursor-pointer transition-all flex items-center gap-2.5 ${
+                className={`p-3 rounded-2xl border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
                   urgency === "crew_stopped"
                     ? "border-red-500 bg-red-500/10 font-bold text-red-700 dark:text-red-400 shadow-xs"
                     : "border-border bg-card text-muted-foreground hover:bg-muted/20"
                 }`}
               >
-                <AlertTriangle className="size-4 text-red-600 shrink-0" />
-                <div>
-                  <div>🚨 Crew Stopped on Site</div>
-                  <div className="text-[10px] font-normal opacity-70">Urgent 2h Expedited</div>
+                <AlertTriangle className="size-4 text-red-600 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="leading-snug">Crew Stopped on Site</div>
+                  <div className="text-[10px] font-normal opacity-70 mt-0.5">Urgent 2h Expedited</div>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Certificate Holder Box */}
-          <div className="rounded-3xl border border-border bg-card p-4 space-y-3 shadow-2xs">
-            <div className="flex items-center justify-between pb-1 border-b border-border/60">
+          <div className="rounded-2xl border border-border bg-card p-3.5 sm:p-4 space-y-3 shadow-2xs">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
               <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <FileCheck2 className="size-4 text-primary" /> Certificate Holder Details
+                <FileCheck2 className="size-4 text-primary shrink-0" /> Certificate Holder Details
               </span>
               <InvisibleAIPill label="Contract Extracted" confidence="100%" />
             </div>
@@ -380,24 +382,24 @@ export function CustomerCOIModule() {
               <Input
                 value={holderName}
                 onChange={(e) => setHolderName(e.target.value)}
-                placeholder="e.g. Turner Construction Company"
-                className="text-xs h-9.5 rounded-xl"
+                placeholder="e.g. Hensel Phelps Construction"
+                className="text-xs h-10 rounded-xl"
               />
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                <MapPin className="size-3 text-muted-foreground" /> Holder Official Mailing Address
+                <MapPin className="size-3 text-muted-foreground shrink-0" /> Holder Official Mailing Address
               </label>
               <Input
                 value={holderAddress}
                 onChange={(e) => setHolderAddress(e.target.value)}
                 placeholder="Mailing Address, City, State, Zip"
-                className="text-xs h-9.5 rounded-xl"
+                className="text-xs h-10 rounded-xl"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">
                   Attention Person
@@ -405,21 +407,21 @@ export function CustomerCOIModule() {
                 <Input
                   value={holderContactName}
                   onChange={(e) => setHolderContactName(e.target.value)}
-                  placeholder="e.g. Mark Miller, PM"
-                  className="text-xs h-9.5 rounded-xl"
+                  placeholder="e.g. James Thornton"
+                  className="text-xs h-10 rounded-xl"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-foreground flex items-center gap-1">
-                  <Mail className="size-3 text-primary" /> Delivery Email *
+                  <Mail className="size-3 text-primary shrink-0" /> Delivery Email *
                 </label>
                 <Input
                   type="email"
                   value={deliveryEmail}
                   onChange={(e) => setDeliveryEmail(e.target.value)}
-                  placeholder="gc-pm@turner.com"
-                  className="text-xs h-9.5 rounded-xl"
+                  placeholder="jthornton@henselphelps.com"
+                  className="text-xs h-10 rounded-xl font-mono"
                 />
               </div>
             </div>
@@ -427,7 +429,7 @@ export function CustomerCOIModule() {
             {/* CC List */}
             <div className="space-y-1.5 pt-1">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                <Users className="size-3 text-muted-foreground" /> CC Recipients (Will also receive certificate PDF)
+                <Users className="size-3 text-muted-foreground shrink-0" /> CC Recipients (Will also receive certificate PDF)
               </label>
               <div className="flex gap-2">
                 <Input
@@ -441,16 +443,16 @@ export function CustomerCOIModule() {
                       handleAddCc()
                     }
                   }}
-                  className="text-xs h-8.5 rounded-xl flex-1"
+                  className="text-xs h-9 rounded-xl flex-1 font-mono"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={handleAddCc}
-                  className="h-8.5 text-xs gap-1 rounded-xl"
+                  className="h-9 px-3 text-xs gap-1 rounded-xl shrink-0 font-semibold"
                 >
-                  <Plus className="size-3" /> Add
+                  <Plus className="size-3.5" /> Add
                 </Button>
               </div>
 
@@ -459,13 +461,13 @@ export function CustomerCOIModule() {
                   {ccList.map((email) => (
                     <span
                       key={email}
-                      className="inline-flex items-center gap-1 text-[10.5px] bg-muted px-2 py-0.5 rounded-md font-mono"
+                      className="inline-flex items-center gap-1.5 text-[11px] bg-muted/80 text-foreground px-2.5 py-1 rounded-lg font-mono border border-border/60 max-w-full"
                     >
-                      {email}
+                      <span className="truncate max-w-[200px]">{email}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveCc(email)}
-                        className="text-muted-foreground hover:text-red-500 cursor-pointer"
+                        className="text-muted-foreground hover:text-red-500 cursor-pointer text-sm font-bold leading-none p-0.5"
                       >
                         ×
                       </button>
@@ -477,102 +479,102 @@ export function CustomerCOIModule() {
           </div>
 
           {/* Coverage & Endorsements */}
-          <div className="rounded-3xl border border-border bg-card p-4 space-y-3 shadow-2xs">
+          <div className="rounded-2xl border border-border bg-card p-3.5 sm:p-4 space-y-3 shadow-2xs">
             <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <ShieldCheck className="size-4 text-primary" /> Policy Limits & Endorsement Wording
+              <ShieldCheck className="size-4 text-primary shrink-0" /> Policy Limits & Endorsement Wording
             </span>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <label className="flex items-center gap-2 cursor-pointer p-2 rounded-xl border border-border/60 bg-muted/15">
+              <label className="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-xl border border-border/60 bg-muted/15 hover:bg-muted/30 transition-colors">
                 <input
                   type="checkbox"
                   checked={gl}
                   onChange={(e) => setGl(e.target.checked)}
-                  className="rounded size-3.5 text-primary"
+                  className="rounded size-4 text-primary accent-primary mt-0.5 cursor-pointer shrink-0"
                 />
-                <div>
-                  <div className="font-bold">General Liability</div>
-                  <div className="text-[10px] text-muted-foreground">$1M Occ / $2M Agg</div>
+                <div className="min-w-0">
+                  <div className="font-bold leading-snug">General Liability</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5 font-mono">$1M Occ / $2M Agg</div>
                 </div>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer p-2 rounded-xl border border-border/60 bg-muted/15">
+              <label className="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-xl border border-border/60 bg-muted/15 hover:bg-muted/30 transition-colors">
                 <input
                   type="checkbox"
                   checked={auto}
                   onChange={(e) => setAuto(e.target.checked)}
-                  className="rounded size-3.5 text-primary"
+                  className="rounded size-4 text-primary accent-primary mt-0.5 cursor-pointer shrink-0"
                 />
-                <div>
-                  <div className="font-bold">Automobile Liability</div>
-                  <div className="text-[10px] text-muted-foreground">$1M CSL Any Auto</div>
+                <div className="min-w-0">
+                  <div className="font-bold leading-snug">Automobile Liability</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5 font-mono">$1M CSL Any Auto</div>
                 </div>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer p-2 rounded-xl border border-border/60 bg-muted/15">
+              <label className="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-xl border border-border/60 bg-muted/15 hover:bg-muted/30 transition-colors">
                 <input
                   type="checkbox"
                   checked={umbrella}
                   onChange={(e) => setUmbrella(e.target.checked)}
-                  className="rounded size-3.5 text-primary"
+                  className="rounded size-4 text-primary accent-primary mt-0.5 cursor-pointer shrink-0"
                 />
-                <div>
-                  <div className="font-bold">Umbrella / Excess</div>
-                  <div className="text-[10px] text-muted-foreground">$5,000,000 Limit</div>
+                <div className="min-w-0">
+                  <div className="font-bold leading-snug">Umbrella / Excess</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5 font-mono">$5,000,000 Limit</div>
                 </div>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer p-2 rounded-xl border border-border/60 bg-muted/15">
+              <label className="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-xl border border-border/60 bg-muted/15 hover:bg-muted/30 transition-colors">
                 <input
                   type="checkbox"
                   checked={wc}
                   onChange={(e) => setWc(e.target.checked)}
-                  className="rounded size-3.5 text-primary"
+                  className="rounded size-4 text-primary accent-primary mt-0.5 cursor-pointer shrink-0"
                 />
-                <div>
-                  <div className="font-bold">Workers' Comp</div>
-                  <div className="text-[10px] text-muted-foreground">$1M Statutory EL</div>
+                <div className="min-w-0">
+                  <div className="font-bold leading-snug">Workers' Comp</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5 font-mono">$1M Statutory EL</div>
                 </div>
               </label>
             </div>
 
             {/* Endorsement Toggles */}
-            <div className="pt-2 border-t border-border/50 space-y-1.5 text-[11px]">
-              <span className="font-semibold text-muted-foreground block">
+            <div className="pt-2.5 border-t border-border/60 space-y-2 text-xs">
+              <span className="font-semibold text-muted-foreground block text-[11px]">
                 Required Endorsement Clauses:
               </span>
-              <div className="flex flex-col gap-1.5">
-                <label className="flex items-center gap-2 cursor-pointer">
+              <div className="flex flex-col gap-2">
+                <label className="flex items-start gap-2.5 cursor-pointer hover:opacity-90">
                   <input
                     type="checkbox"
                     checked={additionalInsured}
                     onChange={(e) => setAdditionalInsured(e.target.checked)}
-                    className="rounded size-3.5 text-primary"
+                    className="rounded size-4 text-primary accent-primary mt-0.5 cursor-pointer shrink-0"
                   />
-                  <span>Additional Insured (CG 20 10 / CG 20 37) in favor of Holder</span>
+                  <span className="leading-tight text-foreground text-[11.5px]">Additional Insured (CG 20 10 / CG 20 37) in favor of Holder</span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="flex items-start gap-2.5 cursor-pointer hover:opacity-90">
                   <input
                     type="checkbox"
                     checked={waiverSubrogation}
                     onChange={(e) => setWaiverSubrogation(e.target.checked)}
-                    className="rounded size-3.5 text-primary"
+                    className="rounded size-4 text-primary accent-primary mt-0.5 cursor-pointer shrink-0"
                   />
-                  <span>Waiver of Subrogation applies where required by written contract</span>
+                  <span className="leading-tight text-foreground text-[11.5px]">Waiver of Subrogation applies where required by written contract</span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="flex items-start gap-2.5 cursor-pointer hover:opacity-90">
                   <input
                     type="checkbox"
                     checked={primaryNonContributory}
                     onChange={(e) => setPrimaryNonContributory(e.target.checked)}
-                    className="rounded size-3.5 text-primary"
+                    className="rounded size-4 text-primary accent-primary mt-0.5 cursor-pointer shrink-0"
                   />
-                  <span>Coverage is Primary and Non-Contributory</span>
+                  <span className="leading-tight text-foreground text-[11.5px]">Coverage is Primary and Non-Contributory</span>
                 </label>
               </div>
             </div>
 
-            <div className="space-y-1 pt-1">
+            <div className="space-y-1.5 pt-1">
               <label className="text-xs font-semibold text-foreground">
                 Special Contract Wording or Instructions
               </label>
@@ -580,18 +582,18 @@ export function CustomerCOIModule() {
                 value={specialWording}
                 onChange={(e) => setSpecialWording(e.target.value)}
                 placeholder="e.g. Mention specific job number and contract phase in Description box..."
-                className="text-xs rounded-xl h-18 resize-none"
+                className="text-xs rounded-xl min-h-[72px] resize-none"
               />
             </div>
           </div>
 
           {/* Submit Action */}
-          <div className="space-y-2 pt-1">
+          <div className="space-y-2 pt-1 pb-4">
             <Button
               type="button"
               onClick={handleSubmitCOI}
               disabled={isSubmitting || !holderName || !deliveryEmail}
-              className="w-full h-12 text-xs font-black bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
+              className="w-full h-12 text-sm font-black bg-primary hover:bg-primary/90 text-primary-foreground shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
             >
               {isSubmitting ? (
                 <>
@@ -606,12 +608,12 @@ export function CustomerCOIModule() {
               )}
             </Button>
 
-            <div className="p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs flex items-center justify-between text-muted-foreground">
-              <span className="flex items-center gap-1.5 text-[11px] font-medium">
-                <Zap className="size-3.5 text-amber-600" />
+            <div className="p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs flex items-center justify-between text-muted-foreground gap-2">
+              <span className="flex items-center gap-1.5 text-[11px] font-medium leading-snug">
+                <Zap className="size-3.5 text-primary shrink-0" />
                 Underwriter SLA: Auto-generates ACORD 25 &amp; emails Certificate Holder
               </span>
-              <span className="text-[10px] font-mono font-bold text-foreground">SLA GUARANTEED</span>
+              <span className="text-[10px] font-mono font-bold text-foreground shrink-0 whitespace-nowrap">SLA GUARANTEED</span>
             </div>
           </div>
         </div>
