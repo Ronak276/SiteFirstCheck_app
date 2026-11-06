@@ -27,6 +27,7 @@ export function EquipmentInspectionModule() {
     activeJob,
     bossEmail,
     addSubmission,
+    showToast,
     language,
     t,
   } = useApp()
@@ -66,27 +67,51 @@ export function EquipmentInspectionModule() {
   }
 
   const handleSubmit = async () => {
+    if (!signatureData) {
+      showToast("Signature Required", "Please provide your operator signature before submitting.", "error")
+      return
+    }
+
     setIsSubmitting(true)
     const hasFails = items.some((i) => i.status === "fail")
 
-    await addSubmission({
-      moduleType: "equipment_inspection",
-      title: `Pre-Trip Inspection: Unit #${selectedEquipment.unitNumber} (${selectedEquipment.make} ${selectedEquipment.model})`,
-      data: {
-        unitNumber: selectedEquipment.unitNumber,
-        vinSerial: selectedEquipment.vinOrSerial,
-        makeModel: `${selectedEquipment.make} ${selectedEquipment.model}`,
-        hoursMiles: currentHoursMiles,
-        jobSite: activeJob.name,
-        inspectionResult: hasFails ? "Deficiencies Flagged" : "Passed 100%",
-        defects: items.filter((i) => i.status === "fail"),
-      },
-      recipients: [bossEmail, "fleet@titanconcrete-ca.com"],
-      signatureUri: signatureData,
-    })
+    try {
+      await addSubmission({
+        moduleType: "equipment_inspection",
+        title: `Pre-Trip Inspection: Unit #${selectedEquipment.unitNumber} (${selectedEquipment.make} ${selectedEquipment.model})`,
+        data: {
+          unitNumber: selectedEquipment.unitNumber,
+          vinSerial: selectedEquipment.vinOrSerial,
+          makeModel: `${selectedEquipment.make} ${selectedEquipment.model}`,
+          hoursMiles: currentHoursMiles,
+          jobSite: activeJob.name,
+          inspectionResult: hasFails ? "Deficiencies Flagged - Out of Service" : "Passed 100% - In Service",
+          defects: items.filter((i) => i.status === "fail"),
+        },
+        recipients: [bossEmail, "fleet@titanconcrete-ca.com"].filter(Boolean),
+        signatureUri: signatureData,
+      })
 
-    setIsSubmitting(false)
-    closeModule()
+      if (hasFails) {
+        showToast(
+          "Deficiencies Flagged",
+          `Unit #${selectedEquipment.unitNumber} tagged OUT OF SERVICE. Mechanics & Boss notified.`,
+          "warning"
+        )
+      } else {
+        showToast(
+          "Inspection Passed",
+          `Unit #${selectedEquipment.unitNumber} passed 9-point pre-trip and is cleared for service.`,
+          "success"
+        )
+      }
+      closeModule()
+    } catch (err: any) {
+      console.error("[EquipmentInspectionModule] Submit error:", err)
+      showToast("Submission Error", err?.message || "Failed to submit equipment inspection.", "error")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (

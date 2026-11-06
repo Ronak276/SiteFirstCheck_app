@@ -91,22 +91,33 @@ export function NearMissModule() {
     }
 
     setIsSubmitting(true)
-    await addSubmission({
-      moduleType: "near_miss",
-      title: `Near-Miss Corrected: ${hazardCategory} (${activeJob.name})`,
-      data: {
-        category: hazardCategory,
-        severity,
-        description,
-        correctiveAction,
-        hasBeforePhoto,
-        hasAfterPhoto,
-        resolvedInField: true,
-      },
-      recipients: [bossEmail, "safety@titanconcrete-ca.com"],
-    })
-    setIsSubmitting(false)
-    closeModule()
+    try {
+      await addSubmission({
+        moduleType: "near_miss",
+        title: `Near-Miss Corrected: ${hazardCategory} (${activeJob.name})`,
+        data: {
+          category: hazardCategory,
+          severity,
+          description: description.trim(),
+          correctiveAction: correctiveAction.trim(),
+          hasBeforePhoto,
+          hasAfterPhoto,
+          resolvedInField: true,
+        },
+        recipients: [bossEmail, "safety@titanconcrete-ca.com"].filter(Boolean),
+      })
+      showToast(
+        "Near-Miss Logged & Remediation Synced",
+        "Proactive hazard mitigation recorded and counted toward jobsite safety score.",
+        "success"
+      )
+      closeModule()
+    } catch (err: any) {
+      console.error("[NearMissModule] Submit error:", err)
+      showToast("Submission Error", err?.message || "Failed to log near-miss report.", "error")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (

@@ -34,6 +34,7 @@ export function JHAModule() {
     repeatLastCrew,
     bossEmail,
     addSubmission,
+    showToast,
     language,
     t,
   } = useApp()
@@ -76,23 +77,39 @@ export function JHAModule() {
   const attendingCrew = crew.filter((w) => activeCrewIds.includes(w.id))
 
   const handleSubmit = async () => {
+    if (!signatureData) {
+      showToast("Signature Required", "Please provide a digital signature before submitting the JHA.", "error")
+      return
+    }
+
     setIsSubmitting(true)
-    await addSubmission({
-      moduleType: "jha",
-      title: `JHA Pre-Task Plan: ${activityName} - ${activeJob.name}`,
-      data: {
-        activityName,
-        hazards,
-        ppeList,
-        controlMeasures: controls,
-        acknowledgedCrew: attendingCrew.map((c) => c.name),
-        date: new Date().toISOString().split("T")[0],
-      },
-      recipients: [bossEmail, "safety@titanconcrete-ca.com"],
-      signatureUri: signatureData,
-    })
-    setIsSubmitting(false)
-    closeModule()
+    try {
+      await addSubmission({
+        moduleType: "jha",
+        title: `JHA Pre-Task Plan: ${activityName} - ${activeJob.name}`,
+        data: {
+          activityName,
+          hazards,
+          ppeList,
+          controlMeasures: controls,
+          acknowledgedCrew: attendingCrew.map((c) => c.name),
+          date: new Date().toISOString().split("T")[0],
+        },
+        recipients: [bossEmail, "safety@titanconcrete-ca.com"].filter(Boolean),
+        signatureUri: signatureData,
+      })
+      showToast(
+        "JHA Plan Dispatched",
+        `Pre-Task Safety Plan signed and archived with ${attendingCrew.length} crew members acknowledged.`,
+        "success"
+      )
+      closeModule()
+    } catch (err: any) {
+      console.error("[JHAModule] Submit error:", err)
+      showToast("Submission Error", err?.message || "Failed to submit JHA plan.", "error")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (

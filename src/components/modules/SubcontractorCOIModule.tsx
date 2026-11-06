@@ -56,29 +56,49 @@ export function SubcontractorCOIModule() {
   }
 
   const handleSubmit = async () => {
+    if (!subName.trim()) {
+      showToast("Required Field", "Please enter the subcontractor company name.", "error")
+      return
+    }
+    if (!subEmail.trim() || !subEmail.includes("@")) {
+      showToast("Required Field", "Please provide a valid subcontractor email address.", "error")
+      return
+    }
+
     setIsSubmitting(true)
-    await addSubmission({
-      moduleType: "subcontractor_coi",
-      title: `Subcontractor COI Collection: ${subName}`,
-      data: {
-        subcontractorName: subName,
-        contactPerson: subContact,
-        email: subEmail,
-        phone: subPhone,
-        trade,
-        projectName: activeJob.name,
-        requiredCoverages: {
-          generalLiability: requireGL ? glLimit : "No",
-          autoLiability: requireAuto ? "$1,000,000 CSL" : "No",
-          workersComp: requireWC ? "Statutory Limits" : "No",
-          umbrella: requireUmbrella ? umbrellaLimit : "No",
-          pollution: requirePollution ? "$2,000,000" : "No",
+    try {
+      await addSubmission({
+        moduleType: "subcontractor_coi",
+        title: `Subcontractor COI Collection: ${subName.trim()}`,
+        data: {
+          subcontractorName: subName.trim(),
+          contactPerson: subContact.trim() || "Project Representative",
+          email: subEmail.trim(),
+          phone: subPhone.trim(),
+          trade: trade.trim() || "General Trade",
+          projectName: activeJob.name,
+          requiredCoverages: {
+            generalLiability: requireGL ? glLimit : "No",
+            autoLiability: requireAuto ? "$1,000,000 CSL" : "No",
+            workersComp: requireWC ? "Statutory Limits" : "No",
+            umbrella: requireUmbrella ? umbrellaLimit : "No",
+            pollution: requirePollution ? "$2,000,000" : "No",
+          },
         },
-      },
-      recipients: [brokerEmail, subEmail],
-    })
-    setIsSubmitting(false)
-    closeModule()
+        recipients: [brokerEmail, subEmail.trim()].filter(Boolean),
+      })
+      showToast(
+        "COI Request Dispatched",
+        `Insurance requirements sent to ${subName.trim()} and logged to compliance vault.`,
+        "success"
+      )
+      closeModule()
+    } catch (err: any) {
+      console.error("[SubcontractorCOIModule] Submit error:", err)
+      showToast("Submission Error", err?.message || "Failed to submit COI request.", "error")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
