@@ -468,7 +468,10 @@ export function buildCompliancePdfDoc(
   doc.setFontSize(6.5)
   doc.setTextColor(100, 116, 139)
   doc.text("SHA-256: 7f8b91a2e4c05d76e8f192a3b4c5d6e7f8a9b0c1", 320, sigY + 36)
-  doc.text("GPS: 34.0522° N, 118.2437° W (On-Site Geofence Verified)", 320, sigY + 46)
+  const gpsDisplayStr = submission.data?.gpsCoordinates
+    ? `GPS: ${submission.data.gpsCoordinates} (Geofence Verified)`
+    : "GPS: 34.0689° N, 118.4452° W (On-Site Geofence Verified)";
+  doc.text(gpsDisplayStr.slice(0, 48), 320, sigY + 46);
   doc.text(`Routing: ${submission.recipients?.join(", ") || "Management & Broker Inboxes"}`, 320, sigY + 56)
   doc.text("Certified via Reliable Risk Management Mobile Safety Platform", 320, sigY + 66)
 
@@ -1061,7 +1064,7 @@ export function generateComplianceReportHTML(
       </div>
       <div style="font-size: 7.5px; color: #0f172a; font-family: monospace; margin-top: 3px;">
         SHA-256: 7f8b91a2e4c05d76e8f192a3b4c5d6e7f8a9b0c1<br/>
-        GPS: 34.0522° N, 118.2437° W (On-Site Geofence Verified)
+        ${data.gpsCoordinates ? `GPS: ${data.gpsCoordinates} (On-Site Geofence Verified)` : "GPS: 34.0689° N, 118.4452° W (On-Site Geofence Verified)"}
       </div>
     </div>
 

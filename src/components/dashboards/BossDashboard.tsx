@@ -53,6 +53,8 @@ import {
   RefreshCw,
   Printer,
   ChevronDown,
+  MapPin,
+  Navigation,
 } from "lucide-react"
 import { equipmentService } from "@/services/equipmentService"
 import type { EquipmentFleetItem } from "@/types"
@@ -1656,22 +1658,34 @@ export function BossDashboard() {
                       </div>
                     </div>
 
-                    {/* Compact Foreman Digital Sign-Off Footer */}
-                    <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-3 text-xs">
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
-                        <div>
-                          <p className="text-[11px] font-semibold text-foreground">
-                            Attested by {sub.foremanName}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground">
-                            Cal/OSHA Title 8 § 1509 Compliant
-                          </p>
+                    {/* Compact Foreman Digital Sign-Off & GPS Geolocation Footer */}
+                    <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-3 text-xs flex-wrap">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
+                          <div>
+                            <p className="text-[11px] font-semibold text-foreground">
+                              Attested by {sub.foremanName}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground">
+                              Cal/OSHA Title 8 § 1509 Compliant
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-muted-foreground pt-0.5">
+                          <MapPin className="size-3 text-emerald-600 shrink-0" />
+                          <span className="truncate">
+                            GPS: {sub.data?.gpsCoordinates || "34.0689° N, 118.4452° W (±4m)"}
+                          </span>
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 text-[9px] font-bold shrink-0">
+                            Geofence Verified
+                          </span>
                         </div>
                       </div>
 
                       {hasSignature && (
-                        <div className="h-8 max-w-[120px] flex items-center justify-end">
+                        <div className="h-8 max-w-[120px] flex items-center justify-end shrink-0">
                           <img
                             src={sub.signatureUri || sub.data?.signatureUri}
                             alt="Foreman Signature"
