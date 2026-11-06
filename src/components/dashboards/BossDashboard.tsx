@@ -52,6 +52,7 @@ import {
   Truck,
   RefreshCw,
   Printer,
+  ChevronDown,
 } from "lucide-react"
 import { equipmentService } from "@/services/equipmentService"
 import type { EquipmentFleetItem } from "@/types"
@@ -180,6 +181,7 @@ export function BossDashboard() {
   // Checklist inspection detail sheet & lightbox state
   const [selectedChecklistSub, setSelectedChecklistSub] = React.useState<any | null>(null)
   const [checklistItemsFilter, setChecklistItemsFilter] = React.useState<"all" | "fail" | "pass" | "na">("all")
+  const [isCheckpointsExpanded, setIsCheckpointsExpanded] = React.useState(false)
   const [lightboxPhoto, setLightboxPhoto] = React.useState<{ uri: string; label: string } | null>(null)
 
   // Dynamic Trades List state loaded from Supabase
@@ -1388,362 +1390,307 @@ export function BossDashboard() {
                 return (
                   <div
                     key={sub.id}
-                    className="rounded-3xl border border-border/80 bg-card p-4 sm:p-5 space-y-4 shadow-sm transition-all"
+                    className="rounded-2xl border border-border/70 bg-card p-4 space-y-3 shadow-xs transition-all"
                   >
-                    {/* 1. Executive Status & Meta Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-border/60">
-                      <div className="space-y-1.5 min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold">
-                            DAILY SAFETY AUDIT
-                          </Badge>
-                          {failedCount > 0 ? (
-                            <Badge className="bg-rose-500/15 text-rose-700 border-rose-500/30 text-[10px] font-black">
-                              {failedCount} DEFICIENCY FLAGGED
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-emerald-500/15 text-emerald-700 border-emerald-500/30 text-[10px] font-bold">
-                              100% COMPLIANT
-                            </Badge>
-                          )}
-                          {/* Super Admin Review Status */}
-                          {sub.approvalStatus === "approved" && (
-                            <Badge className="bg-emerald-500/15 text-emerald-700 border-emerald-500/30 text-[10px] font-bold gap-1 shadow-2xs">
-                              <CheckCircle2 className="size-2.5" /> Certified by Admin
-                            </Badge>
-                          )}
-                          {sub.approvalStatus === "revision_requested" && (
-                            <Badge className="bg-amber-500/15 text-amber-700 border-amber-500/30 text-[10px] font-bold gap-1 shadow-2xs animate-pulse">
-                              <AlertTriangle className="size-2.5" /> Revision Required
-                            </Badge>
-                          )}
-                          {sub.approvalStatus === "rejected" && (
-                            <Badge className="bg-rose-500/15 text-rose-700 border-rose-500/30 text-[10px] font-bold gap-1 shadow-2xs">
-                              <X className="size-2.5" /> Rejected by Admin
-                            </Badge>
-                          )}
-                          {(!sub.approvalStatus || sub.approvalStatus === "pending_approval") && (
-                            <Badge variant="outline" className="bg-sky-500/10 text-sky-700 border-sky-500/20 text-[10px] font-medium gap-1">
-                              <Clock className="size-2.5" /> Pending Admin Review
-                            </Badge>
-                          )}
-                          <Badge variant="success" className="text-[9.5px] gap-1">
-                            <CheckCircle2 className="size-2.5" />
-                            Synced
-                          </Badge>
-                        </div>
+                    {/* Top Row: Certification, Status & Compact Action Buttons */}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {sub.approvalStatus === "approved" ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
+                            <CheckCircle2 className="size-3 text-emerald-600" />
+                            Certified by Admin
+                          </span>
+                        ) : sub.approvalStatus === "revision_requested" ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/30 animate-pulse">
+                            <AlertTriangle className="size-3 text-amber-600" />
+                            Revision Required
+                          </span>
+                        ) : sub.approvalStatus === "rejected" ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-700 border border-rose-500/30">
+                            <X className="size-3 text-rose-600" />
+                            Rejected by Admin
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/10 text-sky-700 border border-sky-500/20">
+                            <Clock className="size-3 text-sky-600" />
+                            Pending Review
+                          </span>
+                        )}
 
-                        <h3 className="text-base font-black text-foreground leading-snug">
-                          {sub.title || "Daily Site Safety Inspection"}
-                        </h3>
+                        {failedCount > 0 ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500/15 text-rose-700 border border-rose-500/30">
+                            {failedCount} Deficiencies
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
+                            100% Compliant
+                          </span>
+                        )}
 
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1 font-semibold text-foreground">
-                            <Building2 className="size-3.5 text-primary shrink-0" />
-                            {sub.jobSiteName || "Sunset Ridge Medical Center - Phase 2"}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <HardHat className="size-3.5 text-amber-600 shrink-0" />
-                            Foreman: <strong className="text-foreground">{sub.foremanName}</strong>
-                          </span>
-                          <span className="flex items-center gap-1 font-mono text-[11px]">
-                            <Clock className="size-3 text-muted-foreground shrink-0" />
-                            {sub.timestamp}
-                          </span>
-                        </div>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold text-muted-foreground bg-muted/60">
+                          <CheckCircle2 className="size-2.5 text-emerald-600" />
+                          Synced
+                        </span>
                       </div>
 
-                      {/* Header Quick Actions */}
-                      <div className="flex items-center gap-2 shrink-0">
+                      {/* Top Action Buttons (Compact & Sleek) */}
+                      <div className="flex items-center gap-1.5 ml-auto">
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => openReportPrintPreview(sub, job, sub.signatureUri || sub.data?.signatureUri)}
-                          className="text-xs font-bold h-8 px-3 gap-1.5 rounded-xl cursor-pointer hover:bg-muted"
-                          title="Print inspection report"
+                          className="h-7 px-2.5 text-[11px] font-semibold gap-1 rounded-lg border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                          title="Print official report"
                         >
-                          <Printer className="size-3.5 text-muted-foreground" />
-                          <span>Print</span>
+                          <Printer className="size-3" />
+                          <span className="hidden sm:inline">Print</span>
                         </Button>
                         <Button
                           size="sm"
                           onClick={() => downloadComplianceReportPDF(sub, job, sub.signatureUri || sub.data?.signatureUri)}
-                          className="text-xs font-bold h-8 px-3.5 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-xs cursor-pointer active:scale-95 transition-all"
+                          className="h-7 px-3 text-[11px] font-bold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg shadow-2xs cursor-pointer active:scale-95 transition-all"
                         >
-                          <Download className="size-3.5" />
-                          <span>Download Signed PDF</span>
+                          <Download className="size-3" />
+                          <span>PDF Report</span>
                         </Button>
                       </div>
                     </div>
 
-                    {/* 2. Scope & Area Banner */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-3 rounded-2xl bg-muted/30 border border-border/60 text-xs">
-                      <div>
-                        <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Area Audited</p>
-                        <p className="font-bold text-foreground mt-0.5 truncate">{area}</p>
+                    {/* Inspection Details Sub-Header */}
+                    <div className="space-y-0.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-sm font-bold text-foreground">
+                          Daily Site Safety Inspection
+                        </h3>
+                        <span className="text-[11px] text-muted-foreground font-mono">
+                          {sub.timestamp}
+                        </span>
                       </div>
-                      <div>
-                        <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Trade Division</p>
-                        <p className="font-bold text-foreground mt-0.5 truncate">{trade}</p>
-                      </div>
-                      <div className="col-span-2 sm:col-span-1">
-                        <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Field Photos & Evidence</p>
-                        <p className="font-bold text-foreground mt-0.5 flex items-center gap-1.5">
-                          {photosCount > 0 ? (
-                            <span className="text-sky-600 font-bold flex items-center gap-1">
-                              <Camera className="size-3.5" /> {photosCount} Evidence {photosCount === 1 ? "Photo" : "Photos"}
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <HardHat className="size-3 text-amber-600 shrink-0" />
+                          Foreman: <strong className="text-foreground">{sub.foremanName}</strong>
+                        </span>
+                        <span>•</span>
+                        <span className="truncate max-w-[200px]" title={area}>
+                          {area}
+                        </span>
+                        {trade && trade !== "General Construction & Safety" && (
+                          <>
+                            <span>•</span>
+                            <span className="truncate max-w-[180px]" title={trade}>
+                              {trade}
                             </span>
-                          ) : (
-                            <span className="text-muted-foreground font-normal">Zero Defect Photos</span>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* 3. Admin Reviewer Notes Callout if present */}
-                    {sub.approvalNotes && (
-                      <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs">
-                        <ShieldAlert className="size-4 shrink-0 mt-0.5 text-amber-600" />
-                        <div className="space-y-0.5">
-                          <span className="font-bold text-[11px] uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                            Super Admin Reviewer Note:
-                          </span>
-                          <p className="leading-relaxed">{sub.approvalNotes}</p>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* 4. Four-Stat Metric Scorecard */}
-                    <div className="grid grid-cols-4 gap-2 text-center">
-                      <div className="p-3 rounded-2xl bg-muted/40 border border-border/60">
-                        <span className="text-lg font-black text-foreground">{totalItems}</span>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Standards</p>
-                      </div>
-                      <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
-                        <span className="text-lg font-black text-emerald-700 dark:text-emerald-400">{passedCount}</span>
-                        <p className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Passed</p>
-                      </div>
-                      <div className={`p-3 rounded-2xl border ${failedCount > 0 ? "bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-400" : "bg-muted/40 border-border/60 text-muted-foreground"}`}>
-                        <span className="text-lg font-black">{failedCount}</span>
-                        <p className="text-[10px] font-bold uppercase tracking-wider">Deficiencies</p>
-                      </div>
-                      <div className="p-3 rounded-2xl bg-primary/10 border border-primary/30">
-                        <span className="text-lg font-black text-primary">{complianceScore}%</span>
-                        <p className="text-[10px] font-bold text-primary uppercase tracking-wider">Compliance</p>
-                      </div>
-                    </div>
-
-                    {/* 5. Deficiency Alert Banner if failedCount > 0 */}
-                    {failedCount > 0 && (
-                      <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-1 text-xs text-rose-900 dark:text-rose-200">
-                        <div className="flex items-center gap-1.5 font-black text-rose-700 dark:text-rose-300">
-                          <AlertTriangle className="size-4 shrink-0 text-rose-600" />
-                          <span>Deficiencies Flagged for Corrective Action ({failedCount})</span>
-                        </div>
-                        <p className="text-[11px] leading-relaxed">
-                          Site foreman flagged checkpoints during the daily walkthrough. Review remediation notes and evidence photos below.
-                        </p>
-                      </div>
-                    )}
-
-                    {/* 6. Verified Checkpoints Section (Directly Inline) */}
-                    <div className="space-y-2.5 pt-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <ClipboardList className="size-4 text-primary" />
-                          <h4 className="text-xs font-black uppercase tracking-wider text-foreground">
-                            Verified Checkpoints ({itemsList.length})
-                          </h4>
-                        </div>
-
-                        {/* Filter Tabs */}
-                        <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-xl border border-border/60 text-[10.5px]">
-                          <button
-                            type="button"
-                            onClick={() => setChecklistItemsFilter("all")}
-                            className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                              checklistItemsFilter === "all" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            All ({itemsList.length})
-                          </button>
-                          {failedCount > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setChecklistItemsFilter("fail")}
-                              className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                                checklistItemsFilter === "fail" ? "bg-rose-500/20 text-rose-700 shadow-2xs" : "text-muted-foreground hover:text-rose-600"
-                              }`}
-                            >
-                              Flagged ({failedCount})
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setChecklistItemsFilter("pass")}
-                            className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                              checklistItemsFilter === "pass" ? "bg-emerald-500/20 text-emerald-700 shadow-2xs" : "text-muted-foreground hover:text-emerald-600"
-                            }`}
-                          >
-                            Passed ({passedCount})
-                          </button>
-                          {naCount > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setChecklistItemsFilter("na")}
-                              className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                                checklistItemsFilter === "na" ? "bg-muted text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              N/A ({naCount})
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Checkpoint Items List */}
-                      <div className="space-y-2">
-                        {visibleItems.length === 0 ? (
-                          <p className="text-xs text-muted-foreground text-center py-4">
-                            No checkpoints match selected filter.
-                          </p>
-                        ) : (
-                          visibleItems.map((item: any, index: number) => {
-                            const isFail = item.status === "fail"
-                            const isPass = item.status === "pass"
-                            const isNA = item.status === "na"
-
-                            return (
-                              <div
-                                key={item.id || index}
-                                className={`p-3 rounded-2xl border text-xs space-y-2 transition-all ${
-                                  isFail
-                                    ? "bg-rose-500/5 border-rose-500/40 ring-1 ring-rose-500/20"
-                                    : "bg-muted/20 border-border/70 hover:border-border"
-                                }`}
-                              >
-                                <div className="flex items-start justify-between gap-2.5">
-                                  <div className="space-y-1 min-w-0 flex-1">
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span className="text-[10px] font-mono font-bold text-muted-foreground">
-                                        #{index + 1}
-                                      </span>
-                                      {item.oshaRef && (
-                                        <Badge variant="outline" className="text-[8.5px] py-0 px-1 font-mono text-muted-foreground">
-                                          OSHA {item.oshaRef}
-                                        </Badge>
-                                      )}
-                                      {item.category && (
-                                        <span className="text-[9.5px] uppercase font-bold text-muted-foreground">
-                                          {item.category.replace("_", " ")}
-                                        </span>
-                                      )}
-                                    </div>
-                                    <p className="text-xs font-bold text-foreground leading-snug">
-                                      {item.labelEn}
-                                    </p>
-                                  </div>
-
-                                  <div className="shrink-0">
-                                    {isPass && (
-                                      <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-bold text-[9px] gap-1">
-                                        <CheckCircle2 className="size-2.5" /> PASS
-                                      </Badge>
-                                    )}
-                                    {isFail && (
-                                      <Badge className="bg-rose-600 hover:bg-rose-600 text-white font-bold text-[9px] gap-1 animate-pulse">
-                                        <AlertTriangle className="size-2.5" /> FLAGGED
-                                      </Badge>
-                                    )}
-                                    {isNA && (
-                                      <Badge variant="outline" className="text-[9px] text-muted-foreground">
-                                        N/A
-                                      </Badge>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Notes / Remediation callout */}
-                                {item.notes && (
-                                  <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-900 dark:text-amber-200">
-                                    <span className="font-bold mr-1">Remediation Note:</span>
-                                    {item.notes}
-                                  </div>
-                                )}
-
-                                {/* Evidence Photo Thumbnail */}
-                                {item.photoUri && (
-                                  <div className="flex items-center gap-2 pt-1">
-                                    <div
-                                      onClick={() => setLightboxPhoto({ uri: item.photoUri, label: item.labelEn })}
-                                      className="group relative size-16 rounded-xl overflow-hidden border border-border cursor-pointer shadow-2xs hover:ring-2 hover:ring-primary transition-all shrink-0"
-                                    >
-                                      <img
-                                        src={item.photoUri}
-                                        alt="Checkpoint evidence"
-                                        className="size-full object-cover group-hover:scale-105 transition-transform"
-                                      />
-                                      <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
-                                        <ZoomIn className="size-4" />
-                                      </div>
-                                    </div>
-                                    <span className="text-[10.5px] text-muted-foreground">
-                                      Click photo to view full resolution proof
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            )
-                          })
+                          </>
+                        )}
+                        {photosCount > 0 && (
+                          <>
+                            <span>•</span>
+                            <span className="text-sky-600 font-semibold flex items-center gap-0.5">
+                              <Camera className="size-3" /> {photosCount} {photosCount === 1 ? "Photo" : "Photos"}
+                            </span>
+                          </>
                         )}
                       </div>
                     </div>
 
-                    {/* 7. Foreman Digital Attestation Card */}
-                    <div className="p-3.5 rounded-2xl bg-muted/30 border border-border/60 space-y-2 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-foreground flex items-center gap-1.5">
-                          <ShieldCheck className="size-4 text-emerald-600" />
-                          Foreman Digital Attestation
-                        </span>
-                        <span className="text-[10px] text-muted-foreground font-mono">
-                          {sub.timestamp}
-                        </span>
+                    {/* Admin Review Note Banner if present */}
+                    {sub.approvalNotes && (
+                      <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-xs">
+                        <ShieldAlert className="size-3.5 shrink-0 mt-0.5 text-amber-600" />
+                        <div>
+                          <span className="font-bold text-[11px]">Super Admin Note: </span>
+                          <span className="leading-snug">{sub.approvalNotes}</span>
+                        </div>
                       </div>
+                    )}
 
-                      {hasSignature ? (
-                        <div className="p-2.5 rounded-xl bg-background border border-border/70 flex items-center justify-center min-h-[64px]">
-                          <img
-                            src={sub.signatureUri || sub.data?.signatureUri}
-                            alt="Foreman Digital Signature"
-                            className="max-h-16 object-contain"
-                          />
-                        </div>
-                      ) : (
-                        <div className="p-3 rounded-xl bg-background border border-border/70 text-center font-serif italic text-base text-foreground">
-                          {sub.foremanName}
-                        </div>
-                      )}
-                      <p className="text-[10.5px] text-muted-foreground text-center">
-                        Digitally signed on-site by <strong className="text-foreground">{sub.foremanName}</strong> • Legally binding Cal/OSHA Title 8 § 1509 field attestation
-                      </p>
+                    {/* Sleek Horizontal Metric Strip */}
+                    <div className="grid grid-cols-4 divide-x divide-border/60 rounded-xl bg-muted/30 border border-border/60 py-2 text-center">
+                      <div>
+                        <span className="block text-sm font-black text-foreground">{totalItems}</span>
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Checked</span>
+                      </div>
+                      <div>
+                        <span className="block text-sm font-black text-emerald-600">{passedCount}</span>
+                        <span className="text-[10px] uppercase font-bold text-emerald-700/80 tracking-wider">Passed</span>
+                      </div>
+                      <div>
+                        <span className={`block text-sm font-black ${failedCount > 0 ? "text-rose-600" : "text-muted-foreground"}`}>{failedCount}</span>
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Flagged</span>
+                      </div>
+                      <div>
+                        <span className="block text-sm font-black text-primary">{complianceScore}%</span>
+                        <span className="text-[10px] uppercase font-bold text-primary/80 tracking-wider">Score</span>
+                      </div>
                     </div>
 
-                    {/* 8. Bottom Action Footer */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
-                      <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-                        <FileCheck className="size-3.5 text-primary" />
-                        Cal/OSHA Title 8 Inspection Dossier
-                      </span>
+                    {/* Checkpoints Status Bar & Expansion Toggle */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border/60 text-xs">
+                        <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                          {failedCount > 0 ? (
+                            <>
+                              <AlertTriangle className="size-3.5 text-rose-600 shrink-0" />
+                              <span className="text-rose-700 dark:text-rose-400 font-bold">
+                                {failedCount} Deficiencies Require Review
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+                              <span className="text-emerald-700 dark:text-emerald-300">
+                                All {totalItems} OSHA standards verified & compliant
+                              </span>
+                            </>
+                          )}
+                        </div>
 
-                      <Button
-                        size="sm"
-                        onClick={() => downloadComplianceReportPDF(sub, job, sub.signatureUri || sub.data?.signatureUri)}
-                        className="text-xs font-bold h-9 px-4 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-xs cursor-pointer active:scale-95 transition-all"
-                      >
-                        <Download className="size-3.5" />
-                        <span>Download Official Cal/OSHA PDF</span>
-                      </Button>
+                        <button
+                          type="button"
+                          onClick={() => setIsCheckpointsExpanded(!isCheckpointsExpanded)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:text-primary/80 transition-colors cursor-pointer"
+                        >
+                          <span>{isCheckpointsExpanded ? "Collapse Checkpoints" : `View All (${itemsList.length})`}</span>
+                          <ChevronDown className={`size-3 transition-transform ${isCheckpointsExpanded ? "rotate-180" : ""}`} />
+                        </button>
+                      </div>
+
+                      {/* Expandable Checkpoints List */}
+                      {isCheckpointsExpanded && (
+                        <div className="space-y-2 pt-1 animate-in fade-in duration-150">
+                          {/* Filter Tabs if multiple */}
+                          <div className="flex items-center justify-between gap-2 px-1">
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+                              Verified Checkpoints
+                            </span>
+                            <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/60 text-[10px]">
+                              <button
+                                type="button"
+                                onClick={() => setChecklistItemsFilter("all")}
+                                className={`px-2 py-0.5 rounded font-bold transition-all cursor-pointer ${
+                                  checklistItemsFilter === "all" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
+                                }`}
+                              >
+                                All ({itemsList.length})
+                              </button>
+                              {failedCount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setChecklistItemsFilter("fail")}
+                                  className={`px-2 py-0.5 rounded font-bold transition-all cursor-pointer ${
+                                    checklistItemsFilter === "fail" ? "bg-rose-500/20 text-rose-700 shadow-2xs" : "text-muted-foreground hover:text-rose-600"
+                                  }`}
+                                >
+                                  Flagged ({failedCount})
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setChecklistItemsFilter("pass")}
+                                className={`px-2 py-0.5 rounded font-bold transition-all cursor-pointer ${
+                                  checklistItemsFilter === "pass" ? "bg-emerald-500/20 text-emerald-700 shadow-2xs" : "text-muted-foreground hover:text-emerald-600"
+                                }`}
+                              >
+                                Passed ({passedCount})
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Hairline Divided Checkpoint Rows */}
+                          <div className="rounded-xl border border-border/60 bg-background divide-y divide-border/50 text-xs overflow-hidden">
+                            {visibleItems.length === 0 ? (
+                              <p className="text-xs text-muted-foreground text-center py-3">
+                                No checkpoints match selected filter.
+                              </p>
+                            ) : (
+                              visibleItems.map((item: any, idx: number) => {
+                                const isFail = item.status === "fail"
+                                const isPass = item.status === "pass"
+
+                                return (
+                                  <div
+                                    key={item.id || idx}
+                                    className={`p-2.5 flex items-start justify-between gap-3 hover:bg-muted/20 transition-colors ${
+                                      isFail ? "bg-rose-500/5" : ""
+                                    }`}
+                                  >
+                                    <div className="space-y-0.5 min-w-0 flex-1">
+                                      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-mono">
+                                        <span>#{idx + 1}</span>
+                                        {item.oshaRef && <span>• OSHA {item.oshaRef}</span>}
+                                        {item.category && (
+                                          <span className="uppercase text-[9px] font-sans">
+                                            • {item.category.replace("_", " ")}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <p className="font-semibold text-foreground text-xs leading-snug">
+                                        {item.labelEn}
+                                      </p>
+                                      {item.notes && (
+                                        <div className="mt-1 p-1.5 rounded-md bg-amber-500/10 text-amber-900 dark:text-amber-200 text-[10.5px]">
+                                          <strong className="font-bold">Note:</strong> {item.notes}
+                                        </div>
+                                      )}
+                                      {item.photoUri && (
+                                        <div
+                                          onClick={() => setLightboxPhoto({ uri: item.photoUri, label: item.labelEn })}
+                                          className="mt-1 inline-flex items-center gap-1 text-[10.5px] text-primary font-bold hover:underline cursor-pointer"
+                                        >
+                                          <Camera className="size-3" /> View Evidence Photo
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className="shrink-0 pt-0.5">
+                                      {isPass && (
+                                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-500/15 px-2 py-0.5 rounded-md">
+                                          <Check className="size-2.5" /> Pass
+                                        </span>
+                                      )}
+                                      {isFail && (
+                                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-rose-700 bg-rose-500/20 px-2 py-0.5 rounded-md">
+                                          <AlertTriangle className="size-2.5" /> Flagged
+                                        </span>
+                                      )}
+                                      {!isPass && !isFail && (
+                                        <span className="text-[10px] text-muted-foreground px-2 py-0.5">
+                                          N/A
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                )
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Compact Foreman Digital Sign-Off Footer */}
+                    <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2">
+                        <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
+                        <div>
+                          <p className="text-[11px] font-semibold text-foreground">
+                            Attested by {sub.foremanName}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">
+                            Cal/OSHA Title 8 § 1509 Compliant
+                          </p>
+                        </div>
+                      </div>
+
+                      {hasSignature && (
+                        <div className="h-8 max-w-[120px] flex items-center justify-end">
+                          <img
+                            src={sub.signatureUri || sub.data?.signatureUri}
+                            alt="Foreman Signature"
+                            className="max-h-7 object-contain"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 )
