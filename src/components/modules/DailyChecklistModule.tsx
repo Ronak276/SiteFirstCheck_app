@@ -346,6 +346,18 @@ export function DailyChecklistModule() {
   const handleSaveDraft = async () => {
     setIsSubmitting(true)
     const coordsStr = gpsLocation?.coordsString || "34.0689° N, 118.4452° W (±4m)"
+    const attachedPhotos: string[] = []
+    items.forEach((item) => {
+      if (item.photoUri && typeof item.photoUri === "string" && item.photoUri.trim()) {
+        attachedPhotos.push(item.photoUri)
+      }
+      if (Array.isArray((item as any).photos)) {
+        (item as any).photos.forEach((p: string) => {
+          if (p && typeof p === "string" && p.trim()) attachedPhotos.push(p)
+        })
+      }
+    })
+
     const draftPayload = {
       id: `draft-${Date.now()}`,
       moduleType: "daily_checklist" as const,
@@ -359,6 +371,8 @@ export function DailyChecklistModule() {
         passedCount,
         failedCount,
         naCount,
+        photoCount: attachedPhotos.length,
+        photos: attachedPhotos,
         items,
         gpsCoordinates: coordsStr,
         latitude: gpsLocation?.lat || 34.0689,
@@ -415,6 +429,18 @@ export function DailyChecklistModule() {
     const finalLat = gpsLocation?.lat || 34.0689
     const finalLng = gpsLocation?.lng || -118.4452
 
+    const attachedPhotos: string[] = []
+    items.forEach((item) => {
+      if (item.photoUri && typeof item.photoUri === "string" && item.photoUri.trim()) {
+        attachedPhotos.push(item.photoUri)
+      }
+      if (Array.isArray((item as any).photos)) {
+        (item as any).photos.forEach((p: string) => {
+          if (p && typeof p === "string" && p.trim()) attachedPhotos.push(p)
+        })
+      }
+    })
+
     await addSubmission(
       {
         ...(subId ? { id: subId } : {}),
@@ -427,6 +453,8 @@ export function DailyChecklistModule() {
           failedCount,
           naCount,
           totalItems: items.length,
+          photoCount: attachedPhotos.length,
+          photos: attachedPhotos,
           items,
           failedItems: items.filter((i) => i.status === "fail"),
           signatureUri: signatureData,
@@ -1129,7 +1157,7 @@ export function DailyChecklistModule() {
       )}
 
       {/* Inspection Items List */}
-      <div className="space-y-3">
+      <div key={safeActivePage} className="space-y-3 animate-page-in">
         {currentItems.map((item, idx) => {
           const itemIndex = (safeActivePage - 1) * PAGE_SIZE + idx + 1
           const isFailed = item.status === "fail"

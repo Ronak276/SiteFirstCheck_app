@@ -49,7 +49,12 @@ export function MobileFrame({ children }: { children: React.ReactNode }) {
             isLoginPage ? "p-0" : "pb-1"
           }`}
         >
-          {children}
+          <div
+            key={location.pathname + location.search}
+            className="animate-page-in min-h-full flex flex-col w-full"
+          >
+            {children}
+          </div>
         </main>
 
         {/* Global Bottom Tab Bar - Permanently Fixed Bottom (hidden on login) */}
