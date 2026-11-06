@@ -4,7 +4,7 @@ import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@
 import { Button } from "@/components/ui/button"
 import { Mic, MicOff, Check, Sparkles, Play, Pause } from "lucide-react"
 
-// Sound synthesis helper using native Web Audio API
+// Clean sound feedback using native Web Audio API
 function playTone(type: "start" | "stop" | "success") {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
@@ -67,20 +67,79 @@ function playTone(type: "start" | "stop" | "success") {
       osc2.stop(now + 0.34)
     }
   } catch (err) {
-    console.debug("[VoiceInputModal] Tone error:", err)
+    console.debug("[VoiceInputModal] Tone notice:", err)
   }
 }
 
-// Helper to convert recorded voice audio Blob to Data URL
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader()
-    reader.onloadend = () => {
-      resolve(typeof reader.result === "string" ? reader.result : "")
+// Converts raw recorded PCM audio samples to studio-grade normalized 16-bit WAV Data URL
+function encodeWavFromSamples(samples: Float32Array[], sampleRate: number): string {
+  let totalLength = 0
+  for (let i = 0; i < samples.length; i++) {
+    totalLength += samples[i].length
+  }
+  if (totalLength === 0) return ""
+
+  const merged = new Float32Array(totalLength)
+  let offset = 0
+  for (let i = 0; i < samples.length; i++) {
+    merged.set(samples[i], offset)
+    offset += samples[i].length
+  }
+
+  // Calculate peak amplitude for auto-gain normalization (ensures voice is loud and crisp)
+  let maxAmp = 0.01
+  for (let i = 0; i < merged.length; i++) {
+    const val = Math.abs(merged[i])
+    if (val > maxAmp) maxAmp = val
+  }
+  const gain = Math.min(4.5, 0.95 / maxAmp)
+
+  const buffer = new ArrayBuffer(44 + merged.length * 2)
+  const view = new DataView(buffer)
+
+  const writeString = (o: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(o + i, str.charCodeAt(i))
     }
-    reader.onerror = () => resolve("")
-    reader.readAsDataURL(blob)
-  })
+  }
+
+  // RIFF header
+  writeString(0, "RIFF")
+  view.setUint32(4, 36 + merged.length * 2, true)
+  writeString(8, "WAVE")
+
+  // fmt subchunk
+  writeString(12, "fmt ")
+  view.setUint32(16, 16, true) // subchunk size (16 for PCM)
+  view.setUint16(20, 1, true) // audio format 1 = PCM
+  view.setUint16(22, 1, true) // mono (1 channel)
+  view.setUint32(24, sampleRate, true) // sample rate
+  view.setUint32(28, sampleRate * 2, true) // byte rate
+  view.setUint16(32, 2, true) // block align
+  view.setUint16(34, 16, true) // bits per sample (16-bit)
+
+  // data subchunk
+  writeString(36, "data")
+  view.setUint32(40, merged.length * 2, true)
+
+  // 16-bit PCM samples with auto-normalization
+  let byteOffset = 44
+  for (let i = 0; i < merged.length; i++) {
+    const s = Math.max(-1, Math.min(1, merged[i] * gain))
+    view.setInt16(byteOffset, s < 0 ? s * 0x8000 : s * 0x7fff, true)
+    byteOffset += 2
+  }
+
+  // Fast base64 binary encoding
+  const bytes = new Uint8Array(buffer)
+  let binary = ""
+  const chunkSize = 8192
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const sub = bytes.subarray(i, i + chunkSize)
+    binary += String.fromCharCode.apply(null, sub as any)
+  }
+
+  return "data:audio/wav;base64," + btoa(binary)
 }
 
 export function VoiceInputModal() {
@@ -106,13 +165,13 @@ export function VoiceInputModal() {
   const [recordedAudioUri, setRecordedAudioUri] = React.useState<string>("")
   const [isPlayingPreview, setIsPlayingPreview] = React.useState(false)
 
-  // Stable references
+  // Stable references for recording without re-render loop issues
   const isRecordingRef = React.useRef(true)
   const timerSecondsRef = React.useRef(0)
   const recognitionRef = React.useRef<any>(null)
-  const mediaRecorderRef = React.useRef<MediaRecorder | null>(null)
-  const audioChunksRef = React.useRef<Blob[]>([])
+  const pcmSamplesRef = React.useRef<Float32Array[]>([])
   const audioContextRef = React.useRef<AudioContext | null>(null)
+  const processorRef = React.useRef<ScriptProcessorNode | null>(null)
   const analyserRef = React.useRef<AnalyserNode | null>(null)
   const mediaStreamRef = React.useRef<MediaStream | null>(null)
   const animFrameRef = React.useRef<number | null>(null)
@@ -124,7 +183,7 @@ export function VoiceInputModal() {
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
   }
 
-  // Release audio resources
+  // Stop recording and release mic resources cleanly
   const stopAudioAndRecognition = React.useCallback(() => {
     isRecordingRef.current = false
 
@@ -142,6 +201,13 @@ export function VoiceInputModal() {
       recognitionRef.current = null
     }
 
+    if (processorRef.current) {
+      try {
+        processorRef.current.disconnect()
+      } catch {}
+      processorRef.current = null
+    }
+
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach((track) => track.stop())
       mediaStreamRef.current = null
@@ -153,28 +219,14 @@ export function VoiceInputModal() {
     }
   }, [])
 
-  // Finalizes real voice audio chunks into a base64 Data URL
-  const finalizeAudioRecording = React.useCallback(async (): Promise<string> => {
-    const recorder = mediaRecorderRef.current
-    if (recorder && recorder.state !== "inactive") {
-      try {
-        recorder.requestData()
-      } catch {}
-      try {
-        recorder.stop()
-      } catch {}
+  // Immediately compiles actual recorded audio samples into a crisp WAV Data URL
+  const finalizeAudioRecording = React.useCallback((): string => {
+    if (!pcmSamplesRef.current || pcmSamplesRef.current.length === 0) {
+      return ""
     }
-
-    // Give the recorder 60ms to push the final chunk to audioChunksRef
-    await new Promise((r) => setTimeout(r, 60))
-
-    if (audioChunksRef.current.length > 0) {
-      const mime = mediaRecorderRef.current?.mimeType || "audio/webm"
-      const audioBlob = new Blob(audioChunksRef.current, { type: mime })
-      const dataUrl = await blobToDataUrl(audioBlob)
-      return dataUrl
-    }
-    return ""
+    const sampleRate = audioContextRef.current?.sampleRate || 44100
+    const wavDataUrl = encodeWavFromSamples(pcmSamplesRef.current, sampleRate)
+    return wavDataUrl
   }, [])
 
   const startRecordingSession = React.useCallback(async () => {
@@ -182,9 +234,9 @@ export function VoiceInputModal() {
     isRecordingRef.current = true
     setIsRecording(true)
     playTone("start")
-    audioChunksRef.current = []
+    pcmSamplesRef.current = []
 
-    // 1. Web Speech Recognition API (Speech-to-Text)
+    // 1. Web Speech Recognition API
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
 
@@ -222,11 +274,11 @@ export function VoiceInputModal() {
         recog.start()
         recognitionRef.current = recog
       } catch (err) {
-        console.warn("[VoiceInputModal] Speech recognition error:", err)
+        console.warn("[VoiceInputModal] Speech recognition notice:", err)
       }
     }
 
-    // 2. Real Hardware Microphone Stream & MediaRecorder
+    // 2. Hardware Microphone Stream & Direct PCM Audio Sample Capture
     if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -238,36 +290,33 @@ export function VoiceInputModal() {
         })
         mediaStreamRef.current = stream
 
-        let mimeType = "audio/webm"
-        if (typeof MediaRecorder !== "undefined") {
-          if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
-            mimeType = "audio/webm;codecs=opus"
-          } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
-            mimeType = "audio/mp4"
-          } else if (MediaRecorder.isTypeSupported("audio/ogg")) {
-            mimeType = "audio/ogg"
-          }
-        }
-
-        try {
-          const recorder = new MediaRecorder(stream, { mimeType })
-          recorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) {
-              audioChunksRef.current.push(e.data)
-            }
-          }
-          recorder.start(150) // Slice chunks every 150ms
-          mediaRecorderRef.current = recorder
-        } catch (recErr) {
-          console.warn("[VoiceInputModal] MediaRecorder setup error:", recErr)
-        }
-
-        // Live Audio Analyser to scale waveform directly to user's real voice volume
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
         const ctx = new AudioCtx()
         audioContextRef.current = ctx
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {})
+        }
 
         const source = ctx.createMediaStreamSource(stream)
+
+        // ScriptProcessorNode records exact uncompressed audio samples directly from the microphone
+        const processor = ctx.createScriptProcessor(4096, 1, 1)
+        processor.onaudioprocess = (e) => {
+          if (!isRecordingRef.current) return
+          const input = e.inputBuffer.getChannelData(0)
+          pcmSamplesRef.current.push(new Float32Array(input))
+        }
+        processorRef.current = processor
+
+        // Mute node prevents speaker loopback/echo while recording
+        const muteNode = ctx.createGain()
+        muteNode.gain.value = 0
+
+        source.connect(processor)
+        processor.connect(muteNode)
+        muteNode.connect(ctx.destination)
+
+        // AnalyserNode for active real-time visual waveform
         const analyser = ctx.createAnalyser()
         analyser.fftSize = 64
         source.connect(analyser)
@@ -327,13 +376,13 @@ export function VoiceInputModal() {
     }
   }, [isVoiceModalOpen, startRecordingSession, stopAudioAndRecognition])
 
-  const handleToggleRecording = async () => {
+  const handleToggleRecording = () => {
     if (isRecording) {
       isRecordingRef.current = false
       setIsRecording(false)
       playTone("stop")
 
-      const realAudioUrl = await finalizeAudioRecording()
+      const realAudioUrl = finalizeAudioRecording()
       setRecordedAudioUri(realAudioUrl)
       stopAudioAndRecognition()
     } else {
@@ -341,13 +390,13 @@ export function VoiceInputModal() {
     }
   }
 
-  const handleConfirm = async () => {
+  const handleConfirm = () => {
     playTone("success")
 
     // Extract exact recorded voice audio from the microphone
     let finalAudio = recordedAudioUri
     if (!finalAudio) {
-      finalAudio = await finalizeAudioRecording()
+      finalAudio = finalizeAudioRecording()
     }
 
     stopAudioAndRecognition()
@@ -369,7 +418,9 @@ export function VoiceInputModal() {
       previewAudioRef.current.pause()
       setIsPlayingPreview(false)
     } else {
-      previewAudioRef.current.play().catch(() => {})
+      previewAudioRef.current.currentTime = 0
+      previewAudioRef.current.volume = 1.0
+      previewAudioRef.current.play().catch((err) => console.warn("Preview play error:", err))
       setIsPlayingPreview(true)
     }
   }
@@ -464,7 +515,7 @@ export function VoiceInputModal() {
           )}
         </div>
 
-        {/* Hidden audio element for preview playback */}
+        {/* Audio element for preview playback */}
         {recordedAudioUri && (
           <audio
             ref={previewAudioRef}
