@@ -244,92 +244,66 @@ export function ProfileSettingsScreen() {
       </div>
       */}
 
-      {/* Section 2: Bilingual Language Selection */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Globe className="size-4 text-primary" />
-            <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Idioma de la Aplicación" : "App Language (Bilingual)"}
-            </h3>
+      {/* Compact Preferences: Language, Theme & Connectivity */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+        <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+          <Globe className="size-3.5 text-primary" />
+          <span>{language === "es" ? "Preferencias y Conectividad" : "Preferences & Connectivity"}</span>
+        </h3>
+
+        {/* 1. App Language */}
+        <div className="flex items-center justify-between gap-3 pt-0.5">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-foreground leading-tight">
+              {language === "es" ? "Idioma" : "App Language"}
+            </p>
+            <p className="text-[10.5px] text-muted-foreground truncate">
+              {language === "es" ? "Español seleccionado" : "English (US) active"}
+            </p>
           </div>
-          <Badge variant="outline" className="text-[9.5px] font-bold px-2 py-0.5">
-            {language.toUpperCase()}
-          </Badge>
-        </div>
 
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          {language === "es"
-            ? "Selecciona el idioma predeterminado para pláticas de seguridad, checklists y firmas."
-            : "Select language for safety briefs, OSHA protocols, inspection checklists, and sign-offs."}
-        </p>
-
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
-          <button
-            type="button"
-            onClick={() => handleSelectLanguage("en")}
-            className={`flex items-center justify-between p-3 rounded-2xl border font-bold transition-all cursor-pointer active:scale-98 ${
-              language === "en"
-                ? "bg-primary/10 text-primary border-primary shadow-2xs ring-2 ring-primary/20"
-                : "bg-muted/30 text-muted-foreground border-border/80 hover:bg-muted/50"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-base leading-none">🇺🇸</span>
-              <span className="text-xs">English (US)</span>
-            </div>
-            {language === "en" && <CheckCircle2 className="size-4 text-primary shrink-0 ml-1" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectLanguage("es")}
-            className={`flex items-center justify-between p-3 rounded-2xl border font-bold transition-all cursor-pointer active:scale-98 ${
-              language === "es"
-                ? "bg-primary/10 text-primary border-primary shadow-2xs ring-2 ring-primary/20"
-                : "bg-muted/30 text-muted-foreground border-border/80 hover:bg-muted/50"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-base leading-none">🇲🇽</span>
-              <span className="text-xs">Español</span>
-            </div>
-            {language === "es" && <CheckCircle2 className="size-4 text-primary shrink-0 ml-1" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Section 2.5: Appearance & Dark Mode Toggle */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            {isDarkMode ? <Moon className="size-4 text-primary" /> : <Sun className="size-4 text-primary" />}
-            <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Apariencia y Modo Oscuro" : "Theme & Dark Mode"}
-            </h3>
+          <div className="inline-flex p-1 rounded-xl bg-muted/60 border border-border/70 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleSelectLanguage("en")}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                language === "en"
+                  ? "bg-primary text-white shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>🇺🇸</span>
+              <span>EN</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectLanguage("es")}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                language === "es"
+                  ? "bg-primary text-white shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>🇲🇽</span>
+              <span>ES</span>
+            </button>
           </div>
-          <Badge variant="outline" className="text-[9.5px] font-bold px-2 py-0.5">
-            {isDarkMode ? (language === "es" ? "Oscuro" : "Dark Mode") : (language === "es" ? "Claro" : "Light Mode")}
-          </Badge>
         </div>
 
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          {language === "es"
-            ? "Cambia entre el modo claro de alto contraste y el modo oscuro para trabajo nocturno."
-            : "Toggle between high-contrast daylight mode and low-glare dark mode for night work."}
-        </p>
+        <div className="h-px bg-border/60" />
 
-        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-muted/30 border border-border/80">
-          <div className="flex items-center gap-3 min-w-0 pr-2">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              {isDarkMode ? <Moon className="size-4.5" /> : <Sun className="size-4.5" />}
+        {/* 2. Theme & Dark Mode */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              {isDarkMode ? <Moon className="size-4" /> : <Sun className="size-4" />}
             </div>
-            <div>
-              <p className="text-xs font-bold text-foreground leading-snug">
-                {isDarkMode ? "Dark Mode Active" : "Light Mode Active"}
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-foreground leading-tight">
+                {isDarkMode ? "Dark Mode" : "Light Mode"}
               </p>
-              <p className="text-[10.5px] text-muted-foreground">
-                {isDarkMode ? "Optimized for low-light conditions" : "Optimized for outdoor sunlight"}
+              <p className="text-[10.5px] text-muted-foreground truncate">
+                {isDarkMode ? "Low-glare night work" : "High-contrast daylight"}
               </p>
             </div>
           </div>
@@ -339,68 +313,41 @@ export function ProfileSettingsScreen() {
             onCheckedChange={handleToggleTheme}
           />
         </div>
-      </div>
 
-      {/* Section 3: Field Connectivity & Offline Sync */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Wifi className="size-4 text-primary" />
-            <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Conectividad y Sincronización" : "Field Connectivity & Cloud Sync"}
-            </h3>
-          </div>
-          <Badge className={`text-[9.5px] font-bold px-2 py-0.5 border-0 ${
-            isOnline ? "bg-emerald-500/15 text-emerald-800" : "bg-amber-500/15 text-amber-800 animate-pulse"
-          }`}>
-            {isOnline ? (language === "es" ? "En Línea" : "Online") : (language === "es" ? "Sin Red" : "Offline")}
-          </Badge>
-        </div>
+        <div className="h-px bg-border/60" />
 
-        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-muted/30 border border-border/80 gap-3">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            {isOnline ? (
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700">
-                <Wifi className="size-4.5" />
-              </div>
-            ) : (
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 animate-pulse">
-                <WifiOff className="size-4.5" />
-              </div>
-            )}
+        {/* 3. Field Connectivity & Sync */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${
+              isOnline ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700 animate-pulse"
+            }`}>
+              {isOnline ? <Wifi className="size-4" /> : <WifiOff className="size-4" />}
+            </div>
             <div className="min-w-0 flex-1">
-              <p className="font-bold text-foreground text-xs truncate">
-                {isOnline
-                  ? language === "es"
-                    ? "En Línea y Sincronizado"
-                    : "Online & Cloud Synced"
-                  : language === "es"
-                  ? "Sin Conexión (Borradores Locales)"
-                  : "Offline Mode (Local Storage)"}
-              </p>
+              <div className="flex items-center gap-1.5">
+                <p className="text-xs font-bold text-foreground leading-tight truncate">
+                  {isOnline ? (language === "es" ? "En Línea" : "Online & Synced") : (language === "es" ? "Sin Red" : "Offline Mode")}
+                </p>
+                <Badge className={`text-[8.5px] font-bold px-1.5 py-0 border-0 ${
+                  isOnline ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700"
+                }`}>
+                  {isOnline ? "Cloud" : "Local"}
+                </Badge>
+              </div>
               <p className="text-[10.5px] text-muted-foreground truncate">
-                {pendingCount > 0
-                  ? `${pendingCount} ${language === "es" ? "formularios pendientes" : "submissions waiting for sync"}`
-                  : language === "es"
-                  ? "Todos los registros respaldados"
-                  : "All submissions up to date"}
+                {pendingCount > 0 ? `${pendingCount} drafts pending` : "All submissions synced"}
               </p>
             </div>
           </div>
 
           <Button
-            size="sm"
+            size="xs"
             variant={isOnline ? "outline" : "default"}
             onClick={toggleOnlineStatus}
-            className="text-xs h-8 px-3 font-bold rounded-xl shrink-0 whitespace-nowrap"
+            className="text-[11px] h-7 px-2.5 font-bold rounded-lg shrink-0 whitespace-nowrap"
           >
-            {isOnline
-              ? language === "es"
-                ? "Simular Offline"
-                : "Simulate Offline"
-              : language === "es"
-              ? "Restaurar Red"
-              : "Restore Online"}
+            {isOnline ? "Simulate Offline" : "Restore Online"}
           </Button>
         </div>
       </div>
