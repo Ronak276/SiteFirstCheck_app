@@ -352,183 +352,139 @@ export function ProfileSettingsScreen() {
         </div>
       </div>
 
-      {/* Section: FAQ Knowledge Base */}
-      <div className="rounded-3xl border border-primary/30 bg-primary/5 p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <HelpCircle className="size-4 text-primary" />
-            <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Preguntas Frecuentes y Ayuda" : "FAQ & Knowledge Base"}
-            </h3>
-          </div>
-          <Badge className="bg-primary/20 text-primary border-primary/30 font-bold text-[9.5px] px-2 py-0.5" variant="outline">
-            {role === "boss" ? "Boss View" : role === "super_admin" ? "Admin View" : "Foreman View"}
-          </Badge>
-        </div>
+      {/* Help, Support & Emergency Protocol */}
+      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-2.5">
+        <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+          <HelpCircle className="size-3.5 text-primary" />
+          <span>{language === "es" ? "Ayuda y Emergencias" : "Support & Emergency"}</span>
+        </h3>
 
+        {/* FAQ Item */}
         <div
           onClick={() => openModule("faq_knowledge")}
-          className="flex items-center justify-between p-3.5 rounded-2xl border border-primary/20 bg-card hover:bg-primary/10 cursor-pointer transition-all active:scale-98 shadow-xs"
+          className="flex items-center justify-between p-2.5 rounded-2xl bg-muted/30 hover:bg-muted/60 border border-border/60 cursor-pointer transition-colors active:scale-98"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground font-black text-xs shadow-xs">
-              <HelpCircle className="size-5" />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <HelpCircle className="size-4" />
             </div>
             <div className="min-w-0">
-              <h4 className="font-bold text-foreground text-xs">
-                {language === "es" ? "Ver Preguntas y Respuestas" : "Open FAQs & Guidance"}
-              </h4>
+              <p className="text-xs font-bold text-foreground leading-tight truncate">
+                {language === "es" ? "Preguntas y Guía" : "FAQs & OSHA Guidance"}
+              </p>
               <p className="text-[10.5px] text-muted-foreground truncate">
-                {language === "es" ? "Procedimientos y reglas de seguridad" : "Official safety answers & mobile app help"}
+                {language === "es" ? "Reglas y respuestas rápidas" : "Safety answers & procedures"}
               </p>
             </div>
           </div>
-          <ChevronRight className="size-4 text-primary shrink-0" />
+          <ChevronRight className="size-4 text-muted-foreground shrink-0" />
         </div>
 
-        {/* Support Desk Action Card */}
+        {/* Support Desk Item */}
         <div
           onClick={() => navigate("/support")}
-          className="flex items-center justify-between p-3.5 rounded-2xl border border-primary/20 bg-card hover:bg-primary/10 cursor-pointer transition-all active:scale-98 shadow-xs"
+          className="flex items-center justify-between p-2.5 rounded-2xl bg-muted/30 hover:bg-muted/60 border border-border/60 cursor-pointer transition-colors active:scale-98"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-white font-black text-xs shadow-xs">
-              <Shield className="size-5" />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Shield className="size-4" />
             </div>
             <div className="min-w-0">
-              <h4 className="font-bold text-foreground text-xs">
-                {language === "es" ? "Centro de Soporte Técnico" : "Field Support Desk"}
-              </h4>
+              <p className="text-xs font-bold text-foreground leading-tight truncate">
+                {language === "es" ? "Soporte Técnico" : "Field Support Desk"}
+              </p>
               <p className="text-[10.5px] text-muted-foreground truncate">
-                {language === "es" ? "Reportar problemas y tickets de seguridad" : "Report issues, sync problems & live supervisor chat"}
+                {language === "es" ? "Reportar problemas o tickets" : "Report issues & sync tickets"}
               </p>
             </div>
           </div>
-          <ChevronRight className="size-4 text-primary shrink-0" />
-        </div>
-      </div>
-
-      {/* Section 4: Jobsite Emergency 911 Action */}
-      <div className="rounded-3xl border border-rose-500/30 bg-rose-500/5 p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="size-4 text-rose-600" />
-            <h3 className="text-xs font-bold text-rose-900">
-              {language === "es" ? "Emergencias de Seguridad en Obra" : "Jobsite Emergency Protocol"}
-            </h3>
-          </div>
-          <Badge className="bg-rose-600 text-white font-bold text-[9.5px] px-2 py-0.5">
-            911 Active
-          </Badge>
+          <ChevronRight className="size-4 text-muted-foreground shrink-0" />
         </div>
 
+        {/* Emergency 911 Item */}
         <div
           onClick={handleOpenEmergency}
-          className="flex items-center justify-between p-3.5 rounded-2xl border border-rose-500/30 bg-card hover:bg-rose-500/10 cursor-pointer transition-all active:scale-98 shadow-xs"
+          className="flex items-center justify-between p-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/25 cursor-pointer transition-colors active:scale-98"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-rose-600 text-white font-black text-xs shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white font-black text-[11px] shadow-2xs">
               911
             </div>
             <div className="min-w-0">
-              <h4 className="font-bold text-rose-900 text-xs">
-                {language === "es" ? "Acción de Emergencia 911 y Hospital" : "Emergency 911 & Trauma Center"}
-              </h4>
+              <p className="text-xs font-bold text-rose-950 leading-tight truncate">
+                {language === "es" ? "Emergencia 911 y Hospital" : "Emergency 911 & Trauma Clinic"}
+              </p>
               <p className="text-[10.5px] text-rose-700 truncate">
-                {language === "es" ? "Hospital de trauma más cercano y marcación rápida" : "Nearest Level 1 Trauma Center & rapid dialing"}
+                {language === "es" ? "Marcación rápida de emergencia" : "Nearest Level 1 center & dispatch"}
               </p>
             </div>
           </div>
-          <ChevronRight className="size-4 text-rose-600 shrink-0" />
-        </div>
-      </div>
-
-      {/* Interactive App Tour / Onboarding Replay */}
-      <div className="rounded-3xl border border-primary/25 bg-gradient-to-br from-primary/10 via-primary/5 to-card p-4 shadow-xs space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="size-4 text-primary" />
-            <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Guía Rápida de la Aplicación" : "App Feature Tour & Overview"}
-            </h3>
-          </div>
-          <Badge variant="outline" className="text-[10px] text-primary border-primary/30 bg-primary/5">
-            3 Slides
+          <Badge className="bg-rose-600 text-white text-[9px] font-bold px-1.5 py-0.5 shrink-0">
+            Active
           </Badge>
         </div>
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          {language === "es"
-            ? "Vuelve a ver la presentación de funciones clave: Checklists de 2 minutos, emisión de COI y trabajo offline."
-            : "Replay the feature walkthrough for 2-minute safety checklists, instant COI certificates, and offline mode."}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              restartOnboarding(false)
-              navigate("/")
-            }}
-            className="w-full text-xs font-bold gap-1.5 h-9 rounded-xl border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
-          >
-            <Sparkles className="size-3.5" />
-            <span>{language === "es" ? "Ver Walkthrough" : "Replay Walkthrough"}</span>
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              restartOnboarding(true)
-              navigate("/")
-            }}
-            className="w-full text-xs font-bold gap-1.5 h-9 rounded-xl border-amber-500/30 text-amber-600 hover:bg-amber-500/10 cursor-pointer"
-          >
-            <RefreshCw className="size-3.5" />
-            <span>{language === "es" ? "Probar Onboarding → Login" : "Test Onboarding → Login"}</span>
-          </Button>
-        </div>
       </div>
 
-      {/* Account Session & Authentication Control */}
+      {/* Account Session, Authentication & App Tour */}
       <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <UserCheck className="size-4 text-primary" />
-            <h3 className="text-xs font-bold text-foreground">
-              {language === "es" ? "Sesión y Cuenta de Usuario" : "Account & Authentication"}
-            </h3>
-          </div>
+          <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+            <UserCheck className="size-3.5 text-primary" />
+            <span>{language === "es" ? "Cuenta y Sesión" : "Account & App Control"}</span>
+          </h3>
           <Badge variant="outline" className="text-[9.5px] font-bold px-2 py-0.5 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10">
             {isAuthenticated ? (language === "es" ? "Autenticado" : "Active Session") : "Logged Out"}
           </Badge>
         </div>
 
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          {language === "es"
-            ? "Inicia sesión con otra cuenta de supervisor, cambia de empresa o cierra sesión de este dispositivo."
-            : "Sign in with a different supervisor profile, switch company access, or sign out on this device."}
-        </p>
-
-        <div className="grid grid-cols-2 gap-2 pt-1">
+        {/* Primary Account Actions: Login & Logout */}
+        <div className="grid grid-cols-2 gap-2 pt-0.5">
           <Button
             type="button"
             variant="outline"
             onClick={openAuthModal}
-            className="h-10 text-xs font-bold gap-1.5 rounded-2xl border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
+            className="h-9 text-xs font-bold gap-1.5 rounded-xl border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
           >
             <User className="size-3.5" />
-            <span>{language === "es" ? "Cambiar Cuenta" : "Login / Signup"}</span>
+            <span>{language === "es" ? "Cambiar Cuenta" : "Login / Switch"}</span>
           </Button>
 
           <Button
             type="button"
             variant="outline"
             onClick={logout}
-            className="h-10 text-xs font-bold gap-1.5 rounded-2xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+            className="h-9 text-xs font-bold gap-1.5 rounded-xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
           >
             <LogOut className="size-3.5" />
             <span>{language === "es" ? "Cerrar Sesión" : "Sign Out"}</span>
+          </Button>
+        </div>
+
+        <div className="h-px bg-border/60" />
+
+        {/* Tour & Onboarding Quick Link */}
+        <div className="flex items-center justify-between pt-0.5">
+          <div className="min-w-0 pr-2">
+            <p className="text-xs font-bold text-foreground leading-tight">
+              {language === "es" ? "Tour de la App" : "App Feature Tour"}
+            </p>
+            <p className="text-[10.5px] text-muted-foreground truncate">
+              {language === "es" ? "Revisar guía rápida" : "Replay 3-step walkthrough"}
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              restartOnboarding(false)
+              navigate("/")
+            }}
+            className="text-xs font-bold text-primary hover:bg-primary/10 h-7 px-2.5 rounded-lg shrink-0 gap-1"
+          >
+            <Sparkles className="size-3.5" />
+            <span>{language === "es" ? "Ver Tour" : "Replay"}</span>
           </Button>
         </div>
       </div>

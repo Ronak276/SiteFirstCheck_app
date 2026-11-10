@@ -482,36 +482,36 @@ export function SupportDeskScreen() {
 
   // ================= VIEW: TICKET LIST =================
   return (
-    <div className="p-4 space-y-4 max-w-lg mx-auto animate-in fade-in duration-200 pb-12">
+    <div className="px-4 py-4 space-y-3.5 max-w-full w-full animate-in fade-in duration-200 pb-12">
       {/* Top Header */}
-      <div className="flex items-center justify-between pb-1">
+      <div className="flex items-center justify-between pb-0.5">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer bg-muted/60 px-3 py-1.5 rounded-full border border-border/60"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60 transition-colors"
         >
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
-          LIVE SUPABASE DESK
+        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
+          SUPPORT DESK
         </Badge>
       </div>
 
       {/* Hero Header Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="size-10 rounded-2xl bg-primary text-white flex items-center justify-center font-black shadow-xs">
-              <MessageSquare className="size-5" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-3.5 text-foreground shadow-2xs border border-primary/25">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="size-9 rounded-2xl bg-primary text-white flex items-center justify-center font-black shadow-xs shrink-0">
+              <MessageSquare className="size-4.5" />
             </div>
-            <div>
-              <h2 className="text-sm font-black tracking-tight text-foreground">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xs sm:text-sm font-black tracking-tight text-foreground truncate">
                 {language === "es" ? "Centro de Soporte Técnico" : "Field Support Desk"}
               </h2>
-              <p className="text-[11px] text-muted-foreground font-medium">
-                {companyName} • Real-time Supervisor & Super Admin Link
+              <p className="text-[10.5px] text-muted-foreground font-medium truncate mt-0.5" title={`${companyName} • Real-time Supervisor & Super Admin Link`}>
+                {companyName} • Real-time Supervisor Link
               </p>
             </div>
           </div>
@@ -520,7 +520,7 @@ export function SupportDeskScreen() {
             type="button"
             onClick={() => setActiveView("create")}
             size="xs"
-            className="h-8.5 px-3 rounded-xl font-bold bg-primary text-white gap-1.5 shrink-0 shadow-2xs cursor-pointer"
+            className="h-8 px-2.5 rounded-xl font-bold bg-primary text-white gap-1 shrink-0 shadow-2xs cursor-pointer text-xs whitespace-nowrap"
           >
             <Plus className="size-3.5" />
             <span>New Ticket</span>
@@ -532,20 +532,20 @@ export function SupportDeskScreen() {
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by topic, site, or author..."
-              className="w-full h-10 pl-8 pr-3 text-xs bg-card border border-border/80 rounded-2xl text-foreground focus:outline-hidden focus:border-primary"
+              className="w-full h-9 pl-8 pr-3 text-xs bg-card border border-border/80 rounded-xl text-foreground focus:outline-hidden focus:border-primary placeholder:text-muted-foreground/70"
             />
           </div>
 
           <button
             type="button"
             onClick={refreshTickets}
-            className="size-10 rounded-2xl border border-border/80 bg-card flex items-center justify-center text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+            className="size-9 rounded-xl border border-border/80 bg-card hover:bg-muted/40 flex items-center justify-center text-muted-foreground hover:text-foreground shrink-0 cursor-pointer transition-colors"
             aria-label="Refresh tickets"
           >
             <RefreshCw className={`size-3.5 ${isLoadingTickets ? "animate-spin text-primary" : ""}`} />
@@ -553,7 +553,7 @@ export function SupportDeskScreen() {
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar text-xs">
           {[
             { id: "all", label: "All" },
             { id: "open", label: "Open" },
@@ -567,10 +567,10 @@ export function SupportDeskScreen() {
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition-all cursor-pointer ${
                   isSelected
                     ? "bg-primary text-white border-primary shadow-2xs"
-                    : "bg-muted/40 text-muted-foreground border-border/60 hover:text-foreground"
+                    : "bg-muted/40 text-muted-foreground border-border/60 hover:text-foreground hover:bg-muted"
                 }`}
               >
                 {tab.label}
@@ -588,8 +588,8 @@ export function SupportDeskScreen() {
             <p>Loading support tickets...</p>
           </div>
         ) : filteredTickets.length === 0 ? (
-          <div className="py-12 text-center text-xs text-muted-foreground border border-dashed border-border/80 rounded-3xl p-6 space-y-2">
-            <CheckCircle2 className="size-8 mx-auto text-emerald-500/70" />
+          <div className="py-10 text-center text-xs text-muted-foreground border border-dashed border-border/80 rounded-3xl p-6 space-y-2">
+            <CheckCircle2 className="size-7 mx-auto text-emerald-500/70" />
             <p className="font-bold text-foreground">No Tickets Found</p>
             <p className="text-[11px] max-w-xs mx-auto">
               Everything is clear. If you encounter any OSHA hazards or app bugs, tap "New Ticket".
@@ -604,7 +604,7 @@ export function SupportDeskScreen() {
                 setSelectedTicket(t)
                 setActiveView("chat")
               }}
-              className="p-3.5 rounded-2xl border border-border/80 bg-card hover:border-primary/50 transition-all cursor-pointer shadow-2xs active:scale-98 space-y-2.5"
+              className="p-3.5 rounded-2xl border border-border/80 bg-card hover:border-primary/50 transition-all cursor-pointer shadow-2xs active:scale-98 space-y-2"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
@@ -617,11 +617,11 @@ export function SupportDeskScreen() {
                       </span>
                     )}
                   </div>
-                  <h4 className="text-xs font-bold text-foreground leading-snug truncate">
+                  <h4 className="text-xs font-bold text-foreground leading-snug line-clamp-1" title={t.subject}>
                     {t.subject}
                   </h4>
                 </div>
-                <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                <span className="text-[10px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
                   {new Date(t.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </span>
               </div>
@@ -630,12 +630,12 @@ export function SupportDeskScreen() {
                 {t.description}
               </p>
 
-              <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[10.5px] text-muted-foreground font-medium">
-                <span className="flex items-center gap-1 truncate max-w-[170px]">
+              <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[10.5px] text-muted-foreground font-medium gap-2">
+                <span className="flex items-center gap-1 min-w-0 flex-1">
                   <Building2 className="size-3 text-primary shrink-0" />
-                  <span className="truncate">{t.jobsite_name}</span>
+                  <span className="truncate" title={t.jobsite_name}>{t.jobsite_name}</span>
                 </span>
-                <span className="shrink-0 text-foreground font-semibold flex items-center gap-1">
+                <span className="shrink-0 text-foreground font-semibold flex items-center gap-1 whitespace-nowrap">
                   <span>Open Thread</span>
                   <ChevronRight className="size-3 text-primary" />
                 </span>
