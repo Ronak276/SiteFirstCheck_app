@@ -173,6 +173,11 @@ export function JHAModule() {
       return
     }
 
+    if (!signatureData) {
+      showToast("Foreman Signature Required", "Please sign the signature pad in Step 3B before exporting the formal signed JHA PDF.", "warning")
+      return
+    }
+
     try {
       downloadJhaPdf({
         activityName,
@@ -905,7 +910,12 @@ export function JHAModule() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2 pt-0 text-xs">
-                  <SignaturePad onSave={setSignatureData} label="Foreman Pre-Task Verification Signature" />
+                  <SignaturePad
+                    onSave={setSignatureData}
+                    initialValue={signatureData}
+                    foremanName={foremanName || "Diego Morales"}
+                    label="Foreman Pre-Task Verification Signature"
+                  />
                 </CardContent>
               </Card>
 

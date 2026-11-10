@@ -5,15 +5,49 @@ import { RotateCcw, Check, PenTool } from "lucide-react"
 interface SignaturePadProps {
   onSave?: (dataUrl: string) => void
   label?: string
+  initialValue?: string
+  foremanName?: string
 }
 
 export function SignaturePad({
   onSave,
   label = "Sign above with your finger or stylus",
+  initialValue,
+  foremanName = "Diego Morales",
 }: SignaturePadProps) {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
   const [isDrawing, setIsDrawing] = React.useState(false)
-  const [hasDrawn, setHasDrawn] = React.useState(false)
+  const [hasDrawn, setHasDrawn] = React.useState(Boolean(initialValue))
+
+  // Restore initial signature onto canvas if provided
+  React.useEffect(() => {
+    if (initialValue && canvasRef.current) {
+      const canvas = canvasRef.current
+      const ctx = canvas.getContext("2d")
+      if (!ctx) return
+      const img = new Image()
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        setHasDrawn(true)
+      }
+      img.src = initialValue
+    }
+  }, [initialValue])
+
+  const getCanvasCoords = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current
+    if (!canvas) return { x: 0, y: 0 }
+    const rect = canvas.getBoundingClientRect()
+    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX
+    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY
+    const scaleX = canvas.width / rect.width
+    const scaleY = canvas.height / rect.height
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+    }
+  }
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     setIsDrawing(true)
@@ -21,12 +55,9 @@ export function SignaturePad({
     if (!canvas) return
     const ctx = canvas.getContext("2d")
     if (!ctx) return
-    const rect = canvas.getBoundingClientRect()
-    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX
-    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY
-
+    const { x, y } = getCanvasCoords(e)
     ctx.beginPath()
-    ctx.moveTo(clientX - rect.left, clientY - rect.top)
+    ctx.moveTo(x, y)
   }
 
   const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
@@ -35,15 +66,13 @@ export function SignaturePad({
     if (!canvas) return
     const ctx = canvas.getContext("2d")
     if (!ctx) return
-    const rect = canvas.getBoundingClientRect()
-    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX
-    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY
+    const { x, y } = getCanvasCoords(e)
 
-    ctx.lineWidth = 2.5
+    ctx.lineWidth = 2.6
     ctx.lineCap = "round"
     ctx.lineJoin = "round"
-    ctx.strokeStyle = "#1e293b" // dark slate
-    ctx.lineTo(clientX - rect.left, clientY - rect.top)
+    ctx.strokeStyle = "#0f172a" // rich midnight slate
+    ctx.lineTo(x, y)
     ctx.stroke()
     setHasDrawn(true)
   }
@@ -52,7 +81,7 @@ export function SignaturePad({
     if (isDrawing) {
       setIsDrawing(false)
       if (canvasRef.current && onSave) {
-        onSave(canvasRef.current.toDataURL())
+        onSave(canvasRef.current.toDataURL("image/png"))
       }
     }
   }
@@ -65,6 +94,50 @@ export function SignaturePad({
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     setHasDrawn(false)
     if (onSave) onSave("")
+  }
+
+  // Quick Adopt Signature generator for fast field sign-off
+  const adoptDefaultSignature = () => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+    ctx.lineWidth = 2.4
+    ctx.lineCap = "round"
+    ctx.lineJoin = "round"
+    ctx.strokeStyle = "#0f172a"
+
+    // Cursive stroke flourish
+    ctx.beginPath()
+    ctx.moveTo(35, 30)
+    ctx.lineTo(40, 75)
+    ctx.bezierCurveTo(45, 35, 75, 35, 70, 55)
+    ctx.bezierCurveTo(65, 75, 45, 75, 38, 75)
+
+    // Flowing cursive name
+    ctx.moveTo(75, 65)
+    ctx.bezierCurveTo(85, 55, 95, 70, 105, 60)
+    ctx.bezierCurveTo(115, 50, 125, 70, 135, 58)
+    ctx.bezierCurveTo(150, 45, 165, 75, 180, 55)
+    ctx.bezierCurveTo(195, 45, 215, 70, 235, 55)
+    ctx.bezierCurveTo(250, 48, 275, 72, 300, 58)
+
+    // Underline stroke
+    ctx.moveTo(35, 85)
+    ctx.bezierCurveTo(120, 92, 220, 78, 330, 82)
+    ctx.stroke()
+
+    // Subtext printed name
+    ctx.font = "bold 13px sans-serif"
+    ctx.fillStyle = "#334155"
+    ctx.fillText(foremanName, 42, 102)
+
+    setHasDrawn(true)
+    if (onSave) {
+      onSave(canvas.toDataURL("image/png"))
+    }
   }
 
   return (
@@ -104,16 +177,28 @@ export function SignaturePad({
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-[11px] text-muted-foreground">{label}</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          onClick={clearCanvas}
-          className="text-muted-foreground hover:text-destructive gap-1"
-        >
-          <RotateCcw className="size-3" />
-          Clear
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={adoptDefaultSignature}
+            className="text-primary hover:bg-primary/10 gap-1 text-[11px] font-bold"
+          >
+            <PenTool className="size-3" />
+            Adopt Stylus Signature
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={clearCanvas}
+            className="text-muted-foreground hover:text-destructive gap-1 text-[11px]"
+          >
+            <RotateCcw className="size-3" />
+            Clear
+          </Button>
+        </div>
       </div>
     </div>
   )
