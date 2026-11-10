@@ -591,13 +591,18 @@ export function NearMissModule() {
 
           {/* Card 3: Photographic Evidence (Before & After) */}
           <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
-            <div className="flex items-center gap-2">
-              <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
-                3
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+                  3
+                </span>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                  Photographic Evidence
+                </h3>
+              </div>
+              <span className="text-[10px] font-semibold text-muted-foreground bg-muted/70 px-2 py-0.5 rounded-full border border-border/50">
+                {resolvedInField ? "Before & After" : "Hazard Condition"}
               </span>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Photographic Evidence {resolvedInField ? "(Before & After)" : "(Hazard Condition)"}
-              </h3>
             </div>
 
             {/* Hidden Real File Inputs */}
@@ -624,7 +629,7 @@ export function NearMissModule() {
               }}
             />
 
-            <div className={`grid ${resolvedInField ? "grid-cols-2" : "grid-cols-1"} gap-2.5`}>
+            <div className={`grid ${resolvedInField ? "grid-cols-2" : "grid-cols-1"} gap-3`}>
               {/* Before Hazard Card */}
               <div
                 onDragOver={(e) => {
@@ -638,120 +643,122 @@ export function NearMissModule() {
                   const file = e.dataTransfer.files?.[0]
                   if (file) handleFileSelected("before", file)
                 }}
-                className={`rounded-2xl border transition-all p-3 space-y-2 text-center shadow-2xs relative ${
+                className={`rounded-2xl border transition-all overflow-hidden bg-card ${
                   isDraggingBefore
-                    ? "border-rose-500 bg-rose-500/15 scale-[1.01]"
+                    ? "border-primary ring-2 ring-primary/20 scale-[1.01]"
                     : beforePhotoUrl
-                    ? "border-rose-500/40 bg-rose-500/5"
-                    : "border-rose-500/30 bg-rose-500/5 hover:bg-rose-500/10 cursor-pointer"
+                    ? "border-border shadow-xs"
+                    : "border-border/80 hover:border-primary/50 shadow-2xs"
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
-                    Hazard (Before)
-                  </span>
-                  <Badge
-                    className={`text-[9px] font-bold px-1.5 py-0 ${
-                      uploadingType === "before"
-                        ? "bg-amber-500/20 text-amber-800 border-amber-500/30 animate-pulse"
-                        : beforePhotoUrl
-                        ? "bg-emerald-500/20 text-emerald-800 border-emerald-500/30"
-                        : "bg-rose-500/15 text-rose-800 border-rose-500/30"
-                    }`}
-                  >
-                    {uploadingType === "before" ? "Uploading..." : beforePhotoUrl ? "Attached ✓" : "Empty"}
-                  </Badge>
+                {/* Clean Top Header Bar */}
+                <div className="flex items-center justify-between px-3 py-2 bg-muted/40 border-b border-border/60">
+                  <div className="flex items-center gap-1.5">
+                    <span className={`size-2 rounded-full ${beforePhotoUrl ? "bg-emerald-500 ring-2 ring-emerald-500/20" : "bg-rose-500"}`} />
+                    <span className="text-[11px] font-bold text-foreground">
+                      Hazard (Before)
+                    </span>
+                  </div>
+                  {uploadingType === "before" ? (
+                    <span className="text-[10px] font-semibold text-amber-600 animate-pulse">Uploading...</span>
+                  ) : beforePhotoUrl ? (
+                    <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
+                      <CheckCircle2 className="size-3" /> Attached
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold">Required</span>
+                  )}
                 </div>
 
                 {beforePhotoUrl ? (
-                  <div className="space-y-1.5">
-                    <div className="h-28 rounded-xl bg-black/5 dark:bg-black/30 border border-border/80 relative overflow-hidden group shadow-inner">
+                  <div>
+                    {/* Full-bleed Photo Container with Glassmorphism Overlays */}
+                    <div className="relative aspect-4/3 w-full bg-black/5 overflow-hidden group">
                       <img
                         src={beforePhotoUrl}
                         alt="Hazard Condition Before"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setEnlargedPhoto({ url: beforePhotoUrl, title: "Hazard Condition (Before)" })
-                          }}
-                          className="p-1.5 rounded-lg bg-white/90 text-foreground hover:bg-white transition-colors shadow-sm"
-                          title="Zoom Photo"
-                        >
-                          <ZoomIn className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            beforeFileInputRef.current?.click()
-                          }}
-                          className="p-1.5 rounded-lg bg-white/90 text-foreground hover:bg-white transition-colors shadow-sm"
-                          title="Replace Photo"
-                        >
-                          <RefreshCw className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setBeforePhotoUrl(null)
-                            setBeforePhotoMeta(null)
-                          }}
-                          className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition-colors shadow-sm"
-                          title="Remove Photo"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
+
+                      {/* Top-left Zoom Button */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setEnlargedPhoto({ url: beforePhotoUrl, title: "Hazard Condition (Before)" })
+                        }}
+                        className="absolute top-2 left-2 size-7 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-all shadow-sm z-10 cursor-pointer"
+                        title="Zoom Photo"
+                      >
+                        <ZoomIn className="size-3.5" />
+                      </button>
+
+                      {/* Top-right Quick Remove Button */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setBeforePhotoUrl(null)
+                          setBeforePhotoMeta(null)
+                        }}
+                        className="absolute top-2 right-2 size-7 rounded-full bg-black/60 hover:bg-rose-600 text-white backdrop-blur-md flex items-center justify-center transition-all shadow-sm z-10 cursor-pointer"
+                        title="Remove Photo"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+
+                      {/* Bottom Gradient Overlay on Hover/Touch */}
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2 pt-6 flex items-center justify-between text-white opacity-95">
+                        <span className="text-[10px] font-medium truncate max-w-[120px] drop-shadow-sm">
+                          {beforePhotoMeta?.name || "hazard_condition.jpg"}
+                        </span>
+                        <span className="text-[9.5px] font-mono text-white/80 shrink-0">
+                          {beforePhotoMeta?.size || "Ready"}
+                        </span>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between text-[9px] text-muted-foreground px-0.5">
-                      <span className="truncate max-w-[110px] font-mono">{beforePhotoMeta?.name || "hazard_photo.jpg"}</span>
-                      <span>{beforePhotoMeta?.size || "Geotagged"}</span>
+
+                    {/* Bottom Action Footer */}
+                    <div className="p-2 px-2.5 bg-muted/20 border-t border-border/50 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEnlargedPhoto({ url: beforePhotoUrl, title: "Hazard Condition (Before)" })
+                        }
+                        className="text-[10.5px] font-medium text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
+                      >
+                        <Eye className="size-3" />
+                        <span>Preview</span>
+                      </button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => beforeFileInputRef.current?.click()}
+                        className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2 cursor-pointer"
+                      >
+                        <RefreshCw className="size-2.5" />
+                        <span>Replace</span>
+                      </Button>
                     </div>
                   </div>
                 ) : (
+                  /* Clean Minimal Dropzone / Tap Target */
                   <div
                     onClick={() => beforeFileInputRef.current?.click()}
-                    className="h-28 rounded-xl bg-card border border-dashed border-rose-300/80 dark:border-rose-900/50 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs hover:border-rose-500 transition-colors cursor-pointer group"
+                    className="aspect-4/3 flex flex-col items-center justify-center p-3 text-center cursor-pointer hover:bg-muted/30 transition-all group"
                   >
-                    <div className="size-8 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-600 mb-1.5 group-hover:scale-110 transition-transform">
-                      <Camera className="size-4" />
+                    <div className="size-11 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center mb-2 group-hover:scale-110 group-hover:bg-rose-500/15 transition-all shadow-2xs">
+                      <Camera className="size-5" />
                     </div>
-                    <span className="text-[10.5px] font-bold text-rose-900 dark:text-rose-300 leading-tight">
-                      Tap to Snap or Upload
+                    <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                      Snap or Upload Photo
                     </span>
-                    <span className="text-[9px] text-muted-foreground font-medium mt-0.5">
+                    <span className="text-[10px] text-muted-foreground mt-0.5">
                       Camera, gallery or drop
                     </span>
                   </div>
                 )}
-
-                <div className="flex items-center justify-center gap-2 pt-0.5">
-                  <button
-                    type="button"
-                    onClick={() => beforeFileInputRef.current?.click()}
-                    className="text-[9.5px] text-rose-600 dark:text-rose-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Upload className="size-3" />
-                    <span>{beforePhotoUrl ? "Change Photo" : "Upload Before Photo"}</span>
-                  </button>
-                  {beforePhotoUrl && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBeforePhotoUrl(null)
-                        setBeforePhotoMeta(null)
-                      }}
-                      className="text-[9.5px] text-muted-foreground hover:text-rose-600 font-semibold cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
               </div>
 
               {/* After Remediation Card (Only if resolved on site) */}
@@ -768,120 +775,122 @@ export function NearMissModule() {
                     const file = e.dataTransfer.files?.[0]
                     if (file) handleFileSelected("after", file)
                   }}
-                  className={`rounded-2xl border transition-all p-3 space-y-2 text-center shadow-2xs relative ${
+                  className={`rounded-2xl border transition-all overflow-hidden bg-card ${
                     isDraggingAfter
-                      ? "border-emerald-500 bg-emerald-500/15 scale-[1.01]"
+                      ? "border-primary ring-2 ring-primary/20 scale-[1.01]"
                       : afterPhotoUrl
-                      ? "border-emerald-500/40 bg-emerald-500/5"
-                      : "border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10 cursor-pointer"
+                      ? "border-border shadow-xs"
+                      : "border-border/80 hover:border-primary/50 shadow-2xs"
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                      Fixed (After)
-                    </span>
-                    <Badge
-                      className={`text-[9px] font-bold px-1.5 py-0 ${
-                        uploadingType === "after"
-                          ? "bg-amber-500/20 text-amber-800 border-amber-500/30 animate-pulse"
-                          : afterPhotoUrl
-                          ? "bg-emerald-500/20 text-emerald-800 border-emerald-500/30"
-                          : "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
-                      }`}
-                    >
-                      {uploadingType === "after" ? "Uploading..." : afterPhotoUrl ? "Attached ✓" : "Empty"}
-                    </Badge>
+                  {/* Clean Top Header Bar */}
+                  <div className="flex items-center justify-between px-3 py-2 bg-muted/40 border-b border-border/60">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`size-2 rounded-full ${afterPhotoUrl ? "bg-emerald-500 ring-2 ring-emerald-500/20" : "bg-emerald-500/60"}`} />
+                      <span className="text-[11px] font-bold text-foreground">
+                        Fixed (After)
+                      </span>
+                    </div>
+                    {uploadingType === "after" ? (
+                      <span className="text-[10px] font-semibold text-amber-600 animate-pulse">Uploading...</span>
+                    ) : afterPhotoUrl ? (
+                      <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
+                        <CheckCircle2 className="size-3" /> Attached
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">Verification</span>
+                    )}
                   </div>
 
                   {afterPhotoUrl ? (
-                    <div className="space-y-1.5">
-                      <div className="h-28 rounded-xl bg-black/5 dark:bg-black/30 border border-border/80 relative overflow-hidden group shadow-inner">
+                    <div>
+                      {/* Full-bleed Photo Container with Glassmorphism Overlays */}
+                      <div className="relative aspect-4/3 w-full bg-black/5 overflow-hidden group">
                         <img
                           src={afterPhotoUrl}
                           alt="Remediated Condition After"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setEnlargedPhoto({ url: afterPhotoUrl, title: "Remediated Condition (After)" })
-                            }}
-                            className="p-1.5 rounded-lg bg-white/90 text-foreground hover:bg-white transition-colors shadow-sm"
-                            title="Zoom Photo"
-                          >
-                            <ZoomIn className="size-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              afterFileInputRef.current?.click()
-                            }}
-                            className="p-1.5 rounded-lg bg-white/90 text-foreground hover:bg-white transition-colors shadow-sm"
-                            title="Replace Photo"
-                          >
-                            <RefreshCw className="size-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setAfterPhotoUrl(null)
-                              setAfterPhotoMeta(null)
-                            }}
-                            className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition-colors shadow-sm"
-                            title="Remove Photo"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </button>
+
+                        {/* Top-left Zoom Button */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setEnlargedPhoto({ url: afterPhotoUrl, title: "Remediated Condition (After)" })
+                          }}
+                          className="absolute top-2 left-2 size-7 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-all shadow-sm z-10 cursor-pointer"
+                          title="Zoom Photo"
+                        >
+                          <ZoomIn className="size-3.5" />
+                        </button>
+
+                        {/* Top-right Quick Remove Button */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setAfterPhotoUrl(null)
+                            setAfterPhotoMeta(null)
+                          }}
+                          className="absolute top-2 right-2 size-7 rounded-full bg-black/60 hover:bg-rose-600 text-white backdrop-blur-md flex items-center justify-center transition-all shadow-sm z-10 cursor-pointer"
+                          title="Remove Photo"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+
+                        {/* Bottom Gradient Overlay on Hover/Touch */}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2 pt-6 flex items-center justify-between text-white opacity-95">
+                          <span className="text-[10px] font-medium truncate max-w-[120px] drop-shadow-sm">
+                            {afterPhotoMeta?.name || "remediation_proof.jpg"}
+                          </span>
+                          <span className="text-[9.5px] font-mono text-white/80 shrink-0">
+                            {afterPhotoMeta?.size || "Verified"}
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between text-[9px] text-muted-foreground px-0.5">
-                        <span className="truncate max-w-[110px] font-mono">{afterPhotoMeta?.name || "remediation.jpg"}</span>
-                        <span>{afterPhotoMeta?.size || "Verified"}</span>
+
+                      {/* Bottom Action Footer */}
+                      <div className="p-2 px-2.5 bg-muted/20 border-t border-border/50 flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEnlargedPhoto({ url: afterPhotoUrl, title: "Remediated Condition (After)" })
+                          }
+                          className="text-[10.5px] font-medium text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
+                        >
+                          <Eye className="size-3" />
+                          <span>Preview</span>
+                        </button>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => afterFileInputRef.current?.click()}
+                          className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2 cursor-pointer"
+                        >
+                          <RefreshCw className="size-2.5" />
+                          <span>Replace</span>
+                        </Button>
                       </div>
                     </div>
                   ) : (
+                    /* Clean Minimal Dropzone / Tap Target */
                     <div
                       onClick={() => afterFileInputRef.current?.click()}
-                      className="h-28 rounded-xl bg-card border border-dashed border-emerald-300/80 dark:border-emerald-900/50 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs hover:border-emerald-500 transition-colors cursor-pointer group"
+                      className="aspect-4/3 flex flex-col items-center justify-center p-3 text-center cursor-pointer hover:bg-muted/30 transition-all group"
                     >
-                      <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-600 mb-1.5 group-hover:scale-110 transition-transform">
-                        <Wrench className="size-4" />
+                      <div className="size-11 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center mb-2 group-hover:scale-110 group-hover:bg-emerald-500/15 transition-all shadow-2xs">
+                        <Wrench className="size-5" />
                       </div>
-                      <span className="text-[10.5px] font-bold text-emerald-900 dark:text-emerald-300 leading-tight">
-                        Tap to Snap or Upload
+                      <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                        Snap or Upload Photo
                       </span>
-                      <span className="text-[9px] text-muted-foreground font-medium mt-0.5">
+                      <span className="text-[10px] text-muted-foreground mt-0.5">
                         Remediation proof
                       </span>
                     </div>
                   )}
-
-                  <div className="flex items-center justify-center gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => afterFileInputRef.current?.click()}
-                      className="text-[9.5px] text-emerald-700 dark:text-emerald-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <Upload className="size-3" />
-                      <span>{afterPhotoUrl ? "Change Photo" : "Upload After Photo"}</span>
-                    </button>
-                    {afterPhotoUrl && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAfterPhotoUrl(null)
-                          setAfterPhotoMeta(null)
-                        }}
-                        className="text-[9.5px] text-muted-foreground hover:text-rose-600 font-semibold cursor-pointer"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
                 </div>
               )}
             </div>
