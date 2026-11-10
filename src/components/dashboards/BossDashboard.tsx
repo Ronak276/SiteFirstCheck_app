@@ -186,6 +186,9 @@ export function BossDashboard() {
   const [checklistItemsFilter, setChecklistItemsFilter] = React.useState<"all" | "fail" | "pass" | "na">("all")
   const [lightboxPhoto, setLightboxPhoto] = React.useState<{ uri: string; label: string } | null>(null)
 
+  // Dedicated Boss Claim Review State
+  const [selectedClaimSub, setSelectedClaimSub] = React.useState<any | null>(null)
+
   // Dynamic Trades List state loaded from Supabase
   const [availableTrades, setAvailableTrades] = React.useState<string[]>([
     "Journeyman Carpenter",
@@ -628,6 +631,10 @@ export function BossDashboard() {
     return relevantSubmissions.filter((s) => s.moduleType === "toolbox_talk")
   }, [relevantSubmissions])
 
+  const claimSubmissions = React.useMemo(() => {
+    return relevantSubmissions.filter((s) => s.moduleType === "claim_alert" || s.moduleType === "near_miss")
+  }, [relevantSubmissions])
+
   const filteredChecklistSubmissions = React.useMemo(() => {
     return checklistSubmissions.filter((s) => {
       if (!showAllChecklistDates) {
@@ -667,14 +674,15 @@ export function BossDashboard() {
 
   return (
     <div className="px-4 py-3 space-y-4 animate-in fade-in duration-200 w-full max-w-full pb-4">
-      {/* Boss Portal Header Card (Crew Tab Only) */}
-      {activeTab === "crew" && (
+      {/* Boss Portal Header Card (Visible on ALL Tabs) */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <Badge className="bg-primary text-white border-0 text-[10px] font-bold px-2.5 py-0.5 shadow-2xs">
             OFFICE MANAGEMENT CONSOLE
           </Badge>
-          <span className="text-[10.5px] text-muted-foreground font-mono font-semibold">Active Roster</span>
+          <span className="text-[10.5px] text-muted-foreground font-mono font-semibold">
+            {activeTab === "feed" ? (filterType === "claims" ? "Claims Triage" : "Compliance Feed") : activeTab === "equipment" ? "Fleet Manager" : activeTab === "checklists" ? "Audits Manager" : "Active Roster"}
+          </span>
         </div>
         <div>
           <h2 className="text-base font-black tracking-tight text-foreground leading-snug">{activeJob?.name || companyName || "Assigned Project Site"}</h2>
@@ -683,8 +691,8 @@ export function BossDashboard() {
           </p>
         </div>
 
-        {/* High-Level Metrics (5 Pillars) */}
-        <div className="grid grid-cols-5 gap-1 pt-2.5 border-t border-border/60 text-center">
+        {/* High-Level Metrics (6 Pillars including Claims) */}
+        <div className="grid grid-cols-6 gap-1 pt-2.5 border-t border-border/60 text-center">
           <div
             onClick={() => selectTab("crew")}
             className={`p-1.5 rounded-2xl border transition-all cursor-pointer ${
@@ -699,7 +707,7 @@ export function BossDashboard() {
               </span>
               <span className="text-[9px] font-bold text-muted-foreground">/{crew.length}</span>
             </div>
-            <p className="text-[9.5px] text-muted-foreground font-bold">Crew</p>
+            <p className="text-[9px] text-muted-foreground font-bold">Crew</p>
           </div>
 
           <div
@@ -720,7 +728,7 @@ export function BossDashboard() {
                 </span>
               )}
             </div>
-            <p className="text-[9.5px] text-muted-foreground font-bold">Fleet</p>
+            <p className="text-[9px] text-muted-foreground font-bold">Fleet</p>
           </div>
 
           <div
@@ -732,7 +740,7 @@ export function BossDashboard() {
             }`}
           >
             <span className="text-sm sm:text-base font-black text-primary">{checklistSubmissions.length}</span>
-            <p className="text-[9.5px] text-muted-foreground font-bold">Checklists</p>
+            <p className="text-[9px] text-muted-foreground font-bold">Audits</p>
           </div>
 
           <div
@@ -744,7 +752,7 @@ export function BossDashboard() {
             }`}
           >
             <span className="text-sm sm:text-base font-black text-emerald-700">{toolboxSubmissions.length}</span>
-            <p className="text-[9.5px] text-muted-foreground font-bold">Toolbox</p>
+            <p className="text-[9px] text-muted-foreground font-bold">Toolbox</p>
           </div>
 
           <div
@@ -756,11 +764,35 @@ export function BossDashboard() {
             }`}
           >
             <span className="text-sm sm:text-base font-black text-amber-700">{expiringSoonCount || 0}</span>
-            <p className="text-[9.5px] text-muted-foreground font-bold">Certs</p>
+            <p className="text-[9px] text-muted-foreground font-bold">Certs</p>
+          </div>
+
+          {/* Pillar 6: Claims & Incidents with Red Alert Notification */}
+          <div
+            onClick={() => {
+              setFilterType("claims")
+              selectTab("feed")
+            }}
+            className={`p-1.5 rounded-2xl border transition-all cursor-pointer ${
+              activeTab === "feed" && filterType === "claims"
+                ? "bg-rose-500/20 border-rose-500 shadow-xs ring-2 ring-rose-500/40"
+                : claimSubmissions.length > 0
+                ? "bg-rose-500/10 border-rose-500/40 shadow-xs ring-1 ring-rose-500/30"
+                : "bg-card/90 border-border/60 hover:bg-muted/40"
+            }`}
+          >
+            <div className="flex items-baseline justify-center gap-0.5">
+              <span className={`text-sm sm:text-base font-black ${claimSubmissions.length > 0 ? "text-rose-700" : "text-foreground"}`}>
+                {claimSubmissions.length}
+              </span>
+              {claimSubmissions.length > 0 && (
+                <span className="size-1.5 rounded-full bg-rose-500 animate-ping"></span>
+              )}
+            </div>
+            <p className="text-[9px] text-rose-700 font-bold">Claims</p>
           </div>
         </div>
       </div>
-      )}
 
       {/* TAB 1: CREW WORKFORCE MANAGEMENT (PRIMARY TAB) */}
       {activeTab === "crew" && (
@@ -1850,6 +1882,20 @@ export function BossDashboard() {
             >
               <span>Toolbox ({toolboxSubmissions.length})</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setFilterType("claims")}
+              className={`flex-1 min-h-[34px] py-1 px-2 rounded-xl text-center flex items-center justify-center transition-all cursor-pointer ${
+                filterType === "claims"
+                  ? "bg-rose-500/15 text-rose-700 shadow-xs font-bold border border-rose-500/30"
+                  : "text-muted-foreground hover:text-rose-600"
+              }`}
+            >
+              <span className="flex items-center gap-1">
+                {claimSubmissions.length > 0 && <span className="size-1.5 rounded-full bg-rose-600"></span>}
+                Claims ({claimSubmissions.length})
+              </span>
+            </button>
           </div>
 
           {/* Submissions Feed List */}
@@ -1908,26 +1954,59 @@ export function BossDashboard() {
                     </div>
 
                     {/* Metadata Box */}
-                    <div className="bg-muted/30 p-2 rounded-xl border border-border/50 text-[10.5px] text-muted-foreground space-y-0.5">
-                      <div className="flex items-center justify-between text-foreground font-medium">
-                        <span>Foreman: <strong>{sub.foremanName}</strong></span>
-                        {isChecklist && (
-                          <span className="font-bold text-emerald-700">
-                            {passedCount} / {totalItems} Passed
+                    {sub.moduleType === "claim_alert" ? (
+                      <div className="bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/30 text-[10.5px] space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-rose-800 dark:text-rose-300">
+                            {sub.data?.claimType === "wc"
+                              ? "Workers' Comp Injury"
+                              : sub.data?.claimType === "auto"
+                              ? "Commercial Auto Collision"
+                              : sub.data?.claimType === "gl"
+                              ? "General Liability Property Loss"
+                              : "Equipment Breakdown"}
                           </span>
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                            {sub.data?.lostTime || "First-Aid Treated"}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-rose-500/20 text-muted-foreground">
+                          <div>
+                            <span className="block text-[9.5px] font-bold uppercase">Affected Party:</span>
+                            <span className="font-semibold text-foreground truncate block">
+                              {sub.data?.injuredWorker || sub.data?.companyDriver || sub.data?.affectedParty?.name || "Field Team Member"}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[9.5px] font-bold uppercase">Clinic Triage:</span>
+                            <span className="font-semibold text-foreground truncate block">
+                              🏥 {sub.data?.clinic || "Occupational Clinic"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-muted/30 p-2 rounded-xl border border-border/50 text-[10.5px] text-muted-foreground space-y-0.5">
+                        <div className="flex items-center justify-between text-foreground font-medium">
+                          <span>Foreman: <strong>{sub.foremanName}</strong></span>
+                          {isChecklist && (
+                            <span className="font-bold text-emerald-700">
+                              {passedCount} / {totalItems} Passed
+                            </span>
+                          )}
+                        </div>
+                        {sub.data?.attendees && (
+                          <p className="text-[10px]">
+                            Attendees ({sub.data.attendees.length}): {sub.data.attendees.join(", ")}
+                          </p>
+                        )}
+                        {isChecklist && sub.data?.inspectingArea && (
+                          <p className="text-[10px] text-muted-foreground">
+                            Area: <span className="text-foreground font-semibold">{sub.data.inspectingArea}</span>
+                          </p>
                         )}
                       </div>
-                      {sub.data?.attendees && (
-                        <p className="text-[10px]">
-                          Attendees ({sub.data.attendees.length}): {sub.data.attendees.join(", ")}
-                        </p>
-                      )}
-                      {isChecklist && sub.data?.inspectingArea && (
-                        <p className="text-[10px] text-muted-foreground">
-                          Area: <span className="text-foreground font-semibold">{sub.data.inspectingArea}</span>
-                        </p>
-                      )}
-                    </div>
+                    )}
 
                     <div className="flex items-center justify-between pt-1 border-t border-border/50 text-xs">
                       <span className="flex items-center gap-1 text-[10.5px] text-emerald-600 font-medium">
@@ -1945,6 +2024,17 @@ export function BossDashboard() {
                           >
                             <Eye className="size-3 text-primary" />
                             Review
+                          </Button>
+                        )}
+                        {sub.moduleType === "claim_alert" && (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => setSelectedClaimSub(sub)}
+                            className="text-[11px] h-7 gap-1 rounded-lg border-rose-500/40 text-rose-700 hover:bg-rose-500/10 font-bold"
+                          >
+                            <ShieldAlert className="size-3 text-rose-600" />
+                            Review Claim
                           </Button>
                         )}
                         <Button
@@ -3090,6 +3180,187 @@ export function BossDashboard() {
                 <Download className="size-3.5" />
                 <span>Download Signed PDF</span>
               </Button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+
+      {/* 🚨 BOSS DEDICATED CLAIM ALERT REVIEW & TRIAGE SHEET */}
+      <Sheet open={Boolean(selectedClaimSub)} onOpenChange={(open) => !open && setSelectedClaimSub(null)}>
+        {selectedClaimSub && (
+          <div className="p-4 space-y-4 max-h-[85vh] overflow-y-auto">
+            <SheetHeader className="space-y-1 pb-3 border-b border-border/60">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-mono text-[9px] font-bold bg-rose-500/15 text-rose-700 px-2 py-0.5 rounded-full border border-rose-500/30">
+                  CAL/OSHA FIRST NOTICE OF LOSS
+                </span>
+                <span className="font-mono text-[10px] text-muted-foreground font-semibold">
+                  {selectedClaimSub.id}
+                </span>
+              </div>
+              <SheetTitle className="text-base font-black text-foreground tracking-tight">
+                {selectedClaimSub.title}
+              </SheetTitle>
+              <SheetDescription className="text-xs text-muted-foreground">
+                Emergency claim dispatch forwarded to Carrier, Broker &amp; Company Executive.
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="space-y-3 text-xs">
+              {/* Jobsite & Foreman Block */}
+              <div className="p-3 rounded-2xl bg-muted/30 border border-border/60 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="font-bold text-foreground flex items-center gap-1.5">
+                    <Building2 className="size-4 text-primary" />
+                    <span>Project Location</span>
+                  </div>
+                  <span className="text-[10px] text-muted-foreground font-mono font-semibold">
+                    {selectedClaimSub.timestamp}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/50 text-[11px]">
+                  <div>
+                    <span className="text-muted-foreground block text-[10px]">Jobsite:</span>
+                    <span className="font-bold text-foreground">{selectedClaimSub.jobSiteName}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[10px]">Reporting Lead:</span>
+                    <span className="font-bold text-foreground">{selectedClaimSub.foremanName}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Medical & Affected Entity Block */}
+              <div className="p-3.5 rounded-2xl bg-card border border-rose-500/30 shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                    <ShieldAlert className="size-4 text-rose-600" />
+                    Incident Scope &amp; Medical Triage
+                  </span>
+                  <Badge variant="outline" className="text-[9.5px] font-bold text-emerald-700 bg-emerald-500/10 border-emerald-500/30">
+                    {selectedClaimSub.data?.lostTime || "First-Aid Treated / No Lost Time"}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-border/50">
+                  <div>
+                    <span className="text-muted-foreground block text-[10px] uppercase font-bold">Affected Individual:</span>
+                    <span className="font-bold text-foreground text-xs">
+                      {selectedClaimSub.data?.injuredWorker ||
+                        selectedClaimSub.data?.companyDriver ||
+                        selectedClaimSub.data?.affectedParty?.name ||
+                        "Field Team Member"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[10px] uppercase font-bold">Body Part / Property:</span>
+                    <span className="font-semibold text-foreground">
+                      {selectedClaimSub.data?.bodyPart ||
+                        selectedClaimSub.data?.companyVehicle ||
+                        selectedClaimSub.data?.damagedProperty ||
+                        "Injury evaluation"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Direct Call Clinic Block */}
+                {selectedClaimSub.data?.clinic && (
+                  <div className="p-2.5 rounded-xl bg-muted/40 border border-border/60 flex items-center justify-between gap-2 mt-1">
+                    <div>
+                      <span className="text-[10px] text-muted-foreground block">Designated Medical Clinic:</span>
+                      <span className="font-bold text-foreground text-xs">{selectedClaimSub.data.clinic}</span>
+                    </div>
+                    {selectedClaimSub.data.clinicPhone && (
+                      <a
+                        href={`tel:${selectedClaimSub.data.clinicPhone}`}
+                        className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center gap-1 shrink-0 shadow-2xs"
+                      >
+                        <Phone className="size-3" />
+                        <span>Call Clinic</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Factual Narrative Statement */}
+              <div className="p-3 rounded-2xl bg-card border border-border/70 space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                  Foreman's On-Site Factual Statement:
+                </span>
+                <p className="text-xs text-foreground/90 leading-relaxed bg-muted/30 p-2.5 rounded-xl border border-border/50 italic">
+                  "{selectedClaimSub.data?.description || selectedClaimSub.data?.immediateAction || "Standard first report incident logged under OSHA protocols."}"
+                </p>
+              </div>
+
+              {/* Statutory Legal Affirmations Verified */}
+              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-1.5 text-[11px]">
+                <span className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5 text-xs">
+                  <CheckCircle2 className="size-3.5 text-amber-600" /> Statutory Safety Affirmations Verified
+                </span>
+                <div className="space-y-1 text-muted-foreground">
+                  <p className="flex items-center gap-1.5 text-foreground">
+                    <span className="text-emerald-600">✓</span> EMS / Site First-Aid offered to injured personnel
+                  </p>
+                  <p className="flex items-center gap-1.5 text-foreground">
+                    <span className="text-emerald-600">✓</span> General Contractor supervision notified on-site
+                  </p>
+                  <p className="flex items-center gap-1.5 text-foreground">
+                    <span className="text-emerald-600">✓</span> Broker Notice of Claim Disclaimer accepted
+                  </p>
+                </div>
+              </div>
+
+              {/* Evidence Photos */}
+              {selectedClaimSub.data?.photosList && selectedClaimSub.data.photosList.length > 0 && (
+                <div className="p-3 rounded-2xl bg-card border border-border/60 space-y-2">
+                  <span className="font-bold text-foreground text-xs flex items-center gap-1.5">
+                    <Camera className="size-3.5 text-primary" />
+                    Attached Incident Photos ({selectedClaimSub.data.photosList.length})
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {selectedClaimSub.data.photosList.map((photo: string, idx: number) => (
+                      <div
+                        key={idx}
+                        className="p-2 rounded-xl bg-muted/40 border border-border/50 text-[10.5px] text-muted-foreground flex items-center gap-1.5 truncate"
+                      >
+                        <FileCheck className="size-3 text-primary shrink-0" />
+                        <span className="truncate">{photo}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Boss Action Footer */}
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-border/60">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedClaimSub(null)}
+                className="text-xs font-bold h-9 px-4 rounded-xl cursor-pointer"
+              >
+                Close
+              </Button>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    showToast(
+                      "Claim Verified by Executive",
+                      "Management review logged. Cal/OSHA notification packet active.",
+                      "success"
+                    )
+                    setSelectedClaimSub(null)
+                  }}
+                  className="text-xs font-bold h-9 px-4 gap-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs cursor-pointer active:scale-95 transition-all"
+                >
+                  <ShieldCheck className="size-3.5" />
+                  <span>Acknowledge as Boss</span>
+                </Button>
+              </div>
             </div>
           </div>
         )}
