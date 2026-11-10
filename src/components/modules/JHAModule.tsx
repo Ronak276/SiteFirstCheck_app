@@ -13,6 +13,7 @@ import { downloadJhaPdf, getJhaPdfDataUri } from "@/lib/jhaPdfGenerator"
 import type { SubmissionRecord } from "@/types"
 import {
   ArrowLeft,
+  ArrowRight,
   FileCheck2,
   Sparkles,
   Shield,
@@ -83,6 +84,7 @@ export function JHAModule() {
   const [signatureData, setSignatureData] = React.useState("")
   const [showQRModal, setShowQRModal] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [currentStep, setCurrentStep] = React.useState<1 | 2 | 3>(1)
 
   // Load dynamic templates from Supabase
   const loadTemplates = React.useCallback(async () => {
@@ -236,6 +238,7 @@ export function JHAModule() {
       )
 
       // Switch to history or monitor tab
+      setCurrentStep(1)
       setActiveTab(role === "boss" ? "monitor" : "my_reports")
     } catch (err: any) {
       console.error("[JHAModule] Submit error:", err)
@@ -418,341 +421,534 @@ export function JHAModule() {
       {/* TAB 1: NEW JHA PLAN FORM (Foreman & Boss Creation)        */}
       {/* ========================================================= */}
       {activeTab === "new" && (
-        <div className="space-y-4">
-          {/* Step 1: Select Trade Template (Dynamic Super Admin Templates) */}
-          <Card className="shadow-xs border-border/80 rounded-3xl">
-            <CardHeader className="pb-2.5">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                  <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
-                    1
-                  </span>
-                  <span>Select Trade Scope Template</span>
-                </CardTitle>
-                <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20 font-bold">
-                  {isLoadingTemplates ? "Loading..." : `${dynamicTemplates.length} Admin Scopes`}
-                </Badge>
-              </div>
-              <CardDescription className="text-xs text-muted-foreground">
-                Live pre-task templates maintained by Corporate Safety & Super Admin:
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2 pt-0">
-              {isLoadingTemplates ? (
-                <div className="p-6 text-center text-xs text-muted-foreground animate-pulse">
-                  Loading active JHA templates from safety library...
-                </div>
-              ) : dynamicTemplates.length === 0 ? (
-                <div className="p-4 text-center text-xs text-muted-foreground bg-muted/20 rounded-2xl border border-dashed">
-                  No active templates found. Check network or contact Admin.
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {dynamicTemplates.map((tpl) => {
-                    const isSelected = selectedTemplateId === tpl.id
-                    return (
-                      <button
-                        key={tpl.id}
-                        type="button"
-                        onClick={() => handleSelectTemplate(tpl)}
-                        className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-2 active:scale-[0.99] ${
-                          isSelected
-                            ? "border-primary bg-gradient-to-br from-primary/15 via-primary/5 to-card shadow-xs ring-2 ring-primary/25"
-                            : "border-border/80 bg-card hover:bg-muted/30"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="font-bold text-foreground text-xs leading-snug">
-                            {tpl.activity}
-                          </span>
-                          <Badge
-                            variant={isSelected ? "default" : "secondary"}
-                            className="text-[9.5px] shrink-0 font-bold whitespace-nowrap px-2 py-0.5"
-                          >
-                            {tpl.trade}
-                          </Badge>
-                        </div>
+        <div className="space-y-3.5">
+          {/* 3-Step Wizard Navigation Stepper */}
+          <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-muted/60 border border-border/60">
+            <button
+              type="button"
+              onClick={() => setCurrentStep(1)}
+              className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                currentStep === 1
+                  ? "bg-primary text-white shadow-xs"
+                  : currentStep > 1
+                  ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span
+                className={`flex size-4.5 items-center justify-center rounded-full text-[10px] font-black shrink-0 ${
+                  currentStep === 1
+                    ? "bg-white text-primary"
+                    : currentStep > 1
+                    ? "bg-emerald-600 text-white"
+                    : "bg-muted-foreground/30 text-foreground"
+                }`}
+              >
+                {currentStep > 1 ? "✓" : "1"}
+              </span>
+              <span className="truncate">1. Template</span>
+            </button>
 
-                        {/* Metric Tags Row */}
-                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold border border-rose-500/20 whitespace-nowrap">
-                            <AlertTriangle className="size-3 shrink-0" />
-                            <span>{tpl.hazards.length} Hazards</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-semibold border border-emerald-500/20 whitespace-nowrap">
-                            <CheckCircle2 className="size-3 shrink-0" />
-                            <span>{tpl.controlMeasures.length} Controls</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold border border-primary/20 whitespace-nowrap">
-                            <HardHat className="size-3 shrink-0" />
-                            <span>{tpl.requiredPPE.length} PPE</span>
-                          </span>
-                        </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedTemplateId) setCurrentStep(2)
+              }}
+              disabled={!selectedTemplateId}
+              className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                currentStep === 2
+                  ? "bg-primary text-white shadow-xs"
+                  : currentStep > 2
+                  ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span
+                className={`flex size-4.5 items-center justify-center rounded-full text-[10px] font-black shrink-0 ${
+                  currentStep === 2
+                    ? "bg-white text-primary"
+                    : currentStep > 2
+                    ? "bg-emerald-600 text-white"
+                    : "bg-muted-foreground/30 text-foreground"
+                }`}
+              >
+                {currentStep > 2 ? "✓" : "2"}
+              </span>
+              <span className="truncate">2. Instructions</span>
+            </button>
 
-                        {/* OSHA Citation */}
-                        {tpl.oshaStandard && (
-                          <div className="flex items-center gap-1.5 text-[9.5px] text-muted-foreground pt-1 border-t border-border/40 font-mono">
-                            <Shield className="size-3 text-primary shrink-0" />
-                            <span className="truncate">{tpl.oshaStandard}</span>
-                          </div>
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* AI Suggested Hazards & Controls Banner */}
-          <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-primary/5 to-card p-3.5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-1.5 rounded-xl bg-primary/15 text-primary shrink-0">
-                  <Sparkles className="size-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-foreground truncate">Cal/OSHA Pre-Task Safe Work Protocol</p>
-                  <p className="text-[10px] text-muted-foreground truncate">Mandatory engineering safeguards pre-filled</p>
-                </div>
-              </div>
-              <InvisibleAIPill label="Cal/OSHA" confidence="100%" />
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedTemplateId) setCurrentStep(3)
+              }}
+              disabled={!selectedTemplateId}
+              className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                currentStep === 3
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span
+                className={`flex size-4.5 items-center justify-center rounded-full text-[10px] font-black shrink-0 ${
+                  currentStep === 3
+                    ? "bg-white text-primary"
+                    : "bg-muted-foreground/30 text-foreground"
+                }`}
+              >
+                3
+              </span>
+              <span className="truncate">3. Crew & Sign</span>
+            </button>
           </div>
 
-          {/* Step 2: Hazards Identified */}
-          <Card className="shadow-xs border-border/80 rounded-3xl">
-            <CardHeader className="pb-2.5">
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
-                  2
-                </span>
-                <span>Identified Hazards for This Activity</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 pt-0 text-xs">
-              {hazards.map((hazard, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/20 gap-2"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <AlertTriangle className="size-3.5 text-rose-500 shrink-0" />
-                    <span className="leading-snug text-xs font-medium text-foreground">{hazard}</span>
+          {/* ========================================================= */}
+          {/* STEP 1: CHOOSE TEMPLATE                                  */}
+          {/* ========================================================= */}
+          {currentStep === 1 && (
+            <div className="space-y-3.5">
+              <Card className="shadow-xs border-border/80 rounded-3xl">
+                <CardHeader className="pb-2.5">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                      <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
+                        1
+                      </span>
+                      <span>Choose Trade Scope Template</span>
+                    </CardTitle>
+                    <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20 font-bold">
+                      {isLoadingTemplates ? "Loading..." : `${dynamicTemplates.length} Available`}
+                    </Badge>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setHazards((prev) => prev.filter((_, idx) => idx !== i))}
-                    className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
+                  <CardDescription className="text-xs text-muted-foreground">
+                    Select a trade scope template managed by Super Admin:
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2 pt-0">
+                  {isLoadingTemplates ? (
+                    <div className="p-6 text-center text-xs text-muted-foreground animate-pulse">
+                      Loading active JHA templates from safety library...
+                    </div>
+                  ) : dynamicTemplates.length === 0 ? (
+                    <div className="p-4 text-center text-xs text-muted-foreground bg-muted/20 rounded-2xl border border-dashed">
+                      No active templates found. Check network or contact Admin.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {dynamicTemplates.map((tpl) => {
+                        const isSelected = selectedTemplateId === tpl.id
+                        return (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            onClick={() => handleSelectTemplate(tpl)}
+                            className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-2 active:scale-[0.99] ${
+                              isSelected
+                                ? "border-primary bg-gradient-to-br from-primary/15 via-primary/5 to-card shadow-xs ring-2 ring-primary/25"
+                                : "border-border/80 bg-card hover:bg-muted/30"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-bold text-foreground text-xs leading-snug">
+                                {tpl.activity}
+                              </span>
+                              <Badge
+                                variant={isSelected ? "default" : "secondary"}
+                                className="text-[9.5px] shrink-0 font-bold whitespace-nowrap px-2 py-0.5"
+                              >
+                                {tpl.trade}
+                              </Badge>
+                            </div>
+
+                            {/* Metric Tags Row */}
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold border border-rose-500/20 whitespace-nowrap">
+                                <AlertTriangle className="size-3 shrink-0" />
+                                <span>{tpl.hazards.length} Hazards</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-semibold border border-emerald-500/20 whitespace-nowrap">
+                                <CheckCircle2 className="size-3 shrink-0" />
+                                <span>{tpl.controlMeasures.length} Controls</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold border border-primary/20 whitespace-nowrap">
+                                <HardHat className="size-3 shrink-0" />
+                                <span>{tpl.requiredPPE.length} PPE</span>
+                              </span>
+                            </div>
+
+                            {/* OSHA Citation */}
+                            {tpl.oshaStandard && (
+                              <div className="flex items-center gap-1.5 text-[9.5px] text-muted-foreground pt-1 border-t border-border/40 font-mono">
+                                <Shield className="size-3 text-primary shrink-0" />
+                                <span className="truncate">{tpl.oshaStandard}</span>
+                              </div>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Step 1 Continue Button */}
+              <Button
+                type="button"
+                onClick={() => setCurrentStep(2)}
+                disabled={!selectedTemplateId}
+                className="w-full h-12 text-xs font-black bg-primary hover:bg-primary/95 text-white shadow-md gap-2 rounded-2xl cursor-pointer active:scale-[0.99] transition-all disabled:opacity-50"
+              >
+                <span>Read Template Instructions (Step 2)</span>
+                <ArrowRight className="size-4" />
+              </Button>
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* STEP 2: READ INSTRUCTIONS (Hazards, PPE, Controls)       */}
+          {/* ========================================================= */}
+          {currentStep === 2 && (
+            <div className="space-y-3.5">
+              {/* Active Template Banner */}
+              <div className="p-3.5 rounded-2xl border border-primary/30 bg-primary/8 flex items-start justify-between gap-2 shadow-2xs">
+                <div className="space-y-1 min-w-0">
+                  <span className="text-[10px] font-bold text-primary uppercase tracking-wider">
+                    Template Instructions
+                  </span>
+                  <h3 className="text-xs font-black text-foreground leading-snug">
+                    {activityName}
+                  </h3>
+                  {currentTemplate?.oshaStandard && (
+                    <p className="font-mono text-[9.5px] text-muted-foreground truncate">
+                      {currentTemplate.oshaStandard}
+                    </p>
+                  )}
                 </div>
-              ))}
-
-              <div className="flex items-center gap-2 pt-1">
-                <Input
-                  placeholder="Add custom activity hazard..."
-                  value={newHazard}
-                  onChange={(e) => setNewHazard(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault()
-                      handleAddHazard()
-                    }
-                  }}
-                  className="text-xs h-10 rounded-2xl"
-                />
-                <Button type="button" size="sm" onClick={handleAddHazard} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
-                  <Plus className="size-3.5" /> Add
-                </Button>
+                <Badge className="bg-primary text-white text-[9.5px] font-bold shrink-0">
+                  {currentTemplate?.trade || "Construction"}
+                </Badge>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Step 3: Required Mandatory PPE */}
-          <Card className="shadow-xs border-border/80 rounded-3xl">
-            <CardHeader className="pb-2.5">
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
-                  3
-                </span>
-                <span>Mandatory Personal Protective Equipment (PPE)</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-1.5 pt-0 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {ppeList.map((ppe, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-2 p-3 rounded-2xl bg-background border border-border/60 shadow-2xs"
-                  >
-                    <Shield className="size-4 text-primary shrink-0" />
-                    <span className="text-xs font-medium text-foreground">{ppe}</span>
+              {/* Protocol Banner */}
+              <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-primary/5 to-card p-3 shadow-2xs flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="p-1.5 rounded-xl bg-primary/15 text-primary shrink-0">
+                    <Sparkles className="size-4" />
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Step 4: Engineering Controls & Safe Work Procedures */}
-          <Card className="shadow-xs border-border/80 rounded-3xl">
-            <CardHeader className="pb-2.5">
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
-                  4
-                </span>
-                <span>Control Measures & Engineering Safeguards</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 pt-0 text-xs">
-              {controls.map((control, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between p-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 gap-2"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                    <span className="leading-snug text-xs font-medium text-foreground">{control}</span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-foreground truncate">Cal/OSHA Pre-Task Protocol</p>
+                    <p className="text-[10px] text-muted-foreground truncate">Review mandatory controls before work begins</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setControls((prev) => prev.filter((_, idx) => idx !== i))}
-                    className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
                 </div>
-              ))}
-
-              <div className="flex items-center gap-2 pt-1">
-                <Input
-                  placeholder="Add custom engineering control..."
-                  value={newControl}
-                  onChange={(e) => setNewControl(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault()
-                      handleAddControl()
-                    }
-                  }}
-                  className="text-xs h-10 rounded-2xl"
-                />
-                <Button type="button" size="sm" onClick={handleAddControl} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
-                  <Plus className="size-3.5" /> Add
-                </Button>
+                <InvisibleAIPill label="Cal/OSHA" confidence="100%" />
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Step 5: Mark Attending Crew (8-Man Roster / QR Badge Scan) */}
-          <Card className="shadow-xs border-border/80 rounded-3xl">
-            <CardHeader className="pb-3">
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 truncate">
-                    <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black shrink-0">
-                      5
-                    </span>
-                    <Users className="size-4 shrink-0" />
-                    <span>Crew Acknowledged (8-Man Roster)</span>
+              {/* Step 2A: Potential Hazards */}
+              <Card className="shadow-xs border-border/80 rounded-3xl">
+                <CardHeader className="pb-2.5">
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                    <AlertTriangle className="size-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                    <span>A. Identified Hazards ({hazards.length})</span>
                   </CardTitle>
-                  <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5 shrink-0">
-                    {attendingCrew.length} of {crew.length} Signed
-                  </Badge>
-                </div>
+                  <CardDescription className="text-xs text-muted-foreground">
+                    Potential safety and health risks associated with this activity:
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2 pt-0 text-xs">
+                  {hazards.map((hazard, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-3 rounded-2xl border border-rose-500/20 bg-rose-500/5 gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="flex size-4.5 items-center justify-center rounded-full bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10px] font-bold shrink-0">
+                          {i + 1}
+                        </span>
+                        <span className="leading-snug text-xs font-medium text-foreground">{hazard}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setHazards((prev) => prev.filter((_, idx) => idx !== i))}
+                        className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  ))}
 
-                {/* Quick Crew Action Buttons in dedicated 2-col row */}
-                <div className="grid grid-cols-2 gap-2 pt-0.5">
+                  <div className="flex items-center gap-2 pt-1">
+                    <Input
+                      placeholder="Add custom activity hazard..."
+                      value={newHazard}
+                      onChange={(e) => setNewHazard(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault()
+                          handleAddHazard()
+                        }
+                      }}
+                      className="text-xs h-10 rounded-2xl"
+                    />
+                    <Button type="button" size="sm" onClick={handleAddHazard} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
+                      <Plus className="size-3.5" /> Add
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Step 2B: Mandatory PPE Matrix */}
+              <Card className="shadow-xs border-border/80 rounded-3xl">
+                <CardHeader className="pb-2.5">
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                    <HardHat className="size-4 text-primary shrink-0" />
+                    <span>B. Mandatory PPE Matrix ({ppeList.length} Items)</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs text-muted-foreground">
+                    Required Personal Protective Equipment for on-site personnel:
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-1.5 pt-0 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {ppeList.map((ppe, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center gap-2 p-3 rounded-2xl bg-background border border-border/60 shadow-2xs"
+                      >
+                        <Shield className="size-4 text-primary shrink-0" />
+                        <span className="text-xs font-medium text-foreground">{ppe}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Step 2C: Control Measures & Safe Work Procedures */}
+              <Card className="shadow-xs border-border/80 rounded-3xl">
+                <CardHeader className="pb-2.5">
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                    <span>C. Control Measures & Safeguards ({controls.length})</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs text-muted-foreground">
+                    Engineering, administrative, and procedural safeguards required:
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2 pt-0 text-xs">
+                  {controls.map((control, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                        <span className="leading-snug text-xs font-medium text-foreground">{control}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setControls((prev) => prev.filter((_, idx) => idx !== i))}
+                        className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  ))}
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <Input
+                      placeholder="Add custom engineering control..."
+                      value={newControl}
+                      onChange={(e) => setNewControl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault()
+                          handleAddControl()
+                        }
+                      }}
+                      className="text-xs h-10 rounded-2xl"
+                    />
+                    <Button type="button" size="sm" onClick={handleAddControl} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
+                      <Plus className="size-3.5" /> Add
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Step 2 Navigation Buttons */}
+              <div className="flex items-center gap-2 pt-2 pb-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setCurrentStep(1)}
+                  className="flex-1 h-12 text-xs font-bold rounded-2xl cursor-pointer"
+                >
+                  <ArrowLeft className="size-4 mr-1" />
+                  <span>Choose Template</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  onClick={() => setCurrentStep(3)}
+                  className="flex-1 h-12 text-xs font-black bg-primary hover:bg-primary/95 text-white rounded-2xl shadow-md cursor-pointer"
+                >
+                  <span>Select Crew & Sign</span>
+                  <ArrowRight className="size-4 ml-1" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* STEP 3: SELECT CREW AND SIGN                             */}
+          {/* ========================================================= */}
+          {currentStep === 3 && (
+            <div className="space-y-3.5">
+              {/* Selected Plan Summary Banner */}
+              <div className="p-3 rounded-2xl bg-muted/60 border border-border/60 flex items-center justify-between text-xs">
+                <div className="min-w-0 pr-2">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold">Scope</p>
+                  <p className="font-bold text-foreground truncate">{activityName}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(2)}
+                  className="text-[11px] text-primary hover:underline font-bold shrink-0 cursor-pointer"
+                >
+                  Review Instructions →
+                </button>
+              </div>
+
+              {/* Step 3A: Mark Attending Crew (8-Man Roster / QR Badge Scan) */}
+              <Card className="shadow-xs border-border/80 rounded-3xl">
+                <CardHeader className="pb-3">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 truncate">
+                        <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black shrink-0">
+                          3A
+                        </span>
+                        <Users className="size-4 shrink-0" />
+                        <span>Crew Acknowledgment (8-Man Roster)</span>
+                      </CardTitle>
+                      <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5 shrink-0">
+                        {attendingCrew.length} of {crew.length} Signed
+                      </Badge>
+                    </div>
+
+                    {/* Quick Crew Action Buttons */}
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={repeatLastCrew}
+                        className="w-full text-xs h-9 px-2 text-primary border-primary/30 hover:bg-primary/10 rounded-xl font-bold gap-1.5 shadow-2xs cursor-pointer"
+                      >
+                        <span>{t.repeatLastCrew || "Repeat Last Crew"}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setShowQRModal(true)}
+                        className="w-full text-xs h-9 px-2 gap-1.5 rounded-xl font-bold bg-muted hover:bg-muted/80 shadow-2xs cursor-pointer text-foreground"
+                      >
+                        <QrCode className="size-3.5 text-primary" />
+                        <span>QR Crew Sign-In</span>
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3.5 pt-0 text-xs">
+                  <div className="grid grid-cols-2 gap-2">
+                    {crew.map((worker) => {
+                      const isAcknowledged = activeCrewIds.includes(worker.id)
+                      return (
+                        <div
+                          key={worker.id}
+                          onClick={() => toggleWorkerActive(worker.id)}
+                          className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all active:scale-[0.98] ${
+                            isAcknowledged
+                              ? "border-primary bg-primary/8 text-foreground font-bold shadow-2xs ring-1 ring-primary/25"
+                              : "border-border/70 bg-muted/20 opacity-70 hover:opacity-100"
+                          }`}
+                        >
+                          <span className="truncate text-xs">{worker.name}</span>
+                          {isAcknowledged ? (
+                            <CheckSquare className="size-4 text-primary shrink-0 ml-1" />
+                          ) : (
+                            <Square className="size-4 text-muted-foreground shrink-0 ml-1" />
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Step 3B: Foreman Signature + Timestamp */}
+              <Card className="shadow-xs border-border/80 rounded-3xl">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                      <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black shrink-0">
+                        3B
+                      </span>
+                      <UserCheck className="size-4 shrink-0 text-primary" />
+                      <span>Foreman Signature & Timestamp</span>
+                    </CardTitle>
+                    <span className="text-[10px] font-mono text-muted-foreground">
+                      {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </div>
+                  <CardDescription className="text-xs text-muted-foreground">
+                    Certify that all hazards, PPE, and controls were briefed to the crew:
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2 pt-0 text-xs">
+                  <SignaturePad onSave={setSignatureData} label="Foreman Pre-Task Verification Signature" />
+                </CardContent>
+              </Card>
+
+              {/* Action Buttons: Generate Signed PDF + Submit Pre-Task Plan */}
+              <div className="space-y-2.5 pt-1 pb-8">
+                <div className="flex items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
-                    onClick={repeatLastCrew}
-                    className="w-full text-xs h-9 px-2 text-primary border-primary/30 hover:bg-primary/10 rounded-xl font-bold gap-1.5 shadow-2xs cursor-pointer"
+                    onClick={() => setCurrentStep(2)}
+                    className="flex-1 h-11 text-xs font-bold rounded-2xl cursor-pointer"
                   >
-                    <span>{t.repeatLastCrew || "Repeat Last Crew"}</span>
+                    <ArrowLeft className="size-4 mr-1" />
+                    <span>Instructions</span>
                   </Button>
+
                   <Button
                     type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setShowQRModal(true)}
-                    className="w-full text-xs h-9 px-2 gap-1.5 rounded-xl font-bold bg-muted hover:bg-muted/80 shadow-2xs cursor-pointer text-foreground"
+                    variant="outline"
+                    onClick={handleDownloadActivePdf}
+                    className="flex-1 h-11 text-xs font-bold text-primary border-primary/40 hover:bg-primary/10 gap-2 rounded-2xl shadow-2xs cursor-pointer active:scale-[0.99] transition-all"
                   >
-                    <QrCode className="size-3.5 text-primary" />
-                    <span>QR Crew Sign-In</span>
+                    <FileDown className="size-4" />
+                    <span>Export PDF</span>
                   </Button>
                 </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3.5 pt-0 text-xs">
-              <div className="grid grid-cols-2 gap-2">
-                {crew.map((worker) => {
-                  const isAcknowledged = activeCrewIds.includes(worker.id)
-                  return (
-                    <div
-                      key={worker.id}
-                      onClick={() => toggleWorkerActive(worker.id)}
-                      className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all active:scale-[0.98] ${
-                        isAcknowledged
-                          ? "border-primary bg-primary/8 text-foreground font-bold shadow-2xs ring-1 ring-primary/25"
-                          : "border-border/70 bg-muted/20 opacity-70 hover:opacity-100"
-                      }`}
-                    >
-                      <span className="truncate text-xs">{worker.name}</span>
-                      {isAcknowledged ? (
-                        <CheckSquare className="size-4 text-primary shrink-0 ml-1" />
-                      ) : (
-                        <Square className="size-4 text-muted-foreground shrink-0 ml-1" />
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
 
-              {/* Step 6: Foreman Signature + Timestamp */}
-              <div className="pt-2 border-t border-border/60">
-                <div className="flex items-center justify-between pb-1.5">
-                  <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                    <UserCheck className="size-3.5 text-primary" />
-                    <span>6. Foreman Verification Signature & Timestamp</span>
+                <Button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={isSubmitting || attendingCrew.length === 0 || !signatureData}
+                  className="w-full h-12 text-xs font-black bg-gradient-to-r from-primary to-orange-600 hover:from-primary/95 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl cursor-pointer active:scale-[0.99] transition-all disabled:opacity-50"
+                >
+                  <Send className="size-4" />
+                  <span>
+                    {isSubmitting
+                      ? "Transmitting & Archiving JHA..."
+                      : "Email to GC Safety Coordinator & Archive in Supabase"}
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground">
-                    {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </span>
-                </div>
-                <SignaturePad onSave={setSignatureData} label="Foreman Pre-Task Verification Signature" />
+                </Button>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Action Buttons: Generate Signed PDF + Submit Pre-Task Plan */}
-          <div className="space-y-2.5 pt-1 pb-8">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleDownloadActivePdf}
-              className="w-full h-11 text-xs font-bold text-primary border-primary/40 hover:bg-primary/10 gap-2 rounded-2xl shadow-2xs cursor-pointer active:scale-[0.99] transition-all"
-            >
-              <FileDown className="size-4" />
-              <span>Generate Formal Signed JHA PDF</span>
-            </Button>
-
-            <Button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isSubmitting || attendingCrew.length === 0 || !signatureData}
-              className="w-full h-12 text-xs font-black bg-gradient-to-r from-primary to-orange-600 hover:from-primary/95 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl cursor-pointer active:scale-[0.99] transition-all"
-            >
-              <Send className="size-4" />
-              <span>
-                {isSubmitting
-                  ? "Transmitting & Archiving JHA..."
-                  : "Email to GC Safety Coordinator & Archive in Supabase"}
-              </span>
-            </Button>
-          </div>
+            </div>
+          )}
         </div>
       )}
 
