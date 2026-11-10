@@ -112,54 +112,67 @@ export function ProfileSettingsScreen() {
   }
 
   return (
-    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-8">
+    <div className="px-4 py-2 space-y-3 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-8">
       {/* Top Header Navigation Bar */}
-      <div className="flex items-center justify-between pb-0.5">
+      <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-2.5 py-1 rounded-full border border-border/60"
         >
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2.5 py-0.5">
+        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5">
           {language === "es" ? "Configuración" : "Settings & Profile"}
         </Badge>
       </div>
 
       {/* Hero Profile Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        {/* Top: Avatar + Full Name + Role Badge */}
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-white font-black text-sm shadow-xs">
               {getInitials()}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug truncate" title={foremanName}>
-                {foremanName}
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm sm:text-base font-black text-foreground tracking-tight leading-tight truncate">
+                  {foremanName}
+                </h2>
+                <Badge className="bg-primary text-white text-[9.5px] font-bold px-2 py-0.5 shadow-2xs whitespace-nowrap">
+                  {role === "foreman" ? t.foreman : role === "boss" ? t.boss : t.superAdmin}
+                </Badge>
+              </div>
               <p className="text-[11px] text-muted-foreground font-medium truncate mt-0.5" title={companyName}>
                 {companyName}
               </p>
             </div>
           </div>
+        </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => setIsEditProfileOpen(!isEditProfileOpen)}
-              className="text-[10px] font-bold h-7 rounded-lg border-primary/30 text-primary hover:bg-primary/10 whitespace-nowrap px-2.5"
-            >
-              {isEditProfileOpen ? "Cancel" : "Edit Profile"}
-            </Button>
-            <Badge className="bg-primary text-white text-[10px] font-bold px-2.5 py-1 shadow-2xs whitespace-nowrap">
-              {role === "foreman" ? t.foreman : role === "boss" ? t.boss : t.superAdmin}
-            </Badge>
+        {/* Profile Meta & Actions: Email, ID & Edit Button */}
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="text-[10px] font-mono text-muted-foreground shrink-0 bg-muted/60 px-1.5 py-0.5 rounded border border-border/50">
+              #RRM-9941
+            </span>
+            <span className="font-semibold text-foreground text-[10.5px] font-mono truncate" title={foremanEmail}>
+              {foremanEmail}
+            </span>
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => setIsEditProfileOpen(!isEditProfileOpen)}
+            className="text-[10.5px] font-bold h-7 rounded-lg border-primary/30 text-primary hover:bg-primary/10 whitespace-nowrap px-2.5 shrink-0"
+          >
+            {isEditProfileOpen ? "Cancel" : "Edit Details"}
+          </Button>
         </div>
 
         {/* Dynamic Inline Profile Editor */}
@@ -229,13 +242,6 @@ export function ProfileSettingsScreen() {
             </div>
           </form>
         )}
-
-        <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border/60 pt-2.5 font-medium gap-2">
-          <span className="text-[10.5px] font-mono shrink-0">ID: #RRM-9941</span>
-          <span className="font-semibold text-foreground text-[10.5px] font-mono truncate" title={foremanEmail}>
-            {foremanEmail}
-          </span>
-        </div>
       </div>
 
       {/* Section 1: User Perspective / Role Switcher (Hidden as requested)
@@ -425,88 +431,44 @@ export function ProfileSettingsScreen() {
         </div>
       </div>
 
-      {/* Account Session, Authentication & App Tour */}
+      {/* Account Session & Sign Out */}
       <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-            <UserCheck className="size-3.5 text-primary" />
-            <span>{language === "es" ? "Cuenta y Sesión" : "Account & App Control"}</span>
-          </h3>
+          <div className="flex items-center gap-2">
+            <UserCheck className="size-4 text-primary" />
+            <div>
+              <h3 className="text-xs font-bold text-foreground">
+                {language === "es" ? "Cuenta y Sesión" : "Account & Authentication"}
+              </h3>
+              <p className="text-[10.5px] text-muted-foreground">
+                {isAuthenticated ? foremanEmail : "Not authenticated"}
+              </p>
+            </div>
+          </div>
+
           <Badge variant="outline" className="text-[9.5px] font-bold px-2 py-0.5 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10">
-            {isAuthenticated ? (language === "es" ? "Autenticado" : "Active Session") : "Logged Out"}
+            {isAuthenticated ? (language === "es" ? "Activa" : "Active Session") : "Logged Out"}
           </Badge>
         </div>
 
-        {/* Primary Account Actions: Login & Logout */}
-        <div className="grid grid-cols-2 gap-2 pt-0.5">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={openAuthModal}
-            className="h-9 text-xs font-bold gap-1.5 rounded-xl border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
-          >
-            <User className="size-3.5" />
-            <span>{language === "es" ? "Cambiar Cuenta" : "Login / Switch"}</span>
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={logout}
-            className="h-9 text-xs font-bold gap-1.5 rounded-xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
-          >
-            <LogOut className="size-3.5" />
-            <span>{language === "es" ? "Cerrar Sesión" : "Sign Out"}</span>
-          </Button>
-        </div>
-
-        <div className="h-px bg-border/60" />
-
-        {/* Tour & Onboarding Quick Link */}
-        <div className="flex items-center justify-between pt-0.5">
-          <div className="min-w-0 pr-2">
-            <p className="text-xs font-bold text-foreground leading-tight">
-              {language === "es" ? "Tour de la App" : "App Feature Tour"}
-            </p>
-            <p className="text-[10.5px] text-muted-foreground truncate">
-              {language === "es" ? "Revisar guía rápida" : "Replay 3-step walkthrough"}
-            </p>
-          </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => {
-              restartOnboarding(false)
-              navigate("/")
-            }}
-            className="text-xs font-bold text-primary hover:bg-primary/10 h-7 px-2.5 rounded-lg shrink-0 gap-1"
-          >
-            <Sparkles className="size-3.5" />
-            <span>{language === "es" ? "Ver Tour" : "Replay"}</span>
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={logout}
+          className="w-full h-10 text-xs font-bold gap-2 rounded-2xl border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer active:scale-98 transition-all"
+        >
+          <LogOut className="size-4" />
+          <span>{language === "es" ? "Cerrar Sesión en este Dispositivo" : "Sign Out of Account"}</span>
+        </Button>
       </div>
 
-      {/* Section 5: App Information Footer */}
-      <div className="p-4 rounded-3xl border border-border/80 bg-muted/20 text-center text-xs text-muted-foreground space-y-1">
-        <p className="font-bold text-foreground">RRM Service & Safety Field Hub</p>
-        <p className="text-[11px]">Version 1.2.4 Enterprise Build • Client Account #RRM-9941</p>
-        <p className="text-[10.5px] font-mono text-muted-foreground pt-1">
-          Broker Support: {brokerEmail}
+      {/* Minimal Footer */}
+      <div className="pt-2 text-center text-xs text-muted-foreground space-y-0.5">
+        <p className="text-[11px] font-semibold text-foreground/80">RRM Field Hub v1.2.4 • Client #RRM-9941</p>
+        <p className="text-[10px] text-muted-foreground/70 font-mono">
+          Support: {brokerEmail}
         </p>
       </div>
-
-      {/* Return Action Button */}
-      <Button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="w-full h-11 text-xs sm:text-sm font-bold bg-primary hover:bg-primary/90 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-transform"
-      >
-        <ArrowLeft className="size-4" />
-        <span>{language === "es" ? "Guardar y Volver a la Obra" : "Done & Return to Jobsite"}</span>
-      </Button>
     </div>
   )
 }
