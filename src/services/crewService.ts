@@ -227,10 +227,17 @@ export const crewService = {
         job_site_id: worker.jobSiteId,
         phone: worker.phone,
         active: worker.active,
-        document_url: worker.documentUrl || null,
         certifications: worker.certifications,
       }
-      const { error } = await supabase.from("workers").update(payload).eq("id", worker.id)
+      if (worker.documentUrl) {
+        payload.document_url = worker.documentUrl
+      }
+      let { error } = await supabase.from("workers").update(payload).eq("id", worker.id)
+      if (error && error.message?.includes("document_url")) {
+        delete payload.document_url
+        const retry = await supabase.from("workers").update(payload).eq("id", worker.id)
+        error = retry.error
+      }
       if (error) {
         console.error("[crewService] Update worker failed:", error.message)
         return false

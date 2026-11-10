@@ -494,52 +494,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const [equipmentFleet, setEquipmentFleet] = useState<EquipmentFleetItem[]>(MOCK_EQUIPMENT_FLEET)
-  const [certifications, setCertifications] = useState<CertificationRecord[]>([
-    {
-      id: "cert-01",
-      workerId: "w-01",
-      workerName: "Carlos Mendez",
-      certType: "Rough Terrain Forklift (Telehandler)",
-      certNumber: "FL-99214-CA",
-      issueDate: "2023-10-20",
-      expirationDate: "2026-10-20",
-      issuer: "Safety Training Associates",
-      status: "expiring_soon",
-    },
-    {
-      id: "cert-02",
-      workerId: "w-03",
-      workerName: "Mateo Gutierrez",
-      certType: "Competent Person: Fall Protection",
-      certNumber: "CP-FP-4410",
-      issueDate: "2024-06-01",
-      expirationDate: "2026-06-01",
-      issuer: "National Safety Council",
-      status: "expiring_soon",
-    },
-    {
-      id: "cert-03",
-      workerId: "w-08",
-      workerName: "Javier Ortiz",
-      certType: "First Aid / CPR / AED",
-      certNumber: "CPR-RED-8821",
-      issueDate: "2023-09-15",
-      expirationDate: "2025-09-15",
-      issuer: "American Red Cross",
-      status: "expired",
-    },
-    {
-      id: "cert-04",
-      workerId: "w-02",
-      workerName: "Jose Luis Ramirez",
-      certType: "Concrete Pump Safety Certified (ACPA)",
-      certNumber: "ACPA-901844",
-      issueDate: "2024-01-18",
-      expirationDate: "2027-01-18",
-      issuer: "American Concrete Pumping Association",
-      status: "valid",
-    },
-  ])
+  const [certifications, setCertifications] = useState<CertificationRecord[]>([])
 
   // Toast Notifications State
   const [toasts, setToasts] = useState<ToastMessage[]>([])
@@ -1144,7 +1099,62 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...cert,
       id: `cert-${Date.now()}`,
     }
+    // 1. Update standalone certifications array
     setCertifications((prev) => [newCert, ...prev])
+
+    // 2. Synchronize directly into targeted worker's certifications array
+    if (cert.workerId) {
+      setCrew((prevCrew) => {
+        const target = prevCrew.find((w) => w.id === cert.workerId)
+        if (!target) return prevCrew
+
+        const todayStr = new Date().toISOString().split("T")[0]
+        const expDate = cert.expirationDate || "2029-01-01"
+        const diffDays = Math.ceil((new Date(expDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+        const computedStatus: "valid" | "expiring_soon" | "expired" =
+          diffDays < 0 ? "expired" : diffDays <= 30 ? "expiring_soon" : "valid"
+
+        const newWorkerCert: any = {
+          name: cert.certType,
+          issuedDate: cert.issueDate || todayStr,
+          expiresDate: expDate,
+          status: computedStatus,
+        }
+        if (cert.cardPhotoUri) {
+          newWorkerCert.fileUrl = cert.cardPhotoUri
+        }
+
+        const existingCerts = target.certifications || []
+        // Replace existing cert of same name if present, or prepend
+        const existingIdx = existingCerts.findIndex(
+          (c) => c.name.toLowerCase().trim() === cert.certType.toLowerCase().trim()
+        )
+        let updatedCerts = [...existingCerts]
+        if (existingIdx >= 0) {
+          updatedCerts[existingIdx] = newWorkerCert
+        } else {
+          updatedCerts = [newWorkerCert, ...updatedCerts]
+        }
+
+        const updatedWorker: Worker = {
+          ...target,
+          certifications: updatedCerts,
+        }
+
+        // Persist to Supabase in background
+        crewService.updateWorker(updatedWorker).catch((err) => {
+          console.warn("[AppContext] Failed to update worker cert in Supabase:", err)
+        })
+
+        return prevCrew.map((w) => (w.id === cert.workerId ? updatedWorker : w))
+      })
+    }
+
+    showToast(
+      "Certification Recorded",
+      `${cert.certType} assigned to ${cert.workerName}`,
+      "success"
+    )
   }
 
   const openVoiceModal = (

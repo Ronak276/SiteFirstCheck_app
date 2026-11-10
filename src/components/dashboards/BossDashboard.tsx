@@ -189,6 +189,9 @@ export function BossDashboard() {
   // Dedicated Boss Claim Review State
   const [selectedClaimSub, setSelectedClaimSub] = React.useState<any | null>(null)
 
+  // Boss Certifications Tab Filter
+  const [bossCertFilter, setBossCertFilter] = React.useState<"all" | "action_required" | "valid">("all")
+
   // Dynamic Trades List state loaded from Supabase
   const [availableTrades, setAvailableTrades] = React.useState<string[]>([
     "Journeyman Carpenter",
@@ -666,11 +669,55 @@ export function BossDashboard() {
     return true
   })
 
-  // Calculate expiring certs count
-  const expiringSoonCount = crew.reduce(
-    (acc, w) => acc + (w.certifications?.filter((c) => c.status === "expiring_soon").length || 0),
-    0
-  )
+  // Dynamic live cert calculation based on current date
+  const computeCertStatus = (expirationDate?: string) => {
+    if (!expirationDate) {
+      return { status: "valid" as const, label: "Valid", isExpired: false, isExpiring: false, days: 999 }
+    }
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const exp = new Date(expirationDate)
+    exp.setHours(0, 0, 0, 0)
+    const diffDays = Math.ceil((exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+
+    if (diffDays < 0) {
+      return {
+        status: "expired" as const,
+        days: Math.abs(diffDays),
+        label: `Expired ${Math.abs(diffDays)}d ago`,
+        isExpired: true,
+        isExpiring: false,
+      }
+    } else if (diffDays <= 30) {
+      return {
+        status: "expiring_soon" as const,
+        days: diffDays,
+        label: `Expires in ${diffDays}d`,
+        isExpired: false,
+        isExpiring: true,
+      }
+    } else {
+      return {
+        status: "valid" as const,
+        days: diffDays,
+        label: `Valid (${diffDays}d left)`,
+        isExpired: false,
+        isExpiring: false,
+      }
+    }
+  }
+
+  // Calculate urgent certs count (BOTH expired and expiring within 30 days)
+  const urgentCertsCount = React.useMemo(() => {
+    return crew.reduce((acc, w) => {
+      const certs = w.certifications || []
+      const urgentCount = certs.filter((c) => {
+        const calc = computeCertStatus(c.expiresDate)
+        return calc.isExpired || calc.isExpiring
+      }).length
+      return acc + urgentCount
+    }, 0)
+  }, [crew])
 
   return (
     <div className="px-4 py-3 space-y-4 animate-in fade-in duration-200 w-full max-w-full pb-4">
@@ -763,7 +810,14 @@ export function BossDashboard() {
                 : "bg-card/90 border-border/60 hover:bg-muted/40"
             }`}
           >
-            <span className="text-sm sm:text-base font-black text-amber-700">{expiringSoonCount || 0}</span>
+            <div className="flex items-baseline justify-center gap-0.5">
+              <span className={`text-sm sm:text-base font-black ${urgentCertsCount > 0 ? "text-amber-700" : "text-foreground"}`}>
+                {urgentCertsCount}
+              </span>
+              {urgentCertsCount > 0 && (
+                <span className="size-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+              )}
+            </div>
             <p className="text-[9px] text-muted-foreground font-bold">Certs</p>
           </div>
 
@@ -2065,18 +2119,56 @@ export function BossDashboard() {
       {/* TAB 3: CERTIFICATION EXPOSURE & TRACKING */}
       {activeTab === "certifications" && (
         <div className="space-y-3 animate-in fade-in duration-200">
+          {/* Header Bar with Count */}
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
                 OSHA Certifications
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                30-day advance expiration alerts
+                Company-wide compliance & proactive 30-day expiration tracking
               </p>
             </div>
-            <Badge className="bg-amber-600 text-white font-bold text-[10px]">
-              {expiringSoonCount || 2} Action Required
+            <Badge className={`${urgentCertsCount > 0 ? "bg-amber-600" : "bg-emerald-600"} text-white font-bold text-[10px]`}>
+              {urgentCertsCount > 0 ? `${urgentCertsCount} Action Required` : "100% Compliant"}
             </Badge>
+          </div>
+
+          {/* Segmented Filter Pills */}
+          <div className="grid grid-cols-3 p-1 rounded-2xl bg-muted/60 border border-border/70 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setBossCertFilter("all")}
+              className={`py-1.5 rounded-xl transition-all cursor-pointer text-center ${
+                bossCertFilter === "all"
+                  ? "bg-card text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              All Records
+            </button>
+            <button
+              type="button"
+              onClick={() => setBossCertFilter("action_required")}
+              className={`py-1.5 rounded-xl transition-all cursor-pointer text-center flex items-center justify-center gap-1 ${
+                bossCertFilter === "action_required"
+                  ? "bg-amber-500 text-white shadow-2xs"
+                  : "text-amber-800 dark:text-amber-300 hover:text-amber-600"
+              }`}
+            >
+              <span>Action ({urgentCertsCount})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBossCertFilter("valid")}
+              className={`py-1.5 rounded-xl transition-all cursor-pointer text-center ${
+                bossCertFilter === "valid"
+                  ? "bg-emerald-600 text-white shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Valid
+            </button>
           </div>
 
           {crew.length === 0 ? (
@@ -2100,46 +2192,113 @@ export function BossDashboard() {
               </Button>
             </div>
           ) : (
-            <div className="space-y-2">
-              {crew.map((w) => {
+            <div className="space-y-2.5">
+              {crew.flatMap((w) => {
                 const certs = w.certifications && w.certifications.length > 0 ? w.certifications : []
+                return certs.map((c, idx) => ({ ...c, worker: w, uniqueKey: `${w.id}-${idx}` }))
+              })
+              .filter((item) => {
+                const calc = computeCertStatus(item.expiresDate)
+                if (bossCertFilter === "action_required") return calc.isExpired || calc.isExpiring
+                if (bossCertFilter === "valid") return !calc.isExpired && !calc.isExpiring
+                return true
+              })
+              .map((item) => {
+                const calc = computeCertStatus(item.expiresDate)
+                const isExpired = calc.isExpired
+                const isExpiring = calc.isExpiring
 
-                return certs.map((c, idx) => (
+                return (
                   <div
-                    key={`${w.id}-${idx}`}
-                    className="p-3 rounded-2xl border border-border bg-card space-y-1.5 text-xs shadow-2xs"
+                    key={item.uniqueKey}
+                    className={`p-3.5 rounded-3xl border transition-all space-y-2.5 shadow-2xs ${
+                      isExpired
+                        ? "border-rose-500/40 bg-rose-500/5"
+                        : isExpiring
+                        ? "border-amber-500/40 bg-amber-500/5"
+                        : "border-border/80 bg-card"
+                    }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="font-bold text-foreground">{c.name}</h4>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">
-                          Worker: <span className="font-semibold text-foreground">{w.name}</span> ({w.role})
-                        </p>
+                    {/* Top Row: Worker & Trade + Status Badge */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div
+                          className={`flex size-10 items-center justify-center rounded-2xl shrink-0 shadow-xs ${
+                            isExpired
+                              ? "bg-rose-500/15 text-rose-600"
+                              : isExpiring
+                              ? "bg-amber-500/15 text-amber-600"
+                              : "bg-primary/10 text-primary"
+                          }`}
+                        >
+                          <Award className="size-5" />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <h4 className="text-xs sm:text-sm font-black text-foreground leading-snug truncate">
+                            {item.name}
+                          </h4>
+                          <p className="text-[11.5px] text-muted-foreground flex items-center gap-1.5 font-semibold">
+                            <span className="text-foreground/90 font-bold">{item.worker.name}</span>
+                            <span className="text-muted-foreground/60">•</span>
+                            <span className="truncate">{item.worker.trade || item.worker.role}</span>
+                          </p>
+                        </div>
                       </div>
 
-                      <Badge
-                        className={
-                          c.status === "expired"
-                            ? "bg-rose-500/15 text-rose-800 border-0 text-[9px] font-bold"
-                            : c.status === "expiring_soon"
-                            ? "bg-amber-500/15 text-amber-800 border-0 text-[9px] font-bold animate-pulse"
-                            : "bg-emerald-500/15 text-emerald-800 border-0 text-[9px] font-bold"
-                        }
-                      >
-                        {c.status === "expired"
-                          ? "EXPIRED"
-                          : c.status === "expiring_soon"
-                          ? "EXPIRING < 30D"
-                          : "VALID"}
-                      </Badge>
+                      {/* Right Status Badge */}
+                      {isExpired ? (
+                        <Badge className="bg-rose-600 text-white border-0 text-[10px] font-bold px-2.5 py-1 shrink-0 shadow-2xs whitespace-nowrap rounded-lg">
+                          {calc.label}
+                        </Badge>
+                      ) : isExpiring ? (
+                        <Badge className="bg-amber-500 text-white border-0 text-[10px] font-bold px-2.5 py-1 shrink-0 shadow-2xs whitespace-nowrap animate-pulse rounded-lg">
+                          {calc.label}
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-emerald-600 text-white border-0 text-[10px] font-bold px-2.5 py-1 shrink-0 shadow-2xs whitespace-nowrap rounded-lg">
+                          {calc.label}
+                        </Badge>
+                      )}
                     </div>
 
-                    <div className="flex items-center justify-between pt-1 border-t border-border/60 text-[10px] text-muted-foreground">
-                      <span>Issued: {c.issuedDate || "2024-01-10"}</span>
-                      <span className="font-bold text-foreground">Expires: {c.expiresDate || "2026-11-30"}</span>
+                    {/* Metadata: Issued & Expiry */}
+                    <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border/60 text-xs">
+                      <div>
+                        <span className="text-[10.5px] text-muted-foreground font-medium block">
+                          Issue Date:
+                        </span>
+                        <p className="font-mono font-bold text-foreground text-xs">
+                          {item.issuedDate || "2024-01-10"}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[10.5px] text-muted-foreground font-medium block">
+                          Expiration Date:
+                        </span>
+                        <p className="font-mono font-bold text-foreground text-xs">
+                          {item.expiresDate || "2026-11-30"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Actions Row */}
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50 text-[11px]">
+                      <span className="text-[10.5px] text-muted-foreground truncate">
+                        Site: <strong className="text-foreground/80">{activeJob?.name || "All Assigned Sites"}</strong>
+                      </span>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => openEditWorkerModal(item.worker)}
+                        className="h-7 px-3 text-[10.5px] font-bold rounded-xl gap-1.5 cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors border-border/70"
+                      >
+                        <Edit2 className="size-3 text-primary" />
+                        <span>Renew / Update Expiry</span>
+                      </Button>
                     </div>
                   </div>
-                ))
+                )
               })}
             </div>
           )}
