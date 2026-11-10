@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
-import { MOCK_JHA_TEMPLATES } from "@/data/mockData"
+import { jhaTemplateService, type DynamicJHATemplate } from "@/services/jhaTemplateService"
+import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -63,19 +64,74 @@ export function JHAModule() {
     role === "boss" ? "monitor" : "new"
   )
 
-  // Template State
-  const [selectedTemplateId, setSelectedTemplateId] = React.useState("jha-01")
-  const currentTemplate = MOCK_JHA_TEMPLATES.find((t) => t.id === selectedTemplateId) || MOCK_JHA_TEMPLATES[0]
+  // Dynamic Super Admin Controlled Templates State
+  const [dynamicTemplates, setDynamicTemplates] = React.useState<DynamicJHATemplate[]>([])
+  const [isLoadingTemplates, setIsLoadingTemplates] = React.useState(true)
+  const [selectedTemplateId, setSelectedTemplateId] = React.useState("")
 
-  const [activityName, setActivityName] = React.useState(currentTemplate.activity)
-  const [hazards, setHazards] = React.useState<string[]>(currentTemplate.hazards)
-  const [ppeList, setPpeList] = React.useState<string[]>(currentTemplate.requiredPPE)
-  const [controls, setControls] = React.useState<string[]>(currentTemplate.controlMeasures)
+  const currentTemplate =
+    dynamicTemplates.find((t) => t.id === selectedTemplateId) ||
+    dynamicTemplates[0] ||
+    null
+
+  const [activityName, setActivityName] = React.useState("")
+  const [hazards, setHazards] = React.useState<string[]>([])
+  const [ppeList, setPpeList] = React.useState<string[]>([])
+  const [controls, setControls] = React.useState<string[]>([])
   const [newHazard, setNewHazard] = React.useState("")
   const [newControl, setNewControl] = React.useState("")
   const [signatureData, setSignatureData] = React.useState("")
   const [showQRModal, setShowQRModal] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+
+  // Load dynamic templates from Supabase
+  const loadTemplates = React.useCallback(async () => {
+    setIsLoadingTemplates(true)
+    try {
+      const list = await jhaTemplateService.fetchActive()
+      setDynamicTemplates(list)
+      if (list.length > 0) {
+        setSelectedTemplateId((prev) => {
+          const found = list.find((t) => t.id === prev)
+          const chosen = found || list[0]
+          setActivityName(chosen.activity)
+          setHazards([...chosen.hazards])
+          setPpeList([...chosen.requiredPPE])
+          setControls([...chosen.controlMeasures])
+          return chosen.id
+        })
+      }
+    } catch (err) {
+      console.error("[JHAModule] Failed to load dynamic templates:", err)
+    } finally {
+      setIsLoadingTemplates(false)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    loadTemplates()
+
+    // Realtime listener for Super Admin template edits & additions
+    const channel = supabase
+      .channel("realtime_mobile_jha_templates")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "submissions",
+          filter: "module_type=eq.jha_template",
+        },
+        () => {
+          loadTemplates()
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [loadTemplates])
 
   // Boss Monitor States
   const [bossFilter, setBossFilter] = React.useState<"all" | "pending" | "approved">("all")
@@ -84,12 +140,12 @@ export function JHAModule() {
   const [isProcessingBossApproval, setIsProcessingBossApproval] = React.useState(false)
 
   // Handle template selection
-  const handleSelectTemplate = (tpl: typeof MOCK_JHA_TEMPLATES[0]) => {
+  const handleSelectTemplate = (tpl: DynamicJHATemplate) => {
     setSelectedTemplateId(tpl.id)
     setActivityName(tpl.activity)
-    setHazards(tpl.hazards)
-    setPpeList(tpl.requiredPPE)
-    setControls(tpl.controlMeasures)
+    setHazards([...tpl.hazards])
+    setPpeList([...tpl.requiredPPE])
+    setControls([...tpl.controlMeasures])
   }
 
   const handleAddHazard = () => {
@@ -118,7 +174,7 @@ export function JHAModule() {
     try {
       downloadJhaPdf({
         activityName,
-        trade: currentTemplate.trade,
+        trade: currentTemplate?.trade || "General Construction",
         jobSiteName: activeJob?.name,
         jobNumber: activeJob?.jobNumber,
         date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
@@ -156,7 +212,7 @@ export function JHAModule() {
         title: `JHA Pre-Task Plan: ${activityName} - ${activeJob.name}`,
         data: {
           activityName,
-          trade: currentTemplate.trade,
+          trade: currentTemplate?.trade || "General Construction",
           hazards,
           ppeList,
           controlMeasures: controls,
@@ -363,7 +419,7 @@ export function JHAModule() {
       {/* ========================================================= */}
       {activeTab === "new" && (
         <div className="space-y-4">
-          {/* Step 1: Select Trade Template (Excavation, Concrete, Roofing, Crane) */}
+          {/* Step 1: Select Trade Template (Dynamic Super Admin Templates) */}
           <Card className="shadow-xs border-border/80 rounded-3xl">
             <CardHeader className="pb-2.5">
               <div className="flex items-center justify-between">
@@ -374,50 +430,66 @@ export function JHAModule() {
                   <span>Select Trade Scope Template</span>
                 </CardTitle>
                 <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20 font-bold">
-                  4 Core Scopes
+                  {isLoadingTemplates ? "Loading..." : `${dynamicTemplates.length} Admin Scopes`}
                 </Badge>
               </div>
               <CardDescription className="text-xs text-muted-foreground">
-                Select today's active scope of work to auto-load OSHA controls (Excavation, Concrete, Roofing, Crane):
+                Live pre-task templates maintained by Corporate Safety & Super Admin:
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 pt-0">
-              <div className="space-y-2">
-                {MOCK_JHA_TEMPLATES.map((tpl) => {
-                  const isSelected = selectedTemplateId === tpl.id
-                  return (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => handleSelectTemplate(tpl)}
-                      className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 active:scale-[0.99] ${
-                        isSelected
-                          ? "border-primary bg-gradient-to-r from-primary/15 via-primary/5 to-card shadow-xs ring-2 ring-primary/20"
-                          : "border-border bg-card/60 hover:bg-muted/40"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-bold text-foreground text-xs leading-snug">
-                          {tpl.activity}
-                        </span>
-                        <Badge
-                          variant={isSelected ? "default" : "secondary"}
-                          className="text-[9px] shrink-0 font-bold whitespace-nowrap"
-                        >
-                          {tpl.trade}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-3 text-[10.5px] text-muted-foreground">
-                        <span>{tpl.hazards.length} Hazards</span>
-                        <span>•</span>
-                        <span>{tpl.controlMeasures.length} Controls</span>
-                        <span>•</span>
-                        <span>{tpl.requiredPPE.length} PPE Items</span>
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
+              {isLoadingTemplates ? (
+                <div className="p-6 text-center text-xs text-muted-foreground animate-pulse">
+                  Loading active JHA templates from safety library...
+                </div>
+              ) : dynamicTemplates.length === 0 ? (
+                <div className="p-4 text-center text-xs text-muted-foreground bg-muted/20 rounded-2xl border border-dashed">
+                  No active templates found. Check network or contact Admin.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {dynamicTemplates.map((tpl) => {
+                    const isSelected = selectedTemplateId === tpl.id
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() => handleSelectTemplate(tpl)}
+                        className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 active:scale-[0.99] ${
+                          isSelected
+                            ? "border-primary bg-gradient-to-r from-primary/15 via-primary/5 to-card shadow-xs ring-2 ring-primary/20"
+                            : "border-border bg-card/60 hover:bg-muted/40"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-bold text-foreground text-xs leading-snug">
+                            {tpl.activity}
+                          </span>
+                          <Badge
+                            variant={isSelected ? "default" : "secondary"}
+                            className="text-[9px] shrink-0 font-bold whitespace-nowrap"
+                          >
+                            {tpl.trade}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center gap-3 text-[10.5px] text-muted-foreground">
+                          <span>{tpl.hazards.length} Hazards</span>
+                          <span>•</span>
+                          <span>{tpl.controlMeasures.length} Controls</span>
+                          <span>•</span>
+                          <span>{tpl.requiredPPE.length} PPE Items</span>
+                          {tpl.oshaStandard && (
+                            <>
+                              <span>•</span>
+                              <span className="font-mono text-[9.5px] text-primary">{tpl.oshaStandard}</span>
+                            </>
+                          )}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
 
