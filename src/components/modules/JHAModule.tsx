@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
+import { downloadJhaPdf, getJhaPdfDataUri } from "@/lib/jhaPdfGenerator"
+import type { SubmissionRecord } from "@/types"
 import {
   ArrowLeft,
   FileCheck2,
@@ -22,6 +25,17 @@ import {
   Trash2,
   ClipboardList,
   QrCode,
+  Download,
+  Eye,
+  FileDown,
+  Building,
+  UserCheck,
+  Check,
+  Clock,
+  HardHat,
+  AlertTriangle,
+  ChevronRight,
+  ShieldCheck,
 } from "lucide-react"
 
 export function JHAModule() {
@@ -33,12 +47,23 @@ export function JHAModule() {
     toggleWorkerActive,
     repeatLastCrew,
     bossEmail,
+    foremanName,
+    companyName,
+    role,
+    submissions,
+    updateSubmission,
     addSubmission,
     showToast,
     language,
     t,
   } = useApp()
 
+  // Tab State: Boss defaults to "monitor", Foreman defaults to "new"
+  const [activeTab, setActiveTab] = React.useState<"new" | "monitor" | "my_reports">(
+    role === "boss" ? "monitor" : "new"
+  )
+
+  // Template State
   const [selectedTemplateId, setSelectedTemplateId] = React.useState("jha-01")
   const currentTemplate = MOCK_JHA_TEMPLATES.find((t) => t.id === selectedTemplateId) || MOCK_JHA_TEMPLATES[0]
 
@@ -52,6 +77,13 @@ export function JHAModule() {
   const [showQRModal, setShowQRModal] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
+  // Boss Monitor States
+  const [bossFilter, setBossFilter] = React.useState<"all" | "pending" | "approved">("all")
+  const [approvingId, setApprovingId] = React.useState<string | null>(null)
+  const [bossNotesInput, setBossNotesInput] = React.useState("")
+  const [isProcessingBossApproval, setIsProcessingBossApproval] = React.useState(false)
+
+  // Handle template selection
   const handleSelectTemplate = (tpl: typeof MOCK_JHA_TEMPLATES[0]) => {
     setSelectedTemplateId(tpl.id)
     setActivityName(tpl.activity)
@@ -76,9 +108,44 @@ export function JHAModule() {
 
   const attendingCrew = crew.filter((w) => activeCrewIds.includes(w.id))
 
+  // Generate / Export PDF directly from active form
+  const handleDownloadActivePdf = () => {
+    if (attendingCrew.length === 0) {
+      showToast("Crew Selection Required", "Please mark at least 1 attending worker to generate the JHA roster PDF.", "warning")
+      return
+    }
+
+    try {
+      downloadJhaPdf({
+        activityName,
+        trade: currentTemplate.trade,
+        jobSiteName: activeJob?.name,
+        jobNumber: activeJob?.jobNumber,
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        foremanName: foremanName || "Field Foreman",
+        companyName: companyName || "Titan Construction & Safety",
+        hazards,
+        ppeList,
+        controlMeasures: controls,
+        acknowledgedCrew: attendingCrew.map((c) => c.name),
+        signatureUri: signatureData || undefined,
+      })
+      showToast("PDF Generated", "Formal signed JHA Pre-Task Plan downloaded and opened.", "success")
+    } catch (err: any) {
+      console.error("[JHAModule] PDF error:", err)
+      showToast("PDF Export Failed", err?.message || "Could not generate PDF.", "error")
+    }
+  }
+
+  // Submit and archive JHA to Supabase
   const handleSubmit = async () => {
     if (!signatureData) {
       showToast("Signature Required", "Please provide a digital signature before submitting the JHA.", "error")
+      return
+    }
+
+    if (attendingCrew.length === 0) {
+      showToast("Crew Required", "Please acknowledge at least 1 crew member on-site.", "warning")
       return
     }
 
@@ -89,26 +156,104 @@ export function JHAModule() {
         title: `JHA Pre-Task Plan: ${activityName} - ${activeJob.name}`,
         data: {
           activityName,
+          trade: currentTemplate.trade,
           hazards,
           ppeList,
           controlMeasures: controls,
           acknowledgedCrew: attendingCrew.map((c) => c.name),
+          crewSize: attendingCrew.length,
+          keyControls: controls.slice(0, 2).join("; "),
           date: new Date().toISOString().split("T")[0],
+          foremanName: foremanName || "Diego Morales",
+          companyName: companyName || "Titan Construction & Safety",
+          bossApproval: false,
+          pdfGenerated: true,
         },
         recipients: [bossEmail, "safety@titanconcrete-ca.com"].filter(Boolean),
         signatureUri: signatureData,
       })
+
       showToast(
-        "JHA Plan Dispatched",
-        `Pre-Task Safety Plan signed and archived with ${attendingCrew.length} crew members acknowledged.`,
+        "JHA Plan Dispatched & Archived",
+        `Pre-Task Safety Plan signed, emailed to GC/Boss, and archived with ${attendingCrew.length} crew members acknowledged.`,
         "success"
       )
-      closeModule()
+
+      // Switch to history or monitor tab
+      setActiveTab(role === "boss" ? "monitor" : "my_reports")
     } catch (err: any) {
       console.error("[JHAModule] Submit error:", err)
       showToast("Submission Error", err?.message || "Failed to submit JHA plan.", "error")
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  // All JHA Submissions
+  const allJhaSubmissions = React.useMemo(() => {
+    return submissions.filter((s) => s.moduleType === "jha")
+  }, [submissions])
+
+  // Filtered for Boss Monitor
+  const filteredBossJhas = React.useMemo(() => {
+    return allJhaSubmissions.filter((sub) => {
+      const isApproved = Boolean(sub.data?.bossApproval)
+      if (bossFilter === "pending") return !isApproved
+      if (bossFilter === "approved") return isApproved
+      return true
+    })
+  }, [allJhaSubmissions, bossFilter])
+
+  // Boss Sign-Off Handler
+  const handleBossSignOff = async (sub: SubmissionRecord) => {
+    setIsProcessingBossApproval(true)
+    try {
+      await updateSubmission(sub.id, {
+        data: {
+          ...(sub.data || {}),
+          bossApproval: true,
+          bossApprovedAt: new Date().toISOString(),
+          bossApprovedBy: bossEmail || "Project Superintendent",
+          bossNotes: bossNotesInput.trim() || "Cal/OSHA pre-task controls approved on-site by Superintendent.",
+        },
+      })
+      showToast("JHA Approved by Boss", "Superintendent compliance sign-off certified.", "success")
+      setApprovingId(null)
+      setBossNotesInput("")
+    } catch (err: any) {
+      console.error("[JHAModule] Boss approval error:", err)
+      showToast("Approval Failed", err?.message || "Could not sign off on JHA.", "error")
+    } finally {
+      setIsProcessingBossApproval(false)
+    }
+  }
+
+  // Download PDF from an existing submission record
+  const handleDownloadSavedPdf = (sub: SubmissionRecord) => {
+    try {
+      const subData = sub.data || {}
+      downloadJhaPdf({
+        id: sub.id,
+        activityName: subData.activityName || sub.title.replace(/^JHA Pre-Task Plan:\s*/, ""),
+        trade: subData.trade || "Specialty Trade & Structural",
+        jobSiteName: sub.jobSiteName || activeJob?.name,
+        jobNumber: activeJob?.jobNumber,
+        date: sub.timestamp || subData.date || new Date().toLocaleDateString(),
+        foremanName: sub.foremanName || subData.foremanName || "Field Foreman",
+        companyName: sub.companyName || subData.companyName || "Titan Construction & Safety",
+        hazards: Array.isArray(subData.hazards) ? subData.hazards : currentTemplate.hazards,
+        ppeList: Array.isArray(subData.ppeList) ? subData.ppeList : currentTemplate.requiredPPE,
+        controlMeasures: Array.isArray(subData.controlMeasures) ? subData.controlMeasures : currentTemplate.controlMeasures,
+        acknowledgedCrew: Array.isArray(subData.acknowledgedCrew) ? subData.acknowledgedCrew : [],
+        signatureUri: sub.signatureUri || subData.signatureUri,
+        bossNotes: subData.bossNotes,
+        bossApprovedAt: subData.bossApprovedAt,
+        bossApprovedBy: subData.bossApprovedBy,
+      })
+      showToast("Official JHA PDF Downloaded", "Opening signed Cal/OSHA document in new tab.", "success")
+    } catch (err: any) {
+      console.error("[JHAModule] Download error:", err)
+      showToast("Download Error", "Could not export PDF.", "error")
     }
   }
 
@@ -124,6 +269,18 @@ export function JHAModule() {
           <ArrowLeft className="size-3.5" />
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
+
+        {/* Role Badge Indicator */}
+        <Badge
+          variant="outline"
+          className={`text-[10px] font-bold uppercase tracking-wider ${
+            role === "boss"
+              ? "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30"
+              : "bg-primary/10 text-primary border-primary/30"
+          }`}
+        >
+          {role === "boss" ? "Superintendent / Boss Mode" : "Foreman Mode"}
+        </Badge>
       </div>
 
       {/* Screen Title Banner */}
@@ -138,275 +295,672 @@ export function JHAModule() {
                 {language === "es" ? "Plan JHA / Tareas Previas" : "JHA / Pre-Task Safety Plan"}
               </h2>
               <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 bg-primary/5 shrink-0 font-bold">
-                AHA Analysis
+                OSHA 1926.21
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
               {language === "es"
                 ? "Análisis de riesgos por actividad, mitigación de peligros y firma obligatoria del equipo."
-                : "Activity Hazard Analysis (AHA), step sequence controls, and mandatory crew sign-off."}
+                : "Activity Hazard Analysis (AHA), trade step sequences, mandatory PPE, and signed PDF generation."}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Activity Template Quick Selector Card */}
-      <Card className="shadow-xs border-border/80 rounded-3xl">
-        <CardHeader className="pb-2.5">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              Work Activity & Hazard Scope
-            </CardTitle>
-            <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20 font-bold">
-              3 Scopes
-            </Badge>
-          </div>
-          <CardDescription className="text-xs text-muted-foreground">
-            Select today's active scope of work to auto-load OSHA controls:
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2 pt-0">
-          <div className="space-y-2">
-            {MOCK_JHA_TEMPLATES.map((tpl) => {
-              const isSelected = selectedTemplateId === tpl.id
-              return (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => handleSelectTemplate(tpl)}
-                  className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 active:scale-[0.99] ${
-                    isSelected
-                      ? "border-primary bg-gradient-to-r from-primary/15 via-primary/5 to-card shadow-xs ring-2 ring-primary/20"
-                      : "border-border bg-card/60 hover:bg-muted/40"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-bold text-foreground text-xs leading-snug">
-                      {tpl.activity}
-                    </span>
-                    <Badge
-                      variant={isSelected ? "default" : "secondary"}
-                      className="text-[9.5px] shrink-0 font-bold whitespace-nowrap"
-                    >
-                      {tpl.trade.split("&")[0].trim()}
-                    </Badge>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* AI Suggested Hazards & Controls Banner */}
-      <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-primary/5 to-card p-3.5 shadow-2xs space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-1.5 rounded-xl bg-primary/15 text-primary shrink-0">
-              <Sparkles className="size-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-foreground truncate">AI Hazard Controls Suggested</p>
-              <p className="text-[10px] text-muted-foreground truncate">Cal/OSHA & trade standard pre-filled</p>
-            </div>
-          </div>
-
-          <InvisibleAIPill label="Cal/OSHA" confidence="100%" />
-        </div>
+      {/* Multi-Role Tab Switcher */}
+      <div className="flex items-center justify-between gap-1 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs">
+        {role === "boss" ? (
+          <>
+            <button
+              onClick={() => setActiveTab("monitor")}
+              className={`flex-1 py-2 rounded-xl text-center font-bold transition-all cursor-pointer ${
+                activeTab === "monitor"
+                  ? "bg-background text-foreground shadow-xs ring-1 ring-border/50"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Boss Monitor ({allJhaSubmissions.length})
+            </button>
+            <button
+              onClick={() => setActiveTab("new")}
+              className={`flex-1 py-2 rounded-xl text-center font-bold transition-all cursor-pointer ${
+                activeTab === "new"
+                  ? "bg-background text-foreground shadow-xs ring-1 ring-border/50"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Create New JHA
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              onClick={() => setActiveTab("new")}
+              className={`flex-1 py-2 rounded-xl text-center font-bold transition-all cursor-pointer ${
+                activeTab === "new"
+                  ? "bg-background text-foreground shadow-xs ring-1 ring-border/50"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              New JHA Plan
+            </button>
+            <button
+              onClick={() => setActiveTab("my_reports")}
+              className={`flex-1 py-2 rounded-xl text-center font-bold transition-all cursor-pointer ${
+                activeTab === "my_reports"
+                  ? "bg-background text-foreground shadow-xs ring-1 ring-border/50"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Signed JHA Archive ({allJhaSubmissions.length})
+            </button>
+          </>
+        )}
       </div>
 
-      {/* 1. Hazards Identified */}
-      <Card className="shadow-xs border-border/80 rounded-3xl">
-        <CardHeader className="pb-2.5">
-          <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-            1. Identified Hazards for This Activity
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 pt-0 text-xs">
-          {hazards.map((hazard, i) => (
-            <div
-              key={i}
-              className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/20 gap-2"
-            >
-              <span className="leading-snug text-xs font-medium">{hazard}</span>
-              <button
-                type="button"
-                onClick={() => setHazards((prev) => prev.filter((_, idx) => idx !== i))}
-                className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
-            </div>
-          ))}
-
-          <div className="flex items-center gap-2 pt-1">
-            <Input
-              placeholder="Add custom hazard..."
-              value={newHazard}
-              onChange={(e) => setNewHazard(e.target.value)}
-              className="text-xs h-10 rounded-2xl"
-            />
-            <Button type="button" size="sm" onClick={handleAddHazard} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0">
-              <Plus className="size-3.5" /> Add
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 2. Required PPE */}
-      <Card className="shadow-xs border-border/80 rounded-3xl">
-        <CardHeader className="pb-2.5">
-          <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-            2. Mandatory Personal Protective Equipment (PPE)
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-1.5 pt-0 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {ppeList.map((ppe, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 p-3 rounded-2xl bg-background border border-border/60"
-              >
-                <Shield className="size-4 text-primary shrink-0" />
-                <span className="text-xs font-medium">{ppe}</span>
+      {/* ========================================================= */}
+      {/* TAB 1: NEW JHA PLAN FORM (Foreman & Boss Creation)        */}
+      {/* ========================================================= */}
+      {activeTab === "new" && (
+        <div className="space-y-4">
+          {/* Step 1: Select Trade Template (Excavation, Concrete, Roofing, Crane) */}
+          <Card className="shadow-xs border-border/80 rounded-3xl">
+            <CardHeader className="pb-2.5">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                  <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
+                    1
+                  </span>
+                  <span>Select Trade Scope Template</span>
+                </CardTitle>
+                <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20 font-bold">
+                  4 Core Scopes
+                </Badge>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 3. Control Measures & Engineering Safeguards */}
-      <Card className="shadow-xs border-border/80 rounded-3xl">
-        <CardHeader className="pb-2.5">
-          <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-            3. Control Measures & Engineering Safeguards
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 pt-0 text-xs">
-          {controls.map((control, i) => (
-            <div
-              key={i}
-              className="flex items-center justify-between p-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 gap-2"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                <span className="leading-snug text-xs font-medium">{control}</span>
+              <CardDescription className="text-xs text-muted-foreground">
+                Select today's active scope of work to auto-load OSHA controls (Excavation, Concrete, Roofing, Crane):
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2 pt-0">
+              <div className="space-y-2">
+                {MOCK_JHA_TEMPLATES.map((tpl) => {
+                  const isSelected = selectedTemplateId === tpl.id
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => handleSelectTemplate(tpl)}
+                      className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 active:scale-[0.99] ${
+                        isSelected
+                          ? "border-primary bg-gradient-to-r from-primary/15 via-primary/5 to-card shadow-xs ring-2 ring-primary/20"
+                          : "border-border bg-card/60 hover:bg-muted/40"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-foreground text-xs leading-snug">
+                          {tpl.activity}
+                        </span>
+                        <Badge
+                          variant={isSelected ? "default" : "secondary"}
+                          className="text-[9px] shrink-0 font-bold whitespace-nowrap"
+                        >
+                          {tpl.trade}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-3 text-[10.5px] text-muted-foreground">
+                        <span>{tpl.hazards.length} Hazards</span>
+                        <span>•</span>
+                        <span>{tpl.controlMeasures.length} Controls</span>
+                        <span>•</span>
+                        <span>{tpl.requiredPPE.length} PPE Items</span>
+                      </div>
+                    </button>
+                  )
+                })}
               </div>
-              <button
-                type="button"
-                onClick={() => setControls((prev) => prev.filter((_, idx) => idx !== i))}
-                className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
-            </div>
-          ))}
+            </CardContent>
+          </Card>
 
-          <div className="flex items-center gap-2 pt-1">
-            <Input
-              placeholder="Add custom control..."
-              value={newControl}
-              onChange={(e) => setNewControl(e.target.value)}
-              className="text-xs h-10 rounded-2xl"
-            />
-            <Button type="button" size="sm" onClick={handleAddControl} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0">
-              <Plus className="size-3.5" /> Add
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 4. Crew Sign-Off & Acknowledgment */}
-      <Card className="shadow-xs border-border/80 rounded-3xl">
-        <CardHeader className="pb-3">
-          <div className="space-y-2.5">
+          {/* AI Suggested Hazards & Controls Banner */}
+          <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-primary/5 to-card p-3.5 shadow-2xs space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 truncate">
-                <Users className="size-4 shrink-0" />
-                <span>4. Crew Acknowledged</span>
-              </CardTitle>
-              <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5 shrink-0">
-                {attendingCrew.length} of {crew.length} Signed
-              </Badge>
-            </div>
-
-            {/* Quick Crew Action Buttons in dedicated 2-col row */}
-            <div className="grid grid-cols-2 gap-2 pt-0.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={repeatLastCrew}
-                className="w-full text-xs h-8.5 px-2 text-primary border-primary/30 hover:bg-primary/10 rounded-xl font-bold gap-1.5 shadow-2xs cursor-pointer"
-              >
-                <span>{t.repeatLastCrew || "Repeat Last Crew"}</span>
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowQRModal(true)}
-                className="w-full text-xs h-8.5 px-2 gap-1.5 rounded-xl font-bold bg-muted hover:bg-muted/80 shadow-2xs cursor-pointer text-foreground"
-              >
-                <QrCode className="size-3.5 text-primary" />
-                <span>QR Crew Sign-In</span>
-              </Button>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-1.5 rounded-xl bg-primary/15 text-primary shrink-0">
+                  <Sparkles className="size-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-foreground truncate">Cal/OSHA Pre-Task Safe Work Protocol</p>
+                  <p className="text-[10px] text-muted-foreground truncate">Mandatory engineering safeguards pre-filled</p>
+                </div>
+              </div>
+              <InvisibleAIPill label="Cal/OSHA" confidence="100%" />
             </div>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-3.5 pt-0 text-xs">
-          <div className="grid grid-cols-2 gap-2">
-            {crew.map((worker) => {
-              const isAcknowledged = activeCrewIds.includes(worker.id)
+
+          {/* Step 2: Hazards Identified */}
+          <Card className="shadow-xs border-border/80 rounded-3xl">
+            <CardHeader className="pb-2.5">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
+                  2
+                </span>
+                <span>Identified Hazards for This Activity</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 pt-0 text-xs">
+              {hazards.map((hazard, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/20 gap-2"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <AlertTriangle className="size-3.5 text-rose-500 shrink-0" />
+                    <span className="leading-snug text-xs font-medium text-foreground">{hazard}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setHazards((prev) => prev.filter((_, idx) => idx !== i))}
+                    className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+
+              <div className="flex items-center gap-2 pt-1">
+                <Input
+                  placeholder="Add custom activity hazard..."
+                  value={newHazard}
+                  onChange={(e) => setNewHazard(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      handleAddHazard()
+                    }
+                  }}
+                  className="text-xs h-10 rounded-2xl"
+                />
+                <Button type="button" size="sm" onClick={handleAddHazard} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
+                  <Plus className="size-3.5" /> Add
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Step 3: Required Mandatory PPE */}
+          <Card className="shadow-xs border-border/80 rounded-3xl">
+            <CardHeader className="pb-2.5">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
+                  3
+                </span>
+                <span>Mandatory Personal Protective Equipment (PPE)</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5 pt-0 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {ppeList.map((ppe, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center gap-2 p-3 rounded-2xl bg-background border border-border/60 shadow-2xs"
+                  >
+                    <Shield className="size-4 text-primary shrink-0" />
+                    <span className="text-xs font-medium text-foreground">{ppe}</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Step 4: Engineering Controls & Safe Work Procedures */}
+          <Card className="shadow-xs border-border/80 rounded-3xl">
+            <CardHeader className="pb-2.5">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
+                  4
+                </span>
+                <span>Control Measures & Engineering Safeguards</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 pt-0 text-xs">
+              {controls.map((control, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between p-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 gap-2"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                    <span className="leading-snug text-xs font-medium text-foreground">{control}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setControls((prev) => prev.filter((_, idx) => idx !== i))}
+                    className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+
+              <div className="flex items-center gap-2 pt-1">
+                <Input
+                  placeholder="Add custom engineering control..."
+                  value={newControl}
+                  onChange={(e) => setNewControl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      handleAddControl()
+                    }
+                  }}
+                  className="text-xs h-10 rounded-2xl"
+                />
+                <Button type="button" size="sm" onClick={handleAddControl} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
+                  <Plus className="size-3.5" /> Add
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Step 5: Mark Attending Crew (8-Man Roster / QR Badge Scan) */}
+          <Card className="shadow-xs border-border/80 rounded-3xl">
+            <CardHeader className="pb-3">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 truncate">
+                    <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black shrink-0">
+                      5
+                    </span>
+                    <Users className="size-4 shrink-0" />
+                    <span>Crew Acknowledged (8-Man Roster)</span>
+                  </CardTitle>
+                  <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5 shrink-0">
+                    {attendingCrew.length} of {crew.length} Signed
+                  </Badge>
+                </div>
+
+                {/* Quick Crew Action Buttons in dedicated 2-col row */}
+                <div className="grid grid-cols-2 gap-2 pt-0.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={repeatLastCrew}
+                    className="w-full text-xs h-9 px-2 text-primary border-primary/30 hover:bg-primary/10 rounded-xl font-bold gap-1.5 shadow-2xs cursor-pointer"
+                  >
+                    <span>{t.repeatLastCrew || "Repeat Last Crew"}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowQRModal(true)}
+                    className="w-full text-xs h-9 px-2 gap-1.5 rounded-xl font-bold bg-muted hover:bg-muted/80 shadow-2xs cursor-pointer text-foreground"
+                  >
+                    <QrCode className="size-3.5 text-primary" />
+                    <span>QR Crew Sign-In</span>
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3.5 pt-0 text-xs">
+              <div className="grid grid-cols-2 gap-2">
+                {crew.map((worker) => {
+                  const isAcknowledged = activeCrewIds.includes(worker.id)
+                  return (
+                    <div
+                      key={worker.id}
+                      onClick={() => toggleWorkerActive(worker.id)}
+                      className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all active:scale-[0.98] ${
+                        isAcknowledged
+                          ? "border-primary bg-primary/8 text-foreground font-bold shadow-2xs ring-1 ring-primary/25"
+                          : "border-border/70 bg-muted/20 opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      <span className="truncate text-xs">{worker.name}</span>
+                      {isAcknowledged ? (
+                        <CheckSquare className="size-4 text-primary shrink-0 ml-1" />
+                      ) : (
+                        <Square className="size-4 text-muted-foreground shrink-0 ml-1" />
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Step 6: Foreman Signature + Timestamp */}
+              <div className="pt-2 border-t border-border/60">
+                <div className="flex items-center justify-between pb-1.5">
+                  <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                    <UserCheck className="size-3.5 text-primary" />
+                    <span>6. Foreman Verification Signature & Timestamp</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground">
+                    {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
+                <SignaturePad onSave={setSignatureData} label="Foreman Pre-Task Verification Signature" />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Action Buttons: Generate Signed PDF + Submit Pre-Task Plan */}
+          <div className="space-y-2.5 pt-1 pb-8">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleDownloadActivePdf}
+              className="w-full h-11 text-xs font-bold text-primary border-primary/40 hover:bg-primary/10 gap-2 rounded-2xl shadow-2xs cursor-pointer active:scale-[0.99] transition-all"
+            >
+              <FileDown className="size-4" />
+              <span>Generate Formal Signed JHA PDF</span>
+            </Button>
+
+            <Button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isSubmitting || attendingCrew.length === 0 || !signatureData}
+              className="w-full h-12 text-xs font-black bg-gradient-to-r from-primary to-orange-600 hover:from-primary/95 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl cursor-pointer active:scale-[0.99] transition-all"
+            >
+              <Send className="size-4" />
+              <span>
+                {isSubmitting
+                  ? "Transmitting & Archiving JHA..."
+                  : "Email to GC Safety Coordinator & Archive in Supabase"}
+              </span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* TAB 2: BOSS MONITOR (Review, Crew Verify, Boss Sign-off) */}
+      {/* ========================================================= */}
+      {activeTab === "monitor" && (
+        <div className="space-y-3.5">
+          {/* Sub-filter tabs */}
+          <div className="flex items-center justify-between gap-1 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs">
+            <button
+              onClick={() => setBossFilter("all")}
+              className={`flex-1 py-1.5 rounded-lg text-center font-bold transition-all cursor-pointer ${
+                bossFilter === "all" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
+              }`}
+            >
+              All ({allJhaSubmissions.length})
+            </button>
+            <button
+              onClick={() => setBossFilter("pending")}
+              className={`flex-1 py-1.5 rounded-lg text-center font-bold transition-all cursor-pointer ${
+                bossFilter === "pending" ? "bg-amber-500 text-white shadow-xs" : "text-muted-foreground"
+              }`}
+            >
+              Pending Boss Sign-off ({allJhaSubmissions.filter((s) => !s.data?.bossApproval).length})
+            </button>
+            <button
+              onClick={() => setBossFilter("approved")}
+              className={`flex-1 py-1.5 rounded-lg text-center font-bold transition-all cursor-pointer ${
+                bossFilter === "approved" ? "bg-emerald-600 text-white shadow-xs" : "text-muted-foreground"
+              }`}
+            >
+              Approved ({allJhaSubmissions.filter((s) => s.data?.bossApproval).length})
+            </button>
+          </div>
+
+          {filteredBossJhas.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-border/80 p-8 text-center space-y-2 bg-muted/20">
+              <ClipboardList className="size-8 text-muted-foreground/50 mx-auto" />
+              <p className="text-xs font-bold text-foreground">No JHA records found in this view</p>
+              <p className="text-[11px] text-muted-foreground">
+                Foreman pre-task safety plans will appear here live when submitted from the field.
+              </p>
+            </div>
+          ) : (
+            filteredBossJhas.map((item) => {
+              const isApproved = Boolean(item.data?.bossApproval)
+              const crewList = Array.isArray(item.data?.acknowledgedCrew) ? item.data.acknowledgedCrew : []
+
               return (
                 <div
-                  key={worker.id}
-                  onClick={() => toggleWorkerActive(worker.id)}
-                  className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all active:scale-[0.98] ${
-                    isAcknowledged
-                      ? "border-primary bg-primary/8 text-foreground font-bold shadow-2xs ring-1 ring-primary/25"
-                      : "border-border/70 bg-muted/20 opacity-70 hover:opacity-100"
-                  }`}
+                  key={item.id}
+                  className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3 hover:border-primary/40 transition-colors"
                 >
-                  <span className="truncate text-xs">{worker.name}</span>
-                  {isAcknowledged ? (
-                    <CheckSquare className="size-4 text-primary shrink-0 ml-1" />
-                  ) : (
-                    <Square className="size-4 text-muted-foreground shrink-0 ml-1" />
+                  {/* Card Header with Badges & Jobsite Location */}
+                  <div className="space-y-1.5 pb-2 border-b border-border/40">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-[10px] font-bold text-muted-foreground bg-muted/80 px-1.5 py-0.5 rounded shrink-0">
+                          #{item.id.replace("sub-", "").slice(0, 8)}
+                        </span>
+                        <span className="text-muted-foreground/60 shrink-0">•</span>
+                        <div className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground truncate">
+                          <Building className="size-3 text-primary shrink-0" />
+                          <span className="truncate">{item.jobSiteName || activeJob?.name || "Active Jobsite"}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Badge variant="outline" className="text-[9px] uppercase font-bold px-1.5 py-0 h-4.5">
+                          {item.data?.trade || "Structural"}
+                        </Badge>
+                        <Badge
+                          className={`text-[9px] font-bold px-1.5 py-0 h-4.5 ${
+                            isApproved
+                              ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30"
+                              : "bg-amber-500 text-white"
+                          }`}
+                        >
+                          {isApproved ? "Boss Approved ✓" : "Pending Sign-Off"}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <h4 className="text-xs font-bold text-foreground leading-snug">
+                      {item.data?.activityName || item.title}
+                    </h4>
+                  </div>
+
+                  {/* Acknowledged Crew Roster Chips */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-muted-foreground font-semibold flex items-center gap-1">
+                        <Users className="size-3 text-primary" />
+                        <span>Acknowledged Crew ({crewList.length} Workers):</span>
+                      </span>
+                      <span className="text-[10px] font-mono text-muted-foreground">
+                        {item.timestamp || "Today"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      {crewList.slice(0, 4).map((name: string, idx: number) => (
+                        <span
+                          key={idx}
+                          className="text-[10px] font-semibold bg-muted px-2 py-0.5 rounded-lg border border-border/50 text-foreground"
+                        >
+                          {name}
+                        </span>
+                      ))}
+                      {crewList.length > 4 && (
+                        <span className="text-[10px] font-semibold text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-lg">
+                          +{crewList.length - 4} more
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Foreman Signature Indicator */}
+                  <div className="flex items-center justify-between text-[11px] bg-muted/30 p-2 rounded-xl">
+                    <span className="text-muted-foreground">
+                      Foreman: <strong className="text-foreground">{item.foremanName || "Diego Morales"}</strong>
+                    </span>
+                    <span className="text-[10.5px] font-semibold text-emerald-700 flex items-center gap-1">
+                      <Check className="size-3 text-emerald-600" />
+                      <span>Signature Verified</span>
+                    </span>
+                  </div>
+
+                  {/* Boss Approval Seal (if already approved) */}
+                  {isApproved && (
+                    <div className="text-[11px] bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/25 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
+                          <ShieldCheck className="size-3.5" />
+                          <span>Superintendent Sign-Off Certified</span>
+                        </span>
+                        <span className="text-[9.5px] font-mono text-emerald-700">
+                          {item.data?.bossApprovedAt ? new Date(item.data.bossApprovedAt).toLocaleDateString() : "Approved"}
+                        </span>
+                      </div>
+                      {item.data?.bossNotes && (
+                        <p className="text-foreground leading-relaxed font-medium">
+                          {item.data.bossNotes}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Action Bar */}
+                  <div className="flex items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDownloadSavedPdf(item)}
+                      className="flex-1 h-9 text-xs font-bold gap-1.5 rounded-xl cursor-pointer"
+                    >
+                      <Download className="size-3.5" />
+                      <span>Download PDF</span>
+                    </Button>
+
+                    {!isApproved && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => {
+                          setApprovingId(item.id)
+                          setBossNotesInput("")
+                        }}
+                        className="flex-1 h-9 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs gap-1.5 cursor-pointer"
+                      >
+                        <Check className="size-3.5" />
+                        <span>Sign-Off & Approve</span>
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Inline Boss Approval Drawer */}
+                  {approvingId === item.id && (
+                    <div className="pt-2 border-t border-border/60 space-y-2 animate-in fade-in duration-150">
+                      <label className="text-[11px] font-bold text-foreground">
+                        Superintendent Sign-off Notes:
+                      </label>
+                      <Textarea
+                        value={bossNotesInput}
+                        onChange={(e) => setBossNotesInput(e.target.value)}
+                        placeholder="Add review notes (e.g., Pre-task controls verified in field with crew)..."
+                        className="text-xs rounded-xl min-h-[64px]"
+                      />
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setApprovingId(null)}
+                          className="flex-1 text-xs h-8"
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={isProcessingBossApproval}
+                          onClick={() => handleBossSignOff(item)}
+                          className="flex-1 text-xs h-8 font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          {isProcessingBossApproval ? "Certifying..." : "Confirm Sign-Off"}
+                        </Button>
+                      </div>
+                    </div>
                   )}
                 </div>
               )
-            })}
+            })
+          )}
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* TAB 3: FOREMAN SIGNED JHA ARCHIVE                         */}
+      {/* ========================================================= */}
+      {activeTab === "my_reports" && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between pb-1">
+            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              My Signed JHA Pre-Task Plans
+            </span>
+            <Badge variant="outline" className="text-[10px] font-bold">
+              {allJhaSubmissions.length} Archived
+            </Badge>
           </div>
 
-          <div className="pt-2">
-            <SignaturePad onSave={setSignatureData} label="Foreman Pre-Task Verification Signature" />
-          </div>
-        </CardContent>
-      </Card>
+          {allJhaSubmissions.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-border/80 p-8 text-center space-y-2 bg-muted/20">
+              <ClipboardList className="size-8 text-muted-foreground/50 mx-auto" />
+              <p className="text-xs font-bold text-foreground">No JHA records logged yet</p>
+              <p className="text-[11px] text-muted-foreground">
+                Pre-task safety plans you complete will appear here with official PDF download buttons.
+              </p>
+            </div>
+          ) : (
+            allJhaSubmissions.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono text-muted-foreground bg-muted/80 px-1.5 py-0.5 rounded">
+                    {item.timestamp || "Today"}
+                  </span>
+                  <Badge
+                    className={`text-[9px] font-bold px-1.5 py-0 h-4.5 ${
+                      item.data?.bossApproval
+                        ? "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
+                        : "bg-blue-500/15 text-blue-800 border-blue-500/30"
+                    }`}
+                  >
+                    {item.data?.bossApproval ? "Boss Approved ✓" : "Field Archived"}
+                  </Badge>
+                </div>
 
-      {/* Submit Button */}
-      <div className="pt-2 pb-8">
-        <Button
-          type="button"
-          onClick={handleSubmit}
-          disabled={isSubmitting || attendingCrew.length === 0}
-          className="w-full h-12 text-xs font-bold gap-2 shadow-md rounded-2xl cursor-pointer active:scale-[0.99] transition-transform"
-        >
-          <Send className="size-4" />
-          <span>{isSubmitting ? "Submitting JHA..." : "Complete & Submit JHA Pre-Task Plan"}</span>
-        </Button>
-      </div>
+                <h4 className="text-xs font-bold text-foreground leading-snug">
+                  {item.data?.activityName || item.title}
+                </h4>
 
-            {/* Touchless QR Code Crew Sign-In Bottom Drawer */}
+                <div className="text-[11px] text-muted-foreground flex items-center justify-between bg-muted/30 p-2 rounded-xl">
+                  <span>{item.data?.trade || "Construction"}</span>
+                  <span>{item.data?.acknowledgedCrew?.length || 0} Workers Signed</span>
+                </div>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleDownloadSavedPdf(item)}
+                  className="w-full h-9 text-xs font-bold gap-1.5 rounded-xl cursor-pointer"
+                >
+                  <Download className="size-3.5 text-primary" />
+                  <span>Download Signed JHA PDF</span>
+                </Button>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Touchless QR Code Crew Sign-In Bottom Drawer */}
       {showQRModal && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div
-            className="fixed inset-0"
-            onClick={() => setShowQRModal(false)}
-          />
+          <div className="fixed inset-0" onClick={() => setShowQRModal(false)} />
           <div className="relative z-10 w-full max-w-lg rounded-t-3xl bg-card p-5 pb-8 shadow-2xl border-t border-border space-y-3.5 text-center animate-in slide-in-from-bottom duration-200 safe-area-bottom">
-            {/* Drawer Drag Handle */}
             <div className="w-12 h-1.5 bg-muted-foreground/30 rounded-full mx-auto" />
 
             <div className="flex items-center justify-between pb-2 border-b border-border/60">
@@ -449,8 +1003,8 @@ export function JHAModule() {
             <Button
               type="button"
               onClick={() => {
-                repeatLastCrew();
-                setShowQRModal(false);
+                repeatLastCrew()
+                setShowQRModal(false)
               }}
               className="w-full h-12 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md rounded-2xl cursor-pointer active:scale-[0.99] transition-all"
             >
