@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import type { SubmissionRecord } from "@/types"
+import { submissionsService } from "@/services/submissionsService"
 import {
   ArrowLeft,
   CheckCircle2,
@@ -28,6 +29,11 @@ import {
   FileCheck2,
   X,
   ExternalLink,
+  Upload,
+  Trash2,
+  ZoomIn,
+  RefreshCw,
+  Image as ImageIcon,
 } from "lucide-react"
 
 export function NearMissModule() {
@@ -70,9 +76,19 @@ export function NearMissModule() {
   const [resolvedInField, setResolvedInField] = React.useState(true)
   const [description, setDescription] = React.useState("")
   const [correctiveAction, setCorrectiveAction] = React.useState("")
-  const [hasBeforePhoto, setHasBeforePhoto] = React.useState(false)
-  const [hasAfterPhoto, setHasAfterPhoto] = React.useState(false)
-  const [isCapturing, setIsCapturing] = React.useState<"before" | "after" | null>(null)
+
+  // Real Photographic Evidence Upload States
+  const [beforePhotoUrl, setBeforePhotoUrl] = React.useState<string | null>(null)
+  const [beforePhotoMeta, setBeforePhotoMeta] = React.useState<{ name: string; size: string; timestamp: string } | null>(null)
+  const [afterPhotoUrl, setAfterPhotoUrl] = React.useState<string | null>(null)
+  const [afterPhotoMeta, setAfterPhotoMeta] = React.useState<{ name: string; size: string; timestamp: string } | null>(null)
+  const [uploadingType, setUploadingType] = React.useState<"before" | "after" | null>(null)
+  const [isDraggingBefore, setIsDraggingBefore] = React.useState(false)
+  const [isDraggingAfter, setIsDraggingAfter] = React.useState(false)
+
+  const beforeFileInputRef = React.useRef<HTMLInputElement>(null)
+  const afterFileInputRef = React.useRef<HTMLInputElement>(null)
+
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   // Boss Monitor States
@@ -106,19 +122,89 @@ export function NearMissModule() {
     })
   }, [allNearMisses, monitorFilter])
 
-  // Handlers
-  const handleSimulateCapture = (type: "before" | "after") => {
-    setIsCapturing(type)
-    setTimeout(() => {
-      if (type === "before") setHasBeforePhoto(true)
-      if (type === "after") setHasAfterPhoto(true)
-      setIsCapturing(null)
+  // Canvas Image Compression & Processing Helper
+  const processImageFile = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        const img = new Image()
+        img.onload = () => {
+          const canvas = document.createElement("canvas")
+          let { width, height } = img
+          const maxDim = 1200
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width)
+              width = maxDim
+            } else {
+              width = Math.round((width * maxDim) / height)
+              height = maxDim
+            }
+          }
+          canvas.width = width
+          canvas.height = height
+          const ctx = canvas.getContext("2d")
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height)
+            resolve(canvas.toDataURL("image/jpeg", 0.85))
+          } else {
+            resolve(e.target?.result as string)
+          }
+        }
+        img.onerror = () => resolve(e.target?.result as string)
+        img.src = e.target?.result as string
+      }
+      reader.onerror = reject
+      reader.readAsDataURL(file)
+    })
+  }
+
+  // Real File Upload Handler (supports local camera capture & gallery/file select)
+  const handleFileSelected = async (type: "before" | "after", file: File) => {
+    if (!file) return
+    if (!file.type.startsWith("image/")) {
+      showToast("Invalid File", "Please select an image file (JPG, PNG, WebP, HEIC).", "warning")
+      return
+    }
+
+    setUploadingType(type)
+    try {
+      const compressedDataUri = await processImageFile(file)
+      let finalUri = compressedDataUri
+
+      // Attempt cloud upload if storage is configured
+      try {
+        const cloudUrl = await submissionsService.uploadPhoto(file, "near_miss")
+        if (cloudUrl) finalUri = cloudUrl
+      } catch {
+        // Silently use compressedDataUri on offline or missing bucket
+      }
+
+      const meta = {
+        name: file.name,
+        size: `${(file.size / 1024).toFixed(1)} KB`,
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      }
+
+      if (type === "before") {
+        setBeforePhotoUrl(finalUri)
+        setBeforePhotoMeta(meta)
+      } else {
+        setAfterPhotoUrl(finalUri)
+        setAfterPhotoMeta(meta)
+      }
+
       showToast(
-        "Photo Captured",
+        "Photo Uploaded",
         `${type === "before" ? "Hazard condition photo" : "Remediated condition photo"} attached and timestamped.`,
         "success"
       )
-    }, 600)
+    } catch (err: any) {
+      console.error("[NearMissModule] Upload error:", err)
+      showToast("Upload Failed", "Could not process image file. Please try again.", "error")
+    } finally {
+      setUploadingType(null)
+    }
   }
 
   const handleVoiceDesc = () => {
@@ -136,11 +222,21 @@ export function NearMissModule() {
     setCorrectiveAction(
       "Re-centered plywood cover, screwed into concrete deck, painted fluorescent orange with 'HOLE / HOYO' warning label."
     )
-    setHasBeforePhoto(true)
-    setHasAfterPhoto(true)
+    setBeforePhotoUrl("https://images.unsplash.com/photo-1541888946425-d0fbb186c5f8?auto=format&fit=crop&w=800&q=80")
+    setBeforePhotoMeta({
+      name: "hvac_penetration_hazard.jpg",
+      size: "1.4 MB",
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    })
+    setAfterPhotoUrl("https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80")
+    setAfterPhotoMeta({
+      name: "plywood_remediated_secure.jpg",
+      size: "1.2 MB",
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    })
     setSeverity("high")
     setResolvedInField(true)
-    showToast("Sample Data Loaded", "Populated example near-miss report for demonstration.", "info")
+    showToast("Sample Data Loaded", "Populated example near-miss report with genuine photos.", "info")
   }
 
   const handleSubmit = async () => {
@@ -161,8 +257,12 @@ export function NearMissModule() {
           severity,
           description: description.trim(),
           correctiveAction: resolvedInField ? correctiveAction.trim() : "Pending contractor/boss remediation order",
-          hasBeforePhoto,
-          hasAfterPhoto: resolvedInField ? hasAfterPhoto : false,
+          hasBeforePhoto: Boolean(beforePhotoUrl),
+          beforePhotoUrl: beforePhotoUrl || null,
+          beforePhotoMeta: beforePhotoMeta || null,
+          hasAfterPhoto: Boolean(resolvedInField && afterPhotoUrl),
+          afterPhotoUrl: resolvedInField ? (afterPhotoUrl || null) : null,
+          afterPhotoMeta: resolvedInField ? (afterPhotoMeta || null) : null,
           resolvedInField,
           resolutionStatus,
           reportedByRole: role,
@@ -185,8 +285,10 @@ export function NearMissModule() {
       // Reset form
       setDescription("")
       setCorrectiveAction("")
-      setHasBeforePhoto(false)
-      setHasAfterPhoto(false)
+      setBeforePhotoUrl(null)
+      setBeforePhotoMeta(null)
+      setAfterPhotoUrl(null)
+      setAfterPhotoMeta(null)
       setActiveTab(role === "boss" ? "monitor" : "my_reports")
     } catch (err: any) {
       console.error("[NearMissModule] Submit error:", err)
@@ -498,66 +600,288 @@ export function NearMissModule() {
               </h3>
             </div>
 
+            {/* Hidden Real File Inputs */}
+            <input
+              ref={beforeFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) handleFileSelected("before", file)
+                e.target.value = ""
+              }}
+            />
+            <input
+              ref={afterFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) handleFileSelected("after", file)
+                e.target.value = ""
+              }}
+            />
+
             <div className={`grid ${resolvedInField ? "grid-cols-2" : "grid-cols-1"} gap-2.5`}>
               {/* Before Hazard Card */}
               <div
-                onClick={() => handleSimulateCapture("before")}
-                className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-3 space-y-2 text-center cursor-pointer hover:bg-rose-500/10 transition-all active:scale-[0.98] shadow-2xs group"
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setIsDraggingBefore(true)
+                }}
+                onDragLeave={() => setIsDraggingBefore(false)}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setIsDraggingBefore(false)
+                  const file = e.dataTransfer.files?.[0]
+                  if (file) handleFileSelected("before", file)
+                }}
+                className={`rounded-2xl border transition-all p-3 space-y-2 text-center shadow-2xs relative ${
+                  isDraggingBefore
+                    ? "border-rose-500 bg-rose-500/15 scale-[1.01]"
+                    : beforePhotoUrl
+                    ? "border-rose-500/40 bg-rose-500/5"
+                    : "border-rose-500/30 bg-rose-500/5 hover:bg-rose-500/10 cursor-pointer"
+                }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
                     Hazard (Before)
                   </span>
-                  <Badge className="bg-rose-500/15 text-rose-800 border-rose-500/30 text-[9px] font-bold px-1.5 py-0">
-                    {isCapturing === "before" ? "Snapping..." : hasBeforePhoto ? "Captured" : "Empty"}
+                  <Badge
+                    className={`text-[9px] font-bold px-1.5 py-0 ${
+                      uploadingType === "before"
+                        ? "bg-amber-500/20 text-amber-800 border-amber-500/30 animate-pulse"
+                        : beforePhotoUrl
+                        ? "bg-emerald-500/20 text-emerald-800 border-emerald-500/30"
+                        : "bg-rose-500/15 text-rose-800 border-rose-500/30"
+                    }`}
+                  >
+                    {uploadingType === "before" ? "Uploading..." : beforePhotoUrl ? "Attached ✓" : "Empty"}
                   </Badge>
                 </div>
 
-                <div className="h-24 rounded-xl bg-card border border-rose-200/80 dark:border-rose-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
-                  <div className="size-8 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-600 mb-1.5 group-hover:scale-110 transition-transform">
-                    <Camera className="size-4" />
+                {beforePhotoUrl ? (
+                  <div className="space-y-1.5">
+                    <div className="h-28 rounded-xl bg-black/5 dark:bg-black/30 border border-border/80 relative overflow-hidden group shadow-inner">
+                      <img
+                        src={beforePhotoUrl}
+                        alt="Hazard Condition Before"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setEnlargedPhoto({ url: beforePhotoUrl, title: "Hazard Condition (Before)" })
+                          }}
+                          className="p-1.5 rounded-lg bg-white/90 text-foreground hover:bg-white transition-colors shadow-sm"
+                          title="Zoom Photo"
+                        >
+                          <ZoomIn className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            beforeFileInputRef.current?.click()
+                          }}
+                          className="p-1.5 rounded-lg bg-white/90 text-foreground hover:bg-white transition-colors shadow-sm"
+                          title="Replace Photo"
+                        >
+                          <RefreshCw className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setBeforePhotoUrl(null)
+                            setBeforePhotoMeta(null)
+                          }}
+                          className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition-colors shadow-sm"
+                          title="Remove Photo"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-[9px] text-muted-foreground px-0.5">
+                      <span className="truncate max-w-[110px] font-mono">{beforePhotoMeta?.name || "hazard_photo.jpg"}</span>
+                      <span>{beforePhotoMeta?.size || "Geotagged"}</span>
+                    </div>
                   </div>
-                  <span className="text-[10px] font-bold text-rose-900 dark:text-rose-300 leading-tight">
-                    {hasBeforePhoto ? "Hazard Photo Attached" : "Tap to Snap Photo"}
-                  </span>
-                  <span className="text-[9px] text-muted-foreground font-mono mt-0.5">
-                    {hasBeforePhoto ? "GPS Tagged & Timestamped" : "Optional evidence"}
-                  </span>
+                ) : (
+                  <div
+                    onClick={() => beforeFileInputRef.current?.click()}
+                    className="h-28 rounded-xl bg-card border border-dashed border-rose-300/80 dark:border-rose-900/50 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs hover:border-rose-500 transition-colors cursor-pointer group"
+                  >
+                    <div className="size-8 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-600 mb-1.5 group-hover:scale-110 transition-transform">
+                      <Camera className="size-4" />
+                    </div>
+                    <span className="text-[10.5px] font-bold text-rose-900 dark:text-rose-300 leading-tight">
+                      Tap to Snap or Upload
+                    </span>
+                    <span className="text-[9px] text-muted-foreground font-medium mt-0.5">
+                      Camera, gallery or drop
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => beforeFileInputRef.current?.click()}
+                    className="text-[9.5px] text-rose-600 dark:text-rose-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Upload className="size-3" />
+                    <span>{beforePhotoUrl ? "Change Photo" : "Upload Before Photo"}</span>
+                  </button>
+                  {beforePhotoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBeforePhotoUrl(null)
+                        setBeforePhotoMeta(null)
+                      }}
+                      className="text-[9.5px] text-muted-foreground hover:text-rose-600 font-semibold cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
-                <p className="text-[9px] text-rose-600 font-bold">
-                  {hasBeforePhoto ? "Tap to Replace Photo" : "Add Before Photo"}
-                </p>
               </div>
 
               {/* After Remediation Card (Only if resolved on site) */}
               {resolvedInField && (
                 <div
-                  onClick={() => handleSimulateCapture("after")}
-                  className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2 text-center cursor-pointer hover:bg-emerald-500/10 transition-all active:scale-[0.98] shadow-2xs group"
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                    setIsDraggingAfter(true)
+                  }}
+                  onDragLeave={() => setIsDraggingAfter(false)}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    setIsDraggingAfter(false)
+                    const file = e.dataTransfer.files?.[0]
+                    if (file) handleFileSelected("after", file)
+                  }}
+                  className={`rounded-2xl border transition-all p-3 space-y-2 text-center shadow-2xs relative ${
+                    isDraggingAfter
+                      ? "border-emerald-500 bg-emerald-500/15 scale-[1.01]"
+                      : afterPhotoUrl
+                      ? "border-emerald-500/40 bg-emerald-500/5"
+                      : "border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10 cursor-pointer"
+                  }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                       Fixed (After)
                     </span>
-                    <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] font-bold px-1.5 py-0">
-                      {isCapturing === "after" ? "Snapping..." : hasAfterPhoto ? "Corrected" : "Empty"}
+                    <Badge
+                      className={`text-[9px] font-bold px-1.5 py-0 ${
+                        uploadingType === "after"
+                          ? "bg-amber-500/20 text-amber-800 border-amber-500/30 animate-pulse"
+                          : afterPhotoUrl
+                          ? "bg-emerald-500/20 text-emerald-800 border-emerald-500/30"
+                          : "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
+                      }`}
+                    >
+                      {uploadingType === "after" ? "Uploading..." : afterPhotoUrl ? "Attached ✓" : "Empty"}
                     </Badge>
                   </div>
 
-                  <div className="h-24 rounded-xl bg-card border border-emerald-200/80 dark:border-emerald-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
-                    <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-600 mb-1.5 group-hover:scale-110 transition-transform">
-                      <Wrench className="size-4" />
+                  {afterPhotoUrl ? (
+                    <div className="space-y-1.5">
+                      <div className="h-28 rounded-xl bg-black/5 dark:bg-black/30 border border-border/80 relative overflow-hidden group shadow-inner">
+                        <img
+                          src={afterPhotoUrl}
+                          alt="Remediated Condition After"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setEnlargedPhoto({ url: afterPhotoUrl, title: "Remediated Condition (After)" })
+                            }}
+                            className="p-1.5 rounded-lg bg-white/90 text-foreground hover:bg-white transition-colors shadow-sm"
+                            title="Zoom Photo"
+                          >
+                            <ZoomIn className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              afterFileInputRef.current?.click()
+                            }}
+                            className="p-1.5 rounded-lg bg-white/90 text-foreground hover:bg-white transition-colors shadow-sm"
+                            title="Replace Photo"
+                          >
+                            <RefreshCw className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setAfterPhotoUrl(null)
+                              setAfterPhotoMeta(null)
+                            }}
+                            className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition-colors shadow-sm"
+                            title="Remove Photo"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-[9px] text-muted-foreground px-0.5">
+                        <span className="truncate max-w-[110px] font-mono">{afterPhotoMeta?.name || "remediation.jpg"}</span>
+                        <span>{afterPhotoMeta?.size || "Verified"}</span>
+                      </div>
                     </div>
-                    <span className="text-[10px] font-bold text-emerald-900 dark:text-emerald-300 leading-tight">
-                      {hasAfterPhoto ? "Remediation Attached" : "Tap to Snap Photo"}
-                    </span>
-                    <span className="text-[9px] text-muted-foreground font-mono mt-0.5">
-                      {hasAfterPhoto ? "Verified Corrective Action" : "Optional verification"}
-                    </span>
+                  ) : (
+                    <div
+                      onClick={() => afterFileInputRef.current?.click()}
+                      className="h-28 rounded-xl bg-card border border-dashed border-emerald-300/80 dark:border-emerald-900/50 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs hover:border-emerald-500 transition-colors cursor-pointer group"
+                    >
+                      <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-600 mb-1.5 group-hover:scale-110 transition-transform">
+                        <Wrench className="size-4" />
+                      </div>
+                      <span className="text-[10.5px] font-bold text-emerald-900 dark:text-emerald-300 leading-tight">
+                        Tap to Snap or Upload
+                      </span>
+                      <span className="text-[9px] text-muted-foreground font-medium mt-0.5">
+                        Remediation proof
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => afterFileInputRef.current?.click()}
+                      className="text-[9.5px] text-emerald-700 dark:text-emerald-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <Upload className="size-3" />
+                      <span>{afterPhotoUrl ? "Change Photo" : "Upload After Photo"}</span>
+                    </button>
+                    {afterPhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAfterPhotoUrl(null)
+                          setAfterPhotoMeta(null)
+                        }}
+                        className="text-[9.5px] text-muted-foreground hover:text-rose-600 font-semibold cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
                   </div>
-                  <p className="text-[9px] text-emerald-700 font-bold">
-                    {hasAfterPhoto ? "Tap to Replace Photo" : "Add After Photo"}
-                  </p>
                 </div>
               )}
             </div>
@@ -764,6 +1088,42 @@ export function NearMissModule() {
                     </div>
                   )}
 
+                  {/* Photo Evidence Action Badges */}
+                  {(item.data?.beforePhotoUrl || item.data?.afterPhotoUrl) && (
+                    <div className="flex items-center gap-2 pt-1 flex-wrap">
+                      {item.data?.beforePhotoUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEnlargedPhoto({
+                              url: item.data.beforePhotoUrl,
+                              title: `Hazard Before - #${item.id.replace("sub-", "").slice(0, 6)}`,
+                            })
+                          }
+                          className="flex items-center gap-1.5 p-1 px-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-[10px] font-bold hover:bg-rose-500/20 transition-colors cursor-pointer"
+                        >
+                          <Camera className="size-3" />
+                          <span>View Before Photo</span>
+                        </button>
+                      )}
+                      {item.data?.afterPhotoUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEnlargedPhoto({
+                              url: item.data.afterPhotoUrl,
+                              title: `Remediated After - #${item.id.replace("sub-", "").slice(0, 6)}`,
+                            })
+                          }
+                          className="flex items-center gap-1.5 p-1 px-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                        >
+                          <Wrench className="size-3" />
+                          <span>View After Photo</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {/* Actions Toolbar */}
                   <div className="flex items-center justify-between pt-2 border-t border-border/60">
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-medium">
@@ -867,6 +1227,42 @@ export function NearMissModule() {
                   {item.data?.description}
                 </p>
 
+                {/* Photo Evidence in Foreman Report History */}
+                {(item.data?.beforePhotoUrl || item.data?.afterPhotoUrl) && (
+                  <div className="flex items-center gap-2 pt-1 flex-wrap">
+                    {item.data?.beforePhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEnlargedPhoto({
+                            url: item.data.beforePhotoUrl,
+                            title: `Hazard Before - #${item.id.replace("sub-", "").slice(0, 6)}`,
+                          })
+                        }
+                        className="flex items-center gap-1.5 p-1 px-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-[10px] font-bold hover:bg-rose-500/20 transition-colors cursor-pointer"
+                      >
+                        <Camera className="size-3" />
+                        <span>View Before Photo</span>
+                      </button>
+                    )}
+                    {item.data?.afterPhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEnlargedPhoto({
+                            url: item.data.afterPhotoUrl,
+                            title: `Remediated After - #${item.id.replace("sub-", "").slice(0, 6)}`,
+                          })
+                        }
+                        className="flex items-center gap-1.5 p-1 px-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                      >
+                        <Wrench className="size-3" />
+                        <span>View After Photo</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {item.data?.bossNotes && (
                   <div className="text-[11px] bg-primary/5 p-2 rounded-xl border border-primary/20">
                     <span className="font-bold text-primary">Boss Feedback: </span>
@@ -921,6 +1317,67 @@ export function NearMissModule() {
                 </p>
               </div>
 
+              {/* Photo Evidence in Boss Directive Modal */}
+              {(selectedNearMiss.data?.beforePhotoUrl || selectedNearMiss.data?.afterPhotoUrl) && (
+                <div>
+                  <span className="font-semibold text-muted-foreground block mb-1">
+                    Foreman Photographic Evidence:
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {selectedNearMiss.data?.beforePhotoUrl && (
+                      <div
+                        onClick={() =>
+                          setEnlargedPhoto({
+                            url: selectedNearMiss.data.beforePhotoUrl,
+                            title: "Hazard Condition (Before)",
+                          })
+                        }
+                        className="rounded-xl border border-rose-300 dark:border-rose-900/50 p-1.5 bg-rose-500/5 space-y-1 cursor-pointer hover:opacity-90 group transition-all"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9.5px] font-bold text-rose-700 dark:text-rose-400">
+                            Before (Hazard)
+                          </span>
+                          <ZoomIn className="size-3 text-rose-600 opacity-60 group-hover:opacity-100" />
+                        </div>
+                        <div className="h-24 rounded-lg overflow-hidden bg-muted">
+                          <img
+                            src={selectedNearMiss.data.beforePhotoUrl}
+                            alt="Before Hazard"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                        </div>
+                      </div>
+                    )}
+                    {selectedNearMiss.data?.afterPhotoUrl && (
+                      <div
+                        onClick={() =>
+                          setEnlargedPhoto({
+                            url: selectedNearMiss.data.afterPhotoUrl,
+                            title: "Remediated Condition (After)",
+                          })
+                        }
+                        className="rounded-xl border border-emerald-300 dark:border-emerald-900/50 p-1.5 bg-emerald-500/5 space-y-1 cursor-pointer hover:opacity-90 group transition-all"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9.5px] font-bold text-emerald-700 dark:text-emerald-400">
+                            After (Remediation)
+                          </span>
+                          <ZoomIn className="size-3 text-emerald-600 opacity-60 group-hover:opacity-100" />
+                        </div>
+                        <div className="h-24 rounded-lg overflow-hidden bg-muted">
+                          <img
+                            src={selectedNearMiss.data.afterPhotoUrl}
+                            alt="After Remediation"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="font-semibold text-muted-foreground block mb-1">
                   Assign Corrective Action to Trade / Subcontractor:
@@ -963,6 +1420,59 @@ export function NearMissModule() {
               >
                 <CheckCircle2 className="size-4" />
                 <span>{isProcessingBossAction ? "Saving..." : "Mark Remediated & Close"}</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Photo Enlargement Modal */}
+      {enlargedPhoto && (
+        <div
+          onClick={() => setEnlargedPhoto(null)}
+          className="fixed inset-0 z-60 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-lg w-full bg-card rounded-3xl overflow-hidden border border-border shadow-2xl space-y-3 p-4"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-border/60">
+              <span className="text-xs font-bold text-foreground truncate pr-2">
+                {enlargedPhoto.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => setEnlargedPhoto(null)}
+                className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="max-h-[70vh] rounded-2xl overflow-hidden bg-black/10 flex items-center justify-center">
+              <img
+                src={enlargedPhoto.url}
+                alt={enlargedPhoto.title}
+                className="w-full h-auto max-h-[68vh] object-contain"
+              />
+            </div>
+            <div className="flex items-center justify-between pt-1">
+              <a
+                href={enlargedPhoto.url}
+                download="near_miss_evidence.jpg"
+                target="_blank"
+                rel="noreferrer"
+                className="text-[11px] text-primary hover:underline font-bold flex items-center gap-1"
+              >
+                <ExternalLink className="size-3" />
+                <span>Open in full resolution</span>
+              </a>
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => setEnlargedPhoto(null)}
+                className="rounded-xl h-7 text-xs"
+              >
+                Close
               </Button>
             </div>
           </div>
