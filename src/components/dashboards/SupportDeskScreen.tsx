@@ -175,54 +175,57 @@ export function SupportDeskScreen() {
 
     return (
       <div className="flex flex-col h-full min-h-[calc(100vh-140px)] max-w-full bg-background animate-in fade-in duration-200">
-        {/* Top Header */}
-        <div className="p-3 border-b border-border/80 bg-card/95 backdrop-blur-md flex items-center justify-between gap-2.5 shrink-0 sticky top-0 z-20">
-          <button
-            type="button"
-            onClick={() => setActiveView("list")}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer bg-muted/60 hover:bg-muted px-2.5 py-1.5 rounded-full border border-border/60 transition-colors shrink-0"
-          >
-            <ArrowLeft className="size-3.5" />
-            <span>{language === "es" ? "Volver" : "Back"}</span>
-          </button>
+        {/* Unified Ticket Header & Details Card */}
+        <div className="p-3.5 border-b border-border/80 bg-card/95 backdrop-blur-md space-y-3 shrink-0">
+          {/* Top Bar: Back Action, Ticket ID, Status */}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveView("list")}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer bg-muted/70 hover:bg-muted px-3 py-1.5 rounded-full border border-border/70 transition-colors shrink-0"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span>{language === "es" ? "Volver" : "Back"}</span>
+            </button>
 
-          <div className="min-w-0 flex-1 text-center sm:text-left">
-            <h3 className="text-xs font-black text-foreground truncate" title={activeTicket.subject}>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-[10px] font-mono text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/50">
+                #{activeTicket.id.slice(0, 8)}
+              </span>
+              <StatusBadge status={activeTicket.status} />
+              <StatusBadge priority={activeTicket.priority} showIcon={false} />
+            </div>
+          </div>
+
+          {/* Ticket Subject Headline */}
+          <div>
+            <h3 className="text-xs sm:text-sm font-black text-foreground leading-snug break-words">
               {activeTicket.subject}
             </h3>
-            <p className="text-[10px] text-muted-foreground font-mono truncate">
-              #{activeTicket.id.slice(0, 8)} • {activeTicket.jobsite_name}
-            </p>
+            <div className="flex items-center justify-between gap-2 text-[10.5px] text-muted-foreground font-medium mt-1">
+              <span className="flex items-center gap-1 truncate max-w-[200px]" title={activeTicket.jobsite_name}>
+                <Building2 className="size-3 text-primary shrink-0" />
+                <span className="truncate">{activeTicket.jobsite_name}</span>
+              </span>
+              <span className="shrink-0 text-muted-foreground">
+                By <span className="font-semibold text-foreground">{activeTicket.user_name}</span> ({activeTicket.user_role})
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <StatusBadge status={activeTicket.status} />
-          </div>
-        </div>
-
-        {/* Ticket Details Box */}
-        <div className="p-3 bg-muted/30 border-b border-border/60 space-y-2 shrink-0 text-xs">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1 font-semibold text-foreground min-w-0 flex-1 truncate" title={activeTicket.jobsite_name}>
-              <Building2 className="size-3 text-primary shrink-0" />
-              <span className="truncate">{activeTicket.jobsite_name}</span>
-            </span>
-            <span className="shrink-0 text-[10.5px] font-medium whitespace-nowrap bg-muted/60 px-2 py-0.5 rounded-md border border-border/60">
-              {activeTicket.user_name} <span className="opacity-70">({activeTicket.user_role})</span>
-            </span>
-          </div>
-          <p className="p-2.5 rounded-xl bg-card border border-border/60 text-[11.5px] leading-relaxed text-foreground break-words">
+          {/* Initial Ticket Problem Statement */}
+          <div className="p-2.5 rounded-xl bg-muted/40 border border-border/60 text-[11px] leading-relaxed text-foreground break-words">
             {activeTicket.description}
-          </p>
+          </div>
 
-          {/* Boss / Admin Status Buttons */}
+          {/* Boss / Admin Status Action Controls */}
           {isBossOrAdmin && (
-            <div className="flex items-center gap-1.5 pt-1 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5 pt-0.5 overflow-x-auto no-scrollbar">
               {activeTicket.status !== "resolved" && (
                 <button
                   type="button"
                   onClick={() => updateTicketStatus(activeTicket.id, "resolved")}
-                  className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 hover:bg-emerald-500/20 cursor-pointer flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 hover:bg-emerald-500/20 cursor-pointer flex items-center gap-1 shrink-0"
                 >
                   <CheckCircle2 className="size-3" />
                   <span>{language === "es" ? "Marcar Resuelto" : "Resolve Issue"}</span>
@@ -233,7 +236,7 @@ export function SupportDeskScreen() {
                 <button
                   type="button"
                   onClick={() => updateTicketStatus(activeTicket.id, "in_progress")}
-                  className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/30 hover:bg-amber-500/20 cursor-pointer flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/30 hover:bg-amber-500/20 cursor-pointer flex items-center gap-1 shrink-0"
                 >
                   <Clock className="size-3" />
                   <span>{language === "es" ? "En Proceso" : "In Progress"}</span>
@@ -244,7 +247,7 @@ export function SupportDeskScreen() {
                 <button
                   type="button"
                   onClick={() => updateTicketStatus(activeTicket.id, "escalated", true)}
-                  className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-purple-500/10 text-purple-600 border border-purple-500/30 hover:bg-purple-500/20 cursor-pointer flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-purple-500/10 text-purple-600 border border-purple-500/30 hover:bg-purple-500/20 cursor-pointer flex items-center gap-1 shrink-0"
                 >
                   <Zap className="size-3" />
                   <span>{language === "es" ? "Escalar a Admin" : "Escalate to Super Admin"}</span>
