@@ -1037,50 +1037,86 @@ export function NearMissModule() {
                   key={item.id}
                   className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3 hover:border-primary/40 transition-colors"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-mono text-muted-foreground font-bold">
+                  {/* Card Header with Badges & Jobsite Location */}
+                  <div className="space-y-1.5 pb-2 border-b border-border/40">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-[10px] font-bold text-muted-foreground bg-muted/80 px-1.5 py-0.5 rounded shrink-0">
                           #{item.id.replace("sub-", "").slice(0, 8)}
                         </span>
-                        <span className="text-muted-foreground">•</span>
-                        <span className="text-[11px] font-semibold text-foreground">
-                          {item.jobSiteName || activeJob?.name}
-                        </span>
+                        <span className="text-muted-foreground/60 shrink-0">•</span>
+                        <div className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground truncate">
+                          <Building className="size-3 text-primary shrink-0" />
+                          <span className="truncate">{item.jobSiteName || activeJob?.name || "Jobsite"}</span>
+                        </div>
                       </div>
-                      <h4 className="text-xs font-bold text-foreground">
-                        {item.data?.category || item.title}
-                      </h4>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Badge
+                          variant="outline"
+                          className={`text-[9px] uppercase font-bold px-1.5 py-0 h-4.5 ${
+                            item.data?.severity === "critical"
+                              ? "bg-rose-500/15 text-rose-700 border-rose-500/30"
+                              : item.data?.severity === "high"
+                              ? "bg-orange-500/15 text-orange-700 border-orange-500/30"
+                              : "bg-amber-500/15 text-amber-700 border-amber-500/30"
+                          }`}
+                        >
+                          {item.data?.severity || "Med"}
+                        </Badge>
+                        <Badge
+                          className={`text-[9px] font-bold px-1.5 py-0 h-4.5 ${
+                            item.data?.resolutionStatus === "closed_by_admin"
+                              ? "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30"
+                              : item.data?.resolutionStatus === "resolved_by_boss"
+                              ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30"
+                              : isResolved
+                              ? "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
+                              : "bg-rose-500 text-white"
+                          }`}
+                        >
+                          {item.data?.resolutionStatus === "closed_by_admin"
+                            ? "Admin Closed ✓"
+                            : item.data?.resolutionStatus === "resolved_by_boss"
+                            ? "Boss Remediated"
+                            : isResolved
+                            ? "Field Resolved"
+                            : "Action Needed"}
+                        </Badge>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Badge
-                        variant="outline"
-                        className={`text-[9.5px] uppercase font-bold px-2 py-0.5 ${
-                          item.data?.severity === "critical"
-                            ? "bg-rose-500/15 text-rose-700 border-rose-500/30"
-                            : item.data?.severity === "high"
-                            ? "bg-orange-500/15 text-orange-700 border-orange-500/30"
-                            : "bg-amber-500/15 text-amber-700 border-amber-500/30"
-                        }`}
-                      >
-                        {item.data?.severity || "Med"}
-                      </Badge>
-                      <Badge
-                        className={`text-[9.5px] font-bold px-2 py-0.5 ${
-                          isResolved
-                            ? "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
-                            : "bg-rose-500 text-white"
-                        }`}
-                      >
-                        {isResolved ? "Resolved" : "Action Needed"}
-                      </Badge>
-                    </div>
+                    <h4 className="text-xs font-bold text-foreground leading-snug">
+                      {item.data?.category || item.title}
+                    </h4>
                   </div>
 
                   <p className="text-xs text-foreground/90 leading-relaxed bg-muted/40 p-2.5 rounded-xl border border-border/50">
                     {item.data?.description || item.title}
                   </p>
+
+                  {/* Super Admin Closeout & Certification Banner */}
+                  {item.data?.resolutionStatus === "closed_by_admin" && (
+                    <div className="text-[11px] bg-purple-500/10 p-2.5 rounded-xl border border-purple-500/25 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
+                          <ShieldCheck className="size-3.5" />
+                          <span>Super Admin OSHA 300 Closeout Certified</span>
+                        </span>
+                        <span className="text-[9.5px] font-semibold text-purple-700 bg-purple-500/15 px-1.5 py-0.5 rounded">
+                          Closed
+                        </span>
+                      </div>
+                      <p className="text-foreground leading-relaxed font-medium">
+                        {item.data?.adminNotes || "Proactive hazard remediation verified by Super Admin. Certified zero recordable injury."}
+                      </p>
+                      {item.data?.adminClosedAt && (
+                        <span className="text-[9.5px] text-muted-foreground block font-mono">
+                          Certified: {new Date(item.data.adminClosedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* Remediation Notes */}
                   {item.data?.correctiveAction && (
@@ -1203,38 +1239,66 @@ export function NearMissModule() {
                 key={item.id}
                 className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-2.5"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-[10px] font-mono text-muted-foreground">
+                {/* Card Header with Badges */}
+                <div className="space-y-1.5 pb-2 border-b border-border/40">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-mono text-muted-foreground bg-muted/80 px-1.5 py-0.5 rounded">
                       {item.timestamp || "Today"}
                     </span>
-                    <h4 className="text-xs font-bold text-foreground">
-                      {item.data?.category || item.title}
-                    </h4>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      {isGoodCatch && (
+                        <Badge className="bg-amber-500/20 text-amber-800 border-amber-500/30 text-[9px] gap-1 px-1.5 py-0 h-4.5">
+                          <Award className="size-2.5 text-amber-600" />
+                          Good Catch (+50)
+                        </Badge>
+                      )}
+                      <Badge
+                        className={`text-[9px] font-bold px-1.5 py-0 h-4.5 ${
+                          item.data?.resolutionStatus === "closed_by_admin"
+                            ? "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30"
+                            : isResolved
+                            ? "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
+                            : "bg-rose-500/15 text-rose-800 border-rose-500/30"
+                        }`}
+                      >
+                        {item.data?.resolutionStatus === "closed_by_admin"
+                          ? "Admin Certified ✓"
+                          : isResolved
+                          ? "Remediated"
+                          : "Under Review"}
+                      </Badge>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    {isGoodCatch && (
-                      <Badge className="bg-amber-500/20 text-amber-800 border-amber-500/30 text-[9px] gap-1">
-                        <Award className="size-2.5 text-amber-600" />
-                        Good Catch (+50)
-                      </Badge>
-                    )}
-                    <Badge
-                      className={`text-[9.5px] font-bold px-2 py-0.5 ${
-                        isResolved
-                          ? "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
-                          : "bg-rose-500/15 text-rose-800 border-rose-500/30"
-                      }`}
-                    >
-                      {isResolved ? "Remediated" : "Under Review"}
-                    </Badge>
-                  </div>
+                  <h4 className="text-xs font-bold text-foreground leading-snug">
+                    {item.data?.category || item.title}
+                  </h4>
                 </div>
 
                 <p className="text-xs text-foreground/80 leading-relaxed bg-muted/30 p-2 rounded-xl">
                   {item.data?.description}
                 </p>
+
+                {/* Super Admin Closeout & Certification Banner */}
+                {item.data?.resolutionStatus === "closed_by_admin" && (
+                  <div className="text-[11px] bg-purple-500/10 p-2.5 rounded-xl border border-purple-500/25 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
+                        <ShieldCheck className="size-3.5" />
+                        <span>Certified Closed by Super Admin</span>
+                      </span>
+                      <span className="text-[9.5px] font-semibold text-purple-700 bg-purple-500/15 px-1.5 py-0.5 rounded">
+                        OSHA Non-Recordable
+                      </span>
+                    </div>
+                    {item.data?.adminNotes && (
+                      <p className="text-foreground leading-relaxed font-medium">
+                        {item.data.adminNotes}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {/* Photo Evidence in Foreman Report History */}
                 {(item.data?.beforePhotoUrl || item.data?.afterPhotoUrl) && (
