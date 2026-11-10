@@ -176,23 +176,23 @@ export function SupportDeskScreen() {
     return (
       <div className="flex flex-col h-full min-h-[calc(100vh-140px)] max-w-full bg-background animate-in fade-in duration-200">
         {/* Top Header */}
-        <div className="p-3 border-b border-border/80 bg-card/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => setActiveView("list")}
-              className="size-8 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer shrink-0 transition-colors"
-            >
-              <ArrowLeft className="size-4" />
-            </button>
-            <div className="min-w-0">
-              <h3 className="text-xs font-black text-foreground truncate">
-                {activeTicket.subject}
-              </h3>
-              <p className="text-[10px] text-muted-foreground font-mono truncate">
-                #{activeTicket.id.slice(0, 8)} • {activeTicket.jobsite_name}
-              </p>
-            </div>
+        <div className="p-3 border-b border-border/80 bg-card/95 backdrop-blur-md flex items-center justify-between gap-2.5 shrink-0 sticky top-0 z-20">
+          <button
+            type="button"
+            onClick={() => setActiveView("list")}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer bg-muted/60 hover:bg-muted px-2.5 py-1.5 rounded-full border border-border/60 transition-colors shrink-0"
+          >
+            <ArrowLeft className="size-3.5" />
+            <span>{language === "es" ? "Volver" : "Back"}</span>
+          </button>
+
+          <div className="min-w-0 flex-1 text-center sm:text-left">
+            <h3 className="text-xs font-black text-foreground truncate" title={activeTicket.subject}>
+              {activeTicket.subject}
+            </h3>
+            <p className="text-[10px] text-muted-foreground font-mono truncate">
+              #{activeTicket.id.slice(0, 8)} • {activeTicket.jobsite_name}
+            </p>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -202,14 +202,16 @@ export function SupportDeskScreen() {
 
         {/* Ticket Details Box */}
         <div className="p-3 bg-muted/30 border-b border-border/60 space-y-2 shrink-0 text-xs">
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1 font-semibold text-foreground">
-              <Building2 className="size-3 text-primary" />
-              {activeTicket.jobsite_name}
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1 font-semibold text-foreground min-w-0 flex-1 truncate" title={activeTicket.jobsite_name}>
+              <Building2 className="size-3 text-primary shrink-0" />
+              <span className="truncate">{activeTicket.jobsite_name}</span>
             </span>
-            <span>By: {activeTicket.user_name} ({activeTicket.user_role})</span>
+            <span className="shrink-0 text-[10.5px] font-medium whitespace-nowrap bg-muted/60 px-2 py-0.5 rounded-md border border-border/60">
+              {activeTicket.user_name} <span className="opacity-70">({activeTicket.user_role})</span>
+            </span>
           </div>
-          <p className="p-2.5 rounded-xl bg-card border border-border/60 text-[11.5px] leading-relaxed text-foreground">
+          <p className="p-2.5 rounded-xl bg-card border border-border/60 text-[11.5px] leading-relaxed text-foreground break-words">
             {activeTicket.description}
           </p>
 
