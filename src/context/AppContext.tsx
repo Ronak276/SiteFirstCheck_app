@@ -79,6 +79,7 @@ interface AppContextType {
   ) => Promise<SubmissionRecord>
   syncSingleItem: (id: string) => void
   syncAllPending: () => void
+  updateSubmission: (id: string, updatedFields: Partial<SubmissionRecord>) => Promise<void>
   pendingCount: number
 
   // Equipment & Certs
@@ -1108,6 +1109,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     showToast("Sync Complete", "All pending records uploaded", "success")
   }
 
+  const updateSubmission = async (id: string, updatedFields: Partial<SubmissionRecord>) => {
+    const item = submissions.find((s) => s.id === id)
+    if (!item) return
+    const updated: SubmissionRecord = {
+      ...item,
+      ...updatedFields,
+      data: {
+        ...(item.data || {}),
+        ...((updatedFields as any).data || {}),
+      },
+    }
+    await submissionsService.insertSubmission(updated)
+    setSubmissions((prev) => prev.map((s) => (s.id === id ? updated : s)))
+    try {
+      localStorage.setItem("service_safety_submissions", JSON.stringify(submissions.map((s) => (s.id === id ? updated : s))))
+    } catch {}
+  }
+
   const addEquipmentFleetItem = (
     item: Omit<EquipmentFleetItem, "id" | "dateAdded" | "insuranceStatus">
   ) => {
@@ -1188,6 +1207,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addSubmission,
         syncSingleItem,
         syncAllPending,
+        updateSubmission,
         pendingCount,
         equipmentFleet,
         addEquipmentFleetItem,

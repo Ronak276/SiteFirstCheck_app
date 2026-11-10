@@ -3,6 +3,8 @@ import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
+import type { SubmissionRecord } from "@/types"
 import {
   ArrowLeft,
   CheckCircle2,
@@ -17,6 +19,15 @@ import {
   ShieldAlert,
   Send,
   Plus,
+  Clock,
+  Building,
+  User,
+  Award,
+  Filter,
+  Eye,
+  FileCheck2,
+  X,
+  ExternalLink,
 } from "lucide-react"
 
 export function NearMissModule() {
@@ -24,12 +35,23 @@ export function NearMissModule() {
     closeModule,
     activeJob,
     bossEmail,
+    foremanName,
+    companyName,
+    role,
+    submissions,
+    updateSubmission,
     openVoiceModal,
     addSubmission,
     language,
     showToast,
   } = useApp()
 
+  // Tab State: Boss defaults to "monitor", Foreman defaults to "new"
+  const [activeTab, setActiveTab] = React.useState<"new" | "monitor" | "my_reports">(
+    role === "boss" ? "monitor" : "new"
+  )
+
+  // Intake Form States
   const [hazardCategory, setHazardCategory] = React.useState("Fall Hazard / Unprotected Opening")
   const [isDropdownOpen, setIsDropdownOpen] = React.useState(false)
 
@@ -40,8 +62,12 @@ export function NearMissModule() {
     "Struck-by / Heavy Equipment",
     "Chemical / Silica Exposure",
     "Scaffolding / Ladder Defect",
+    "Excavation / Cave-in Risk",
+    "PPE Deficiency / Hot Work",
   ]
+
   const [severity, setSeverity] = React.useState<"low" | "medium" | "high" | "critical">("medium")
+  const [resolvedInField, setResolvedInField] = React.useState(true)
   const [description, setDescription] = React.useState("")
   const [correctiveAction, setCorrectiveAction] = React.useState("")
   const [hasBeforePhoto, setHasBeforePhoto] = React.useState(false)
@@ -49,6 +75,38 @@ export function NearMissModule() {
   const [isCapturing, setIsCapturing] = React.useState<"before" | "after" | null>(null)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
+  // Boss Monitor States
+  const [monitorFilter, setMonitorFilter] = React.useState<"all" | "needs_action" | "resolved">("all")
+  const [selectedNearMiss, setSelectedNearMiss] = React.useState<SubmissionRecord | null>(null)
+  const [bossNotes, setBossNotes] = React.useState("")
+  const [assignedSubcontractor, setAssignedSubcontractor] = React.useState("")
+  const [isProcessingBossAction, setIsProcessingBossAction] = React.useState(false)
+
+  // Photo enlargement modal
+  const [enlargedPhoto, setEnlargedPhoto] = React.useState<{ url: string; title: string } | null>(null)
+
+  // Filtered near-miss submissions
+  const allNearMisses = React.useMemo(() => {
+    return submissions.filter((s) => s.moduleType === "near_miss")
+  }, [submissions])
+
+  const myNearMisses = React.useMemo(() => {
+    if (!foremanName) return allNearMisses
+    return allNearMisses.filter(
+      (s) => s.foremanName?.toLowerCase() === foremanName.toLowerCase() || s.data?.foremanName === foremanName
+    )
+  }, [allNearMisses, foremanName])
+
+  const filteredMonitorList = React.useMemo(() => {
+    return allNearMisses.filter((s) => {
+      const isResolved = s.data?.resolvedInField || s.data?.resolutionStatus === "resolved_by_boss" || s.data?.resolutionStatus === "closed_by_admin"
+      if (monitorFilter === "needs_action") return !isResolved
+      if (monitorFilter === "resolved") return isResolved
+      return true
+    })
+  }, [allNearMisses, monitorFilter])
+
+  // Handlers
   const handleSimulateCapture = (type: "before" | "after") => {
     setIsCapturing(type)
     setTimeout(() => {
@@ -81,6 +139,7 @@ export function NearMissModule() {
     setHasBeforePhoto(true)
     setHasAfterPhoto(true)
     setSeverity("high")
+    setResolvedInField(true)
     showToast("Sample Data Loaded", "Populated example near-miss report for demonstration.", "info")
   }
 
@@ -92,26 +151,43 @@ export function NearMissModule() {
 
     setIsSubmitting(true)
     try {
+      const resolutionStatus = resolvedInField ? "resolved_on_site" : "pending_boss_action"
+
       await addSubmission({
         moduleType: "near_miss",
-        title: `Near-Miss Corrected: ${hazardCategory} (${activeJob.name})`,
+        title: `Near-Miss: ${hazardCategory} (${activeJob?.name || "Active Jobsite"})`,
         data: {
           category: hazardCategory,
           severity,
           description: description.trim(),
-          correctiveAction: correctiveAction.trim(),
+          correctiveAction: resolvedInField ? correctiveAction.trim() : "Pending contractor/boss remediation order",
           hasBeforePhoto,
-          hasAfterPhoto,
-          resolvedInField: true,
+          hasAfterPhoto: resolvedInField ? hasAfterPhoto : false,
+          resolvedInField,
+          resolutionStatus,
+          reportedByRole: role,
+          foremanName: foremanName || "Field Foreman",
+          goodCatchAwarded: false,
+          reportedAt: new Date().toISOString(),
+          jobSiteName: activeJob?.name,
         },
         recipients: [bossEmail, "safety@titanconcrete-ca.com"].filter(Boolean),
       })
+
       showToast(
-        "Near-Miss Logged & Remediation Synced",
-        "Proactive hazard mitigation recorded and counted toward jobsite safety score.",
+        resolvedInField ? "Near-Miss Logged & Remediation Synced" : "Hazard Escalated to Boss",
+        resolvedInField
+          ? "Proactive hazard mitigation recorded and counted toward jobsite safety score."
+          : "Work order alert dispatched to Company Boss and Project Superintendent.",
         "success"
       )
-      closeModule()
+
+      // Reset form
+      setDescription("")
+      setCorrectiveAction("")
+      setHasBeforePhoto(false)
+      setHasAfterPhoto(false)
+      setActiveTab(role === "boss" ? "monitor" : "my_reports")
     } catch (err: any) {
       console.error("[NearMissModule] Submit error:", err)
       showToast("Submission Error", err?.message || "Failed to log near-miss report.", "error")
@@ -120,8 +196,65 @@ export function NearMissModule() {
     }
   }
 
+  // Boss Actions
+  const handleBossResolve = async (submission: SubmissionRecord) => {
+    if (!bossNotes.trim()) {
+      showToast("Notes Required", "Please input boss remediation notes before resolving.", "warning")
+      return
+    }
+
+    setIsProcessingBossAction(true)
+    try {
+      await updateSubmission(submission.id, {
+        data: {
+          ...(submission.data || {}),
+          resolutionStatus: "resolved_by_boss",
+          bossNotes: bossNotes.trim(),
+          assignedSubcontractor: assignedSubcontractor.trim() || "Titan In-House Safety Team",
+          bossResolvedAt: new Date().toISOString(),
+        },
+      })
+
+      showToast("Hazard Marked Resolved", "Boss corrective action plan saved and transmitted to safety desk.", "success")
+      setSelectedNearMiss(null)
+      setBossNotes("")
+      setAssignedSubcontractor("")
+    } catch (err: any) {
+      showToast("Update Failed", err?.message || "Could not resolve hazard", "error")
+    } finally {
+      setIsProcessingBossAction(false)
+    }
+  }
+
+  const handleAwardGoodCatch = async (submission: SubmissionRecord) => {
+    try {
+      await updateSubmission(submission.id, {
+        data: {
+          ...(submission.data || {}),
+          goodCatchAwarded: true,
+          goodCatchPoints: 50,
+          awardedAt: new Date().toISOString(),
+          awardedBy: "Company Boss / Safety Director",
+        },
+      })
+      showToast(
+        "Good Catch Recognition Awarded!",
+        `Awarded 50 safety points to ${submission.foremanName || "Foreman"} for proactive hazard detection.`,
+        "success"
+      )
+      if (selectedNearMiss?.id === submission.id) {
+        setSelectedNearMiss((prev) => prev ? {
+          ...prev,
+          data: { ...prev.data, goodCatchAwarded: true, goodCatchPoints: 50 }
+        } : null)
+      }
+    } catch (err: any) {
+      showToast("Award Failed", err?.message, "error")
+    }
+  }
+
   return (
-    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+    <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-16">
       {/* Top Header Navigation Bar */}
       <div className="flex items-center justify-between pb-0.5">
         <button
@@ -133,15 +266,22 @@ export function NearMissModule() {
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          onClick={handleLoadSample}
-          className="text-[11px] font-bold h-7 rounded-xl border-primary/30 text-primary hover:bg-primary/5"
-        >
-          Load Example
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Badge variant="outline" className="text-[10px] uppercase font-bold font-mono">
+            {role === "boss" ? "BOSS REVIEW DESK" : "FIELD FOREMAN"}
+          </Badge>
+          {activeTab === "new" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={handleLoadSample}
+              className="text-[11px] font-bold h-7 rounded-xl border-primary/30 text-primary hover:bg-primary/5"
+            >
+              Load Example
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Screen Title Banner */}
@@ -153,247 +293,681 @@ export function NearMissModule() {
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Reportar Casi-Accidente (Near-Miss)" : "Near-Miss Incident Report"}
+                {language === "es" ? "Reportar Casi-Accidente (Near-Miss)" : "Near-Miss & Hazard Management"}
               </h2>
               <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[9.5px] font-bold shrink-0">
                 Proactive Safety
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-              {language === "es"
-                ? "Documente peligros observados y acciones correctivas inmediatas para prevenir accidentes futuros."
-                : "Log close-calls and immediate corrective actions to prevent future jobsite accidents."}
+              {role === "boss"
+                ? "Review jobsite hazard close-calls, assign contractor work orders, and award Good Catch safety recognitions."
+                : "Log close-calls and immediate corrective actions to prevent accidents before injury occurs."}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Card 1: Category & Severity */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
-        <div className="flex items-center gap-2">
-          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
-            1
-          </span>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Hazard Classification
-          </h3>
+      {/* Role-Adaptive Segmented Tabs */}
+      {role === "boss" ? (
+        <div className="grid grid-cols-2 p-1 rounded-2xl bg-muted/70 border border-border/60 text-xs font-semibold gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("monitor")}
+            className={`py-2 px-2 rounded-xl text-center transition-all truncate cursor-pointer ${
+              activeTab === "monitor"
+                ? "bg-background text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Live Hazard Monitor ({allNearMisses.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("new")}
+            className={`py-2 px-2 rounded-xl text-center transition-all truncate cursor-pointer ${
+              activeTab === "new"
+                ? "bg-background text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            + Report New Hazard
+          </button>
         </div>
+      ) : (
+        <div className="grid grid-cols-2 p-1 rounded-2xl bg-muted/70 border border-border/60 text-xs font-semibold gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("new")}
+            className={`py-2 px-2 rounded-xl text-center transition-all truncate cursor-pointer ${
+              activeTab === "new"
+                ? "bg-background text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Report Hazard
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("my_reports")}
+            className={`py-2 px-2 rounded-xl text-center transition-all truncate cursor-pointer ${
+              activeTab === "my_reports"
+                ? "bg-background text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            My Reports ({myNearMisses.length})
+          </button>
+        </div>
+      )}
 
-        <div className="space-y-3">
-          {/* Dropdown Category */}
-          <div className="relative">
-            <label className="text-xs font-semibold text-muted-foreground block mb-1">
-              Hazard Category:
-            </label>
-            <div
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="flex items-center justify-between p-3 rounded-2xl border border-border/80 bg-background text-xs font-semibold text-foreground cursor-pointer hover:border-primary/50 transition-all"
-            >
-              <span>{hazardCategory}</span>
-              <ChevronDown className="size-4 text-muted-foreground" />
+      {/* ========================================================= */}
+      {/* TAB 1: INTAKE FORM (Foreman or Boss reporting new hazard) */}
+      {/* ========================================================= */}
+      {activeTab === "new" && (
+        <div className="space-y-4">
+          {/* Card 1: Category & Severity */}
+          <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+            <div className="flex items-center gap-2">
+              <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+                1
+              </span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                Hazard Classification
+              </h3>
             </div>
 
-            {isDropdownOpen && (
-              <div className="absolute top-full left-0 right-0 z-30 mt-1 rounded-2xl border border-border bg-card p-1 shadow-lg space-y-0.5">
-                {categories.map((cat) => (
-                  <div
-                    key={cat}
-                    onClick={() => {
-                      setHazardCategory(cat)
-                      setIsDropdownOpen(false)
-                    }}
-                    className={`p-2.5 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
-                      cat === hazardCategory ? "bg-primary/10 text-primary font-bold" : "hover:bg-muted"
-                    }`}
-                  >
-                    {cat}
+            <div className="space-y-3">
+              {/* Dropdown Category */}
+              <div className="relative">
+                <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                  Hazard Category:
+                </label>
+                <div
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="flex items-center justify-between p-3 rounded-2xl border border-border/80 bg-background text-xs font-semibold text-foreground cursor-pointer hover:border-primary/50 transition-all"
+                >
+                  <span>{hazardCategory}</span>
+                  <ChevronDown className="size-4 text-muted-foreground" />
+                </div>
+
+                {isDropdownOpen && (
+                  <div className="absolute top-full left-0 right-0 z-30 mt-1 rounded-2xl border border-border bg-card p-1 shadow-lg space-y-0.5 max-h-56 overflow-y-auto">
+                    {categories.map((cat) => (
+                      <div
+                        key={cat}
+                        onClick={() => {
+                          setHazardCategory(cat)
+                          setIsDropdownOpen(false)
+                        }}
+                        className={`p-2.5 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
+                          cat === hazardCategory ? "bg-primary/10 text-primary font-bold" : "hover:bg-muted"
+                        }`}
+                      >
+                        {cat}
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
+              </div>
+
+              {/* Severity Selector */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
+                  Potential Severity Level:
+                </label>
+                <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-muted/60 text-xs font-bold">
+                  {[
+                    { id: "low", label: "Low", color: "text-emerald-700 bg-background shadow-xs ring-1 ring-border" },
+                    { id: "medium", label: "Med", color: "text-amber-700 bg-background shadow-xs ring-1 ring-border" },
+                    { id: "high", label: "High", color: "text-orange-700 bg-background shadow-xs ring-1 ring-border" },
+                    { id: "critical", label: "Crit", color: "text-rose-700 bg-background shadow-xs ring-1 ring-border" },
+                  ].map((sev) => {
+                    const isSelected = severity === sev.id
+                    return (
+                      <button
+                        key={sev.id}
+                        type="button"
+                        onClick={() => setSeverity(sev.id as any)}
+                        className={`py-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
+                          isSelected ? sev.color : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {sev.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Resolution Status Toggle (Fixed on Site vs Needs Boss Action) */}
+          <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+                2
+              </span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                Current Field Status
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-muted/60 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setResolvedInField(true)}
+                className={`py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  resolvedInField
+                    ? "bg-emerald-600 text-white font-bold shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <CheckCircle2 className="size-4" />
+                <span>Resolved On Site</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setResolvedInField(false)}
+                className={`py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  !resolvedInField
+                    ? "bg-rose-600 text-white font-bold shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <ShieldAlert className="size-4" />
+                <span>Needs Management</span>
+              </button>
+            </div>
+
+            <p className="text-[11px] text-muted-foreground leading-normal px-1">
+              {resolvedInField
+                ? "Select if you and your crew already neutralized the hazard (e.g., covered the hole, tagged cord)."
+                : "Select if you require contractor work orders, specialized scaffolding crew, or boss intervention."}
+            </p>
+          </div>
+
+          {/* Card 3: Photographic Evidence (Before & After) */}
+          <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+            <div className="flex items-center gap-2">
+              <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+                3
+              </span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                Photographic Evidence {resolvedInField ? "(Before & After)" : "(Hazard Condition)"}
+              </h3>
+            </div>
+
+            <div className={`grid ${resolvedInField ? "grid-cols-2" : "grid-cols-1"} gap-2.5`}>
+              {/* Before Hazard Card */}
+              <div
+                onClick={() => handleSimulateCapture("before")}
+                className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-3 space-y-2 text-center cursor-pointer hover:bg-rose-500/10 transition-all active:scale-[0.98] shadow-2xs group"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
+                    Hazard (Before)
+                  </span>
+                  <Badge className="bg-rose-500/15 text-rose-800 border-rose-500/30 text-[9px] font-bold px-1.5 py-0">
+                    {isCapturing === "before" ? "Snapping..." : hasBeforePhoto ? "Captured" : "Empty"}
+                  </Badge>
+                </div>
+
+                <div className="h-24 rounded-xl bg-card border border-rose-200/80 dark:border-rose-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
+                  <div className="size-8 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-600 mb-1.5 group-hover:scale-110 transition-transform">
+                    <Camera className="size-4" />
+                  </div>
+                  <span className="text-[10px] font-bold text-rose-900 dark:text-rose-300 leading-tight">
+                    {hasBeforePhoto ? "Hazard Photo Attached" : "Tap to Snap Photo"}
+                  </span>
+                  <span className="text-[9px] text-muted-foreground font-mono mt-0.5">
+                    {hasBeforePhoto ? "GPS Tagged & Timestamped" : "Optional evidence"}
+                  </span>
+                </div>
+                <p className="text-[9px] text-rose-600 font-bold">
+                  {hasBeforePhoto ? "Tap to Replace Photo" : "Add Before Photo"}
+                </p>
+              </div>
+
+              {/* After Remediation Card (Only if resolved on site) */}
+              {resolvedInField && (
+                <div
+                  onClick={() => handleSimulateCapture("after")}
+                  className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2 text-center cursor-pointer hover:bg-emerald-500/10 transition-all active:scale-[0.98] shadow-2xs group"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                      Fixed (After)
+                    </span>
+                    <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] font-bold px-1.5 py-0">
+                      {isCapturing === "after" ? "Snapping..." : hasAfterPhoto ? "Corrected" : "Empty"}
+                    </Badge>
+                  </div>
+
+                  <div className="h-24 rounded-xl bg-card border border-emerald-200/80 dark:border-emerald-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
+                    <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-600 mb-1.5 group-hover:scale-110 transition-transform">
+                      <Wrench className="size-4" />
+                    </div>
+                    <span className="text-[10px] font-bold text-emerald-900 dark:text-emerald-300 leading-tight">
+                      {hasAfterPhoto ? "Remediation Attached" : "Tap to Snap Photo"}
+                    </span>
+                    <span className="text-[9px] text-muted-foreground font-mono mt-0.5">
+                      {hasAfterPhoto ? "Verified Corrective Action" : "Optional verification"}
+                    </span>
+                  </div>
+                  <p className="text-[9px] text-emerald-700 font-bold">
+                    {hasAfterPhoto ? "Tap to Replace Photo" : "Add After Photo"}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Card 4: Hazard Narrative & Action Plan */}
+          <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
+            <div className="flex items-center gap-2">
+              <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
+                4
+              </span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                Hazard Narrative & Details
+              </h3>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    Observation Description <span className="text-rose-500">*</span>:
+                  </label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={handleVoiceDesc}
+                    className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+                  >
+                    <Mic className="size-3" />
+                    <span>Voice Note</span>
+                  </Button>
+                </div>
+                <Textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Describe what occurred, exact location/gate, and what unsafe condition was observed..."
+                  className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
+                  rows={2.5}
+                />
+              </div>
+
+              {resolvedInField ? (
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-muted-foreground">
+                      Corrective Action Taken On Site:
+                    </label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={handleVoiceAction}
+                      className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+                    >
+                      <Mic className="size-3" />
+                      <span>Voice Note</span>
+                    </Button>
+                  </div>
+                  <Textarea
+                    value={correctiveAction}
+                    onChange={(e) => setCorrectiveAction(e.target.value)}
+                    placeholder="Describe how the hazard was repaired or eliminated to protect the crew..."
+                    className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
+                    rows={2.5}
+                  />
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-3 space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
+                    <ShieldAlert className="size-4" />
+                    <span>Management Work Order Needed</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    This report will be flagged as <strong className="text-rose-600">Action Required</strong> in the Boss & Admin consoles for contractor follow-up.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Submit Button */}
+          <div className="space-y-2.5 pt-1">
+            <Button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isSubmitting || !description.trim()}
+              className="w-full h-12 text-xs font-black bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
+            >
+              <Send className="size-4" />
+              <span>
+                {isSubmitting
+                  ? "Transmitting..."
+                  : resolvedInField
+                  ? "Submit Remediated Near-Miss Report"
+                  : "Escalate Hazard to Boss & Management"}
+              </span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* TAB 2: BOSS LIVE MONITOR (Review, Assign Sub, Closeout)   */}
+      {/* ========================================================= */}
+      {activeTab === "monitor" && (
+        <div className="space-y-3.5">
+          {/* Sub-filter tabs */}
+          <div className="flex items-center justify-between gap-1 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs">
+            <button
+              onClick={() => setMonitorFilter("all")}
+              className={`flex-1 py-1.5 rounded-lg text-center font-bold transition-all cursor-pointer ${
+                monitorFilter === "all" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
+              }`}
+            >
+              All ({allNearMisses.length})
+            </button>
+            <button
+              onClick={() => setMonitorFilter("needs_action")}
+              className={`flex-1 py-1.5 rounded-lg text-center font-bold transition-all cursor-pointer ${
+                monitorFilter === "needs_action" ? "bg-rose-500 text-white shadow-xs" : "text-muted-foreground"
+              }`}
+            >
+              Action Needed ({allNearMisses.filter((s) => !s.data?.resolvedInField && s.data?.resolutionStatus !== "resolved_by_boss").length})
+            </button>
+            <button
+              onClick={() => setMonitorFilter("resolved")}
+              className={`flex-1 py-1.5 rounded-lg text-center font-bold transition-all cursor-pointer ${
+                monitorFilter === "resolved" ? "bg-emerald-600 text-white shadow-xs" : "text-muted-foreground"
+              }`}
+            >
+              Resolved ({allNearMisses.filter((s) => s.data?.resolvedInField || s.data?.resolutionStatus === "resolved_by_boss").length})
+            </button>
+          </div>
+
+          {/* List of Near Misses */}
+          <div className="space-y-3">
+            {filteredMonitorList.map((item) => {
+              const isResolved = item.data?.resolvedInField || item.data?.resolutionStatus === "resolved_by_boss" || item.data?.resolutionStatus === "closed_by_admin"
+              const isGoodCatch = Boolean(item.data?.goodCatchAwarded)
+
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3 hover:border-primary/40 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-mono text-muted-foreground font-bold">
+                          #{item.id.replace("sub-", "").slice(0, 8)}
+                        </span>
+                        <span className="text-muted-foreground">•</span>
+                        <span className="text-[11px] font-semibold text-foreground">
+                          {item.jobSiteName || activeJob?.name}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-foreground">
+                        {item.data?.category || item.title}
+                      </h4>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Badge
+                        variant="outline"
+                        className={`text-[9.5px] uppercase font-bold px-2 py-0.5 ${
+                          item.data?.severity === "critical"
+                            ? "bg-rose-500/15 text-rose-700 border-rose-500/30"
+                            : item.data?.severity === "high"
+                            ? "bg-orange-500/15 text-orange-700 border-orange-500/30"
+                            : "bg-amber-500/15 text-amber-700 border-amber-500/30"
+                        }`}
+                      >
+                        {item.data?.severity || "Med"}
+                      </Badge>
+                      <Badge
+                        className={`text-[9.5px] font-bold px-2 py-0.5 ${
+                          isResolved
+                            ? "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
+                            : "bg-rose-500 text-white"
+                        }`}
+                      >
+                        {isResolved ? "Resolved" : "Action Needed"}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-foreground/90 leading-relaxed bg-muted/40 p-2.5 rounded-xl border border-border/50">
+                    {item.data?.description || item.title}
+                  </p>
+
+                  {/* Remediation Notes */}
+                  {item.data?.correctiveAction && (
+                    <div className="text-[11px] text-muted-foreground space-y-0.5">
+                      <span className="font-bold text-foreground">Field Action: </span>
+                      <span>{item.data.correctiveAction}</span>
+                    </div>
+                  )}
+
+                  {item.data?.bossNotes && (
+                    <div className="text-[11px] bg-primary/5 p-2 rounded-xl border border-primary/20 space-y-0.5">
+                      <span className="font-bold text-primary">Boss Remediation Directive: </span>
+                      <span className="text-foreground">{item.data.bossNotes}</span>
+                    </div>
+                  )}
+
+                  {/* Actions Toolbar */}
+                  <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-medium">
+                      <User className="size-3.5 text-primary" />
+                      <span>{item.foremanName || "Foreman"}</span>
+                      {isGoodCatch && (
+                        <Badge className="bg-amber-500/20 text-amber-800 border-amber-500/30 text-[9px] gap-1 px-1.5">
+                          <Award className="size-2.5 text-amber-600" />
+                          +50 Pts
+                        </Badge>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {!isGoodCatch && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => handleAwardGoodCatch(item)}
+                          className="h-7 text-[10.5px] font-bold text-amber-700 hover:bg-amber-500/10 gap-1 rounded-xl"
+                        >
+                          <Award className="size-3 text-amber-600" />
+                          Good Catch
+                        </Button>
+                      )}
+
+                      {!isResolved && (
+                        <Button
+                          size="xs"
+                          onClick={() => {
+                            setSelectedNearMiss(item)
+                            setBossNotes(item.data?.bossNotes || "")
+                            setAssignedSubcontractor(item.data?.assignedSubcontractor || "")
+                          }}
+                          className="h-7 text-[10.5px] font-bold bg-primary text-white hover:bg-primary/90 rounded-xl"
+                        >
+                          Review & Remediate
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+
+            {filteredMonitorList.length === 0 && (
+              <div className="py-12 text-center text-xs text-muted-foreground rounded-3xl border border-dashed border-border/80 p-6 space-y-2">
+                <CheckCircle2 className="size-8 mx-auto text-emerald-600 opacity-60" />
+                <p className="font-bold text-foreground">No near-miss hazards match this filter.</p>
+                <p className="text-[11px]">All active jobsite hazards are fully resolved or verified.</p>
               </div>
             )}
           </div>
-
-          {/* Severity Selector */}
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-              Potential Severity Level:
-            </label>
-            <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-muted/60 text-xs font-bold">
-              {[
-                { id: "low", label: "Low", color: "text-emerald-700 bg-background shadow-xs ring-1 ring-border" },
-                { id: "medium", label: "Med", color: "text-amber-700 bg-background shadow-xs ring-1 ring-border" },
-                { id: "high", label: "High", color: "text-orange-700 bg-background shadow-xs ring-1 ring-border" },
-                { id: "critical", label: "Crit", color: "text-rose-700 bg-background shadow-xs ring-1 ring-border" },
-              ].map((sev) => {
-                const isSelected = severity === sev.id
-                return (
-                  <button
-                    key={sev.id}
-                    type="button"
-                    onClick={() => setSeverity(sev.id as any)}
-                    className={`py-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
-                      isSelected ? sev.color : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {sev.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
         </div>
-      </div>
+      )}
 
-      {/* Card 2: Photographic Evidence (Before & After) */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
-        <div className="flex items-center gap-2">
-          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
-            2
-          </span>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Photographic Evidence (Before & After)
-          </h3>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          {/* Before Hazard Card */}
-          <div
-            onClick={() => handleSimulateCapture("before")}
-            className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-3 space-y-2 text-center cursor-pointer hover:bg-rose-500/10 transition-all active:scale-[0.98] shadow-2xs group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
-                Hazard (Before)
-              </span>
-              <Badge className="bg-rose-500/15 text-rose-800 border-rose-500/30 text-[9px] font-bold px-1.5 py-0">
-                {isCapturing === "before" ? "Snapping..." : hasBeforePhoto ? "Captured" : "Empty"}
-              </Badge>
-            </div>
-
-            <div className="h-24 rounded-xl bg-card border border-rose-200/80 dark:border-rose-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
-              <div className="size-8 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-600 mb-1.5 group-hover:scale-110 transition-transform">
-                <Camera className="size-4" />
-              </div>
-              <span className="text-[10px] font-bold text-rose-900 dark:text-rose-300 leading-tight">
-                {hasBeforePhoto ? "Hazard Photo Attached" : "Tap to Snap Photo"}
-              </span>
-              <span className="text-[9px] text-muted-foreground font-mono mt-0.5">
-                {hasBeforePhoto ? "GPS Tagged & Timestamped" : "Optional evidence"}
-              </span>
-            </div>
-            <p className="text-[9px] text-rose-600 font-bold">
-              {hasBeforePhoto ? "Tap to Replace Photo" : "Add Before Photo"}
-            </p>
-          </div>
-
-          {/* After Remediation Card */}
-          <div
-            onClick={() => handleSimulateCapture("after")}
-            className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2 text-center cursor-pointer hover:bg-emerald-500/10 transition-all active:scale-[0.98] shadow-2xs group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                Fixed (After)
-              </span>
-              <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] font-bold px-1.5 py-0">
-                {isCapturing === "after" ? "Snapping..." : hasAfterPhoto ? "Corrected" : "Empty"}
-              </Badge>
-            </div>
-
-            <div className="h-24 rounded-xl bg-card border border-emerald-200/80 dark:border-emerald-900/40 flex flex-col items-center justify-center p-2 text-foreground relative overflow-hidden shadow-2xs">
-              <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-600 mb-1.5 group-hover:scale-110 transition-transform">
-                <Wrench className="size-4" />
-              </div>
-              <span className="text-[10px] font-bold text-emerald-900 dark:text-emerald-300 leading-tight">
-                {hasAfterPhoto ? "Remediation Attached" : "Tap to Snap Photo"}
-              </span>
-              <span className="text-[9px] text-muted-foreground font-mono mt-0.5">
-                {hasAfterPhoto ? "Verified Corrective Action" : "Optional verification"}
-              </span>
-            </div>
-            <p className="text-[9px] text-emerald-700 font-bold">
-              {hasAfterPhoto ? "Tap to Replace Photo" : "Add After Photo"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Card 3: Hazard Narrative & Corrective Action */}
-      <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3.5">
-        <div className="flex items-center gap-2">
-          <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
-            3
-          </span>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Hazard Narrative & Corrective Action
-          </h3>
-        </div>
-
+      {/* ========================================================= */}
+      {/* TAB 3: FOREMAN SUBMITTED HISTORY                          */}
+      {/* ========================================================= */}
+      {activeTab === "my_reports" && (
         <div className="space-y-3">
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-muted-foreground">
-                Hazard Observation Description <span className="text-rose-500">*</span>:
-              </label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={handleVoiceDesc}
-                className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
-              >
-                <Mic className="size-3" />
-                <span>Voice Note</span>
-              </Button>
-            </div>
-            <Textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe what occurred, where, and what unsafe condition was observed..."
-              className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
-              rows={2.5}
-            />
-          </div>
+          {myNearMisses.map((item) => {
+            const isResolved = item.data?.resolvedInField || item.data?.resolutionStatus === "resolved_by_boss" || item.data?.resolutionStatus === "closed_by_admin"
+            const isGoodCatch = Boolean(item.data?.goodCatchAwarded)
 
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-muted-foreground">
-                Corrective Action Taken On Site:
-              </label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={handleVoiceAction}
-                className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+            return (
+              <div
+                key={item.id}
+                className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-2.5"
               >
-                <Mic className="size-3" />
-                <span>Voice Note</span>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-mono text-muted-foreground">
+                      {item.timestamp || "Today"}
+                    </span>
+                    <h4 className="text-xs font-bold text-foreground">
+                      {item.data?.category || item.title}
+                    </h4>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    {isGoodCatch && (
+                      <Badge className="bg-amber-500/20 text-amber-800 border-amber-500/30 text-[9px] gap-1">
+                        <Award className="size-2.5 text-amber-600" />
+                        Good Catch (+50)
+                      </Badge>
+                    )}
+                    <Badge
+                      className={`text-[9.5px] font-bold px-2 py-0.5 ${
+                        isResolved
+                          ? "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
+                          : "bg-rose-500/15 text-rose-800 border-rose-500/30"
+                      }`}
+                    >
+                      {isResolved ? "Remediated" : "Under Review"}
+                    </Badge>
+                  </div>
+                </div>
+
+                <p className="text-xs text-foreground/80 leading-relaxed bg-muted/30 p-2 rounded-xl">
+                  {item.data?.description}
+                </p>
+
+                {item.data?.bossNotes && (
+                  <div className="text-[11px] bg-primary/5 p-2 rounded-xl border border-primary/20">
+                    <span className="font-bold text-primary">Boss Feedback: </span>
+                    <span className="text-foreground">{item.data.bossNotes}</span>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+
+          {myNearMisses.length === 0 && (
+            <div className="py-12 text-center text-xs text-muted-foreground rounded-3xl border border-dashed border-border/80 p-6 space-y-1">
+              <ShieldCheck className="size-8 mx-auto text-primary opacity-60" />
+              <p className="font-bold text-foreground">No reports logged yet.</p>
+              <p className="text-[11px]">Use the "Report Hazard" tab when you spot an unsafe jobsite condition.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* BOSS REMEDIATION MODAL / DRAWER                           */}
+      {/* ========================================================= */}
+      {selectedNearMiss && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-lg bg-card rounded-t-3xl sm:rounded-3xl border border-border p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                  <Wrench className="size-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">Boss Remediation Directive</h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    #{selectedNearMiss.id.replace("sub-", "").slice(0, 10)} • {selectedNearMiss.jobSiteName}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedNearMiss(null)}
+                className="p-1 rounded-full text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-4.5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <span className="font-semibold text-muted-foreground block mb-0.5">Foreman Hazard Observation:</span>
+                <p className="p-2.5 rounded-xl bg-muted/60 text-foreground font-medium leading-relaxed">
+                  {selectedNearMiss.data?.description}
+                </p>
+              </div>
+
+              <div>
+                <label className="font-semibold text-muted-foreground block mb-1">
+                  Assign Corrective Action to Trade / Subcontractor:
+                </label>
+                <Input
+                  value={assignedSubcontractor}
+                  onChange={(e) => setAssignedSubcontractor(e.target.value)}
+                  placeholder="e.g. Apex Structural Framing LLC, Titan Concrete Crew"
+                  className="h-9 text-xs rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-muted-foreground block mb-1">
+                  Boss Corrective Instructions & Work Order Notes <span className="text-rose-500">*</span>:
+                </label>
+                <Textarea
+                  value={bossNotes}
+                  onChange={(e) => setBossNotes(e.target.value)}
+                  placeholder="Specify required repair, barricades, replacement parts, or re-training..."
+                  className="text-xs rounded-xl min-h-[80px]"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedNearMiss(null)}
+                className="h-9 text-xs rounded-xl"
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => handleBossResolve(selectedNearMiss)}
+                disabled={isProcessingBossAction || !bossNotes.trim()}
+                className="h-9 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-1.5"
+              >
+                <CheckCircle2 className="size-4" />
+                <span>{isProcessingBossAction ? "Saving..." : "Mark Remediated & Close"}</span>
               </Button>
             </div>
-            <Textarea
-              value={correctiveAction}
-              onChange={(e) => setCorrectiveAction(e.target.value)}
-              placeholder="Describe how the hazard was repaired or eliminated to protect the crew..."
-              className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
-              rows={2.5}
-            />
           </div>
         </div>
-      </div>
-
-      {/* Submit Button */}
-      <div className="space-y-2.5 pt-1">
-        <Button
-          type="button"
-          onClick={handleSubmit}
-          disabled={isSubmitting || !description.trim()}
-          className="w-full h-12 text-xs font-black bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
-        >
-          <Send className="size-4" />
-          <span>{isSubmitting ? "Transmitting Log..." : "Submit Near-Miss & Alert Safety Team"}</span>
-        </Button>
-      </div>
+      )}
     </div>
   )
 }
