@@ -35,11 +35,20 @@ export const jhaTemplateService = {
         return MOCK_JHA_TEMPLATES.map((t) => ({ ...t, status: "active" as const }))
       }
 
-      return data.map((row: any) => {
+      const seenActivities = new Set<string>()
+      const templates: DynamicJHATemplate[] = []
+
+      for (const row of data) {
         const d = row.data || {}
-        return {
+        const activity = (d.activity || row.title || "").trim()
+        if (!activity || seenActivities.has(activity.toLowerCase())) {
+          continue
+        }
+        seenActivities.add(activity.toLowerCase())
+
+        templates.push({
           id: row.id,
-          activity: d.activity || row.title,
+          activity,
           trade: d.trade || "Specialty Construction",
           oshaStandard: d.oshaStandard || "Cal/OSHA Title 8",
           hazards: Array.isArray(d.hazards) ? d.hazards : [],
@@ -49,8 +58,10 @@ export const jhaTemplateService = {
           createdAt: row.created_at,
           updatedAt: d.updatedAt,
           createdBy: row.foreman_name,
-        }
-      })
+        })
+      }
+
+      return templates
     } catch (err) {
       console.error("[jhaTemplateService] Error in fetchAll:", err)
       return MOCK_JHA_TEMPLATES.map((t) => ({ ...t, status: "active" as const }))
@@ -65,3 +76,4 @@ export const jhaTemplateService = {
     return all.filter((t) => t.status !== "inactive")
   },
 }
+

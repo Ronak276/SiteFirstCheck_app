@@ -447,7 +447,7 @@ export function JHAModule() {
                   No active templates found. Check network or contact Admin.
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {dynamicTemplates.map((tpl) => {
                     const isSelected = selectedTemplateId === tpl.id
                     return (
@@ -455,10 +455,10 @@ export function JHAModule() {
                         key={tpl.id}
                         type="button"
                         onClick={() => handleSelectTemplate(tpl)}
-                        className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 active:scale-[0.99] ${
+                        className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-2 active:scale-[0.99] ${
                           isSelected
-                            ? "border-primary bg-gradient-to-r from-primary/15 via-primary/5 to-card shadow-xs ring-2 ring-primary/20"
-                            : "border-border bg-card/60 hover:bg-muted/40"
+                            ? "border-primary bg-gradient-to-br from-primary/15 via-primary/5 to-card shadow-xs ring-2 ring-primary/25"
+                            : "border-border/80 bg-card hover:bg-muted/30"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -467,24 +467,35 @@ export function JHAModule() {
                           </span>
                           <Badge
                             variant={isSelected ? "default" : "secondary"}
-                            className="text-[9px] shrink-0 font-bold whitespace-nowrap"
+                            className="text-[9.5px] shrink-0 font-bold whitespace-nowrap px-2 py-0.5"
                           >
                             {tpl.trade}
                           </Badge>
                         </div>
-                        <div className="flex items-center gap-3 text-[10.5px] text-muted-foreground">
-                          <span>{tpl.hazards.length} Hazards</span>
-                          <span>•</span>
-                          <span>{tpl.controlMeasures.length} Controls</span>
-                          <span>•</span>
-                          <span>{tpl.requiredPPE.length} PPE Items</span>
-                          {tpl.oshaStandard && (
-                            <>
-                              <span>•</span>
-                              <span className="font-mono text-[9.5px] text-primary">{tpl.oshaStandard}</span>
-                            </>
-                          )}
+
+                        {/* Metric Tags Row */}
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold border border-rose-500/20 whitespace-nowrap">
+                            <AlertTriangle className="size-3 shrink-0" />
+                            <span>{tpl.hazards.length} Hazards</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-semibold border border-emerald-500/20 whitespace-nowrap">
+                            <CheckCircle2 className="size-3 shrink-0" />
+                            <span>{tpl.controlMeasures.length} Controls</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold border border-primary/20 whitespace-nowrap">
+                            <HardHat className="size-3 shrink-0" />
+                            <span>{tpl.requiredPPE.length} PPE</span>
+                          </span>
                         </div>
+
+                        {/* OSHA Citation */}
+                        {tpl.oshaStandard && (
+                          <div className="flex items-center gap-1.5 text-[9.5px] text-muted-foreground pt-1 border-t border-border/40 font-mono">
+                            <Shield className="size-3 text-primary shrink-0" />
+                            <span className="truncate">{tpl.oshaStandard}</span>
+                          </div>
+                        )}
                       </button>
                     )
                   })}
