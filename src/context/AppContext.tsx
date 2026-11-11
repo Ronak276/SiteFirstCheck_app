@@ -11,6 +11,7 @@ import type {
   EmailDispatchLog,
   EquipmentFleetItem,
   CertificationRecord,
+  CertStatus,
 } from "@/types"
 import {
   MOCK_JOBSITES,
@@ -87,6 +88,12 @@ interface AppContextType {
   addEquipmentFleetItem: (item: Omit<EquipmentFleetItem, "id" | "dateAdded" | "insuranceStatus">) => void
   certifications: CertificationRecord[]
   addCertificationRecord: (cert: Omit<CertificationRecord, "id">) => void
+  reviewCertificationRecord: (
+    workerId: string,
+    certName: string,
+    decision: "approve" | "reject",
+    rejectionReason?: string
+  ) => Promise<boolean>
 
   // Navigation & Router Helpers
   activeTab: string
@@ -1098,6 +1105,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const newCert: CertificationRecord = {
       ...cert,
       id: `cert-${Date.now()}`,
+      status: cert.status || "pending_verification",
+      verificationStatus: cert.verificationStatus || "pending",
     }
     // 1. Update standalone certifications array
     setCertifications((prev) => [newCert, ...prev])
@@ -1111,14 +1120,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const todayStr = new Date().toISOString().split("T")[0]
         const expDate = cert.expirationDate || "2029-01-01"
         const diffDays = Math.ceil((new Date(expDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
-        const computedStatus: "valid" | "expiring_soon" | "expired" =
-          diffDays < 0 ? "expired" : diffDays <= 30 ? "expiring_soon" : "valid"
+        const computedStatus: CertStatus =
+          cert.status ||
+          (diffDays < 0 ? "expired" : "pending_verification")
 
         const newWorkerCert: any = {
           name: cert.certType,
           issuedDate: cert.issueDate || todayStr,
           expiresDate: expDate,
           status: computedStatus,
+          verificationStatus: cert.verificationStatus || "pending",
+          verifiedBy: cert.verifiedBy || null,
+          verifiedAt: cert.verifiedAt || null,
+          rejectionReason: cert.rejectionReason || null,
         }
         if (cert.cardPhotoUri) {
           newWorkerCert.fileUrl = cert.cardPhotoUri
@@ -1151,10 +1165,82 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     showToast(
-      "Certification Recorded",
-      `${cert.certType} assigned to ${cert.workerName}`,
-      "success"
+      "Certification Submitted",
+      `${cert.certType} recorded for ${cert.workerName} (Pending Boss Verification)`,
+      "info"
     )
+  }
+
+  const reviewCertificationRecord = async (
+    workerId: string,
+    certName: string,
+    decision: "approve" | "reject",
+    rejectionReason?: string
+  ): Promise<boolean> => {
+    let success = false
+    const reviewerRole = role === "boss" ? "Boss" : "Admin"
+    const nowIso = new Date().toISOString()
+
+    setCrew((prevCrew) => {
+      const target = prevCrew.find((w) => w.id === workerId)
+      if (!target) return prevCrew
+
+      const updatedCerts = (target.certifications || []).map((c) => {
+        if (c.name.toLowerCase().trim() === certName.toLowerCase().trim()) {
+          const diffDays = Math.ceil((new Date(c.expiresDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+          const validOrExpiring: CertStatus = diffDays <= 30 ? "expiring_soon" : "valid"
+
+          return {
+            ...c,
+            status: decision === "approve" ? validOrExpiring : ("rejected" as CertStatus),
+            verificationStatus: decision === "approve" ? ("verified" as const) : ("rejected" as const),
+            verifiedBy: reviewerRole,
+            verifiedAt: nowIso,
+            rejectionReason: decision === "reject" ? (rejectionReason || "Photo illegible or mismatched details") : null,
+          }
+        }
+        return c
+      })
+
+      const updatedWorker: Worker = {
+        ...target,
+        certifications: updatedCerts,
+      }
+
+      crewService.updateWorker(updatedWorker).then((res) => {
+        if (!res) console.warn("[AppContext] Failed to sync verification to Supabase")
+      })
+
+      success = true
+      return prevCrew.map((w) => (w.id === workerId ? updatedWorker : w))
+    })
+
+    // Update standalone certifications list if exists
+    setCertifications((prev) =>
+      prev.map((c) => {
+        if (c.workerId === workerId && c.certType.toLowerCase().trim() === certName.toLowerCase().trim()) {
+          const diffDays = Math.ceil((new Date(c.expirationDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+          const validOrExpiring: CertStatus = diffDays <= 30 ? "expiring_soon" : "valid"
+          return {
+            ...c,
+            status: decision === "approve" ? validOrExpiring : "rejected",
+            verificationStatus: decision === "approve" ? "verified" : "rejected",
+            verifiedBy: reviewerRole,
+            verifiedAt: nowIso,
+            rejectionReason: decision === "reject" ? (rejectionReason || "Photo illegible or mismatched details") : null,
+          }
+        }
+        return c
+      })
+    )
+
+    if (decision === "approve") {
+      showToast("Certificate Verified", `${certName} has been approved and cleared for field operation.`, "success")
+    } else {
+      showToast("Certificate Rejected", `${certName} was rejected. Foreman notified to rescan.`, "error")
+    }
+
+    return success
   }
 
   const openVoiceModal = (
@@ -1223,6 +1309,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addEquipmentFleetItem,
         certifications,
         addCertificationRecord,
+        reviewCertificationRecord,
         activeTab,
         setActiveTab,
         openModule,

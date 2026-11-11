@@ -48,6 +48,8 @@ import {
   ZoomIn,
   ShieldAlert,
   ClipboardList,
+  ExternalLink,
+  QrCode,
   Clock,
   Search,
   Truck,
@@ -80,6 +82,7 @@ export function BossDashboard() {
     deleteWorkerFromCrew,
     toggleWorkerActiveStatus,
     bulkAddWorkersToCrew,
+    reviewCertificationRecord,
     showToast,
   } = useApp()
 
@@ -245,6 +248,7 @@ export function BossDashboard() {
   const [editWorkerJobSiteId, setEditWorkerJobSiteId] = React.useState<string>("job-101")
   const [editWorkerActive, setEditWorkerActive] = React.useState<boolean>(true)
   const [crewStatusFilter, setCrewStatusFilter] = React.useState<"all" | "active" | "inactive">("all")
+  const [viewingBossCert, setViewingBossCert] = React.useState<any | null>(null)
 
   const [newWorkerName, setNewWorkerName] = React.useState("")
   const [newWorkerRole, setNewWorkerRole] = React.useState("Journeyman Carpenter")
@@ -670,9 +674,32 @@ export function BossDashboard() {
   })
 
   // Dynamic live cert calculation based on current date
-  const computeCertStatus = (expirationDate?: string) => {
+  const computeCertStatus = (expirationDate?: string, certStatus?: string) => {
+    if (certStatus === "rejected") {
+      return {
+        status: "rejected" as const,
+        label: "Rejected",
+        isRejected: true,
+        isPending: false,
+        isExpired: false,
+        isExpiring: false,
+        days: 0,
+      }
+    }
+    if (certStatus === "pending_verification") {
+      return {
+        status: "pending_verification" as const,
+        label: "Pending Review",
+        isRejected: false,
+        isPending: true,
+        isExpired: false,
+        isExpiring: false,
+        days: 0,
+      }
+    }
+
     if (!expirationDate) {
-      return { status: "valid" as const, label: "Valid", isExpired: false, isExpiring: false, days: 999 }
+      return { status: "valid" as const, label: "Valid", isRejected: false, isPending: false, isExpired: false, isExpiring: false, days: 999 }
     }
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -685,6 +712,8 @@ export function BossDashboard() {
         status: "expired" as const,
         days: Math.abs(diffDays),
         label: `Expired ${Math.abs(diffDays)}d ago`,
+        isRejected: false,
+        isPending: false,
         isExpired: true,
         isExpiring: false,
       }
@@ -693,6 +722,8 @@ export function BossDashboard() {
         status: "expiring_soon" as const,
         days: diffDays,
         label: `Expires in ${diffDays}d`,
+        isRejected: false,
+        isPending: false,
         isExpired: false,
         isExpiring: true,
       }
@@ -701,19 +732,21 @@ export function BossDashboard() {
         status: "valid" as const,
         days: diffDays,
         label: `Valid (${diffDays}d left)`,
+        isRejected: false,
+        isPending: false,
         isExpired: false,
         isExpiring: false,
       }
     }
   }
 
-  // Calculate urgent certs count (BOTH expired and expiring within 30 days)
+  // Calculate urgent certs count (pending review, rejected, expired, and expiring within 30 days)
   const urgentCertsCount = React.useMemo(() => {
     return crew.reduce((acc, w) => {
       const certs = w.certifications || []
       const urgentCount = certs.filter((c) => {
-        const calc = computeCertStatus(c.expiresDate)
-        return calc.isExpired || calc.isExpiring
+        const calc = computeCertStatus(c.expiresDate, c.status)
+        return calc.isPending || calc.isRejected || calc.isExpired || calc.isExpiring
       }).length
       return acc + urgentCount
     }, 0)
@@ -2120,18 +2153,24 @@ export function BossDashboard() {
       {activeTab === "certifications" && (
         <div className="space-y-3 animate-in fade-in duration-200">
           {/* Header Bar with Count */}
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
               <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
                 OSHA Certifications
               </h3>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground leading-snug">
                 Company-wide compliance & proactive 30-day expiration tracking
               </p>
             </div>
-            <Badge className={`${urgentCertsCount > 0 ? "bg-amber-600" : "bg-emerald-600"} text-white font-bold text-[10px]`}>
+            <span
+              className={`shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-tight whitespace-nowrap shadow-2xs ${
+                urgentCertsCount > 0
+                  ? "bg-amber-600/90 text-white border border-amber-500/30"
+                  : "bg-emerald-600/90 text-white border border-emerald-500/30"
+              }`}
+            >
               {urgentCertsCount > 0 ? `${urgentCertsCount} Action Required` : "100% Compliant"}
-            </Badge>
+            </span>
           </div>
 
           {/* Segmented Filter Pills */}
@@ -2198,21 +2237,27 @@ export function BossDashboard() {
                 return certs.map((c, idx) => ({ ...c, worker: w, uniqueKey: `${w.id}-${idx}` }))
               })
               .filter((item) => {
-                const calc = computeCertStatus(item.expiresDate)
-                if (bossCertFilter === "action_required") return calc.isExpired || calc.isExpiring
-                if (bossCertFilter === "valid") return !calc.isExpired && !calc.isExpiring
+                const calc = computeCertStatus(item.expiresDate, item.status)
+                if (bossCertFilter === "action_required") return calc.isPending || calc.isRejected || calc.isExpired || calc.isExpiring
+                if (bossCertFilter === "valid") return !calc.isPending && !calc.isRejected && !calc.isExpired && !calc.isExpiring
                 return true
               })
               .map((item) => {
-                const calc = computeCertStatus(item.expiresDate)
+                const calc = computeCertStatus(item.expiresDate, item.status)
                 const isExpired = calc.isExpired
                 const isExpiring = calc.isExpiring
+                const isPending = calc.isPending
+                const isRejected = calc.isRejected
 
                 return (
                   <div
                     key={item.uniqueKey}
                     className={`p-3.5 rounded-3xl border transition-all space-y-2.5 shadow-2xs ${
-                      isExpired
+                      isRejected
+                        ? "border-rose-500/50 bg-rose-500/10"
+                        : isPending
+                        ? "border-amber-500/50 bg-amber-500/10"
+                        : isExpired
                         ? "border-rose-500/40 bg-rose-500/5"
                         : isExpiring
                         ? "border-amber-500/40 bg-amber-500/5"
@@ -2224,7 +2269,11 @@ export function BossDashboard() {
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div
                           className={`flex size-10 items-center justify-center rounded-2xl shrink-0 shadow-xs ${
-                            isExpired
+                            isRejected
+                              ? "bg-rose-500/20 text-rose-600"
+                              : isPending
+                              ? "bg-amber-500/20 text-amber-600"
+                              : isExpired
                               ? "bg-rose-500/15 text-rose-600"
                               : isExpiring
                               ? "bg-amber-500/15 text-amber-600"
@@ -2246,7 +2295,15 @@ export function BossDashboard() {
                       </div>
 
                       {/* Right Status Badge */}
-                      {isExpired ? (
+                      {isRejected ? (
+                        <Badge className="bg-rose-600 text-white border-0 text-[10px] font-bold px-2.5 py-1 shrink-0 shadow-2xs whitespace-nowrap rounded-lg">
+                          Rejected
+                        </Badge>
+                      ) : isPending ? (
+                        <Badge className="bg-amber-600 text-white border-0 text-[10px] font-bold px-2.5 py-1 shrink-0 shadow-2xs whitespace-nowrap animate-pulse rounded-lg">
+                          Pending Review
+                        </Badge>
+                      ) : isExpired ? (
                         <Badge className="bg-rose-600 text-white border-0 text-[10px] font-bold px-2.5 py-1 shrink-0 shadow-2xs whitespace-nowrap rounded-lg">
                           {calc.label}
                         </Badge>
@@ -2286,22 +2343,235 @@ export function BossDashboard() {
                       <span className="text-[10.5px] text-muted-foreground truncate">
                         Site: <strong className="text-foreground/80">{activeJob?.name || "All Assigned Sites"}</strong>
                       </span>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() => openEditWorkerModal(item.worker)}
-                        className="h-7 px-3 text-[10.5px] font-bold rounded-xl gap-1.5 cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors border-border/70"
-                      >
-                        <Edit2 className="size-3 text-primary" />
-                        <span>Renew / Update Expiry</span>
-                      </Button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="secondary"
+                          onClick={() => setViewingBossCert(item)}
+                          className="h-7 px-2.5 text-[10.5px] font-bold rounded-xl gap-1 cursor-pointer bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20"
+                        >
+                          <Eye className="size-3" />
+                          <span>View Card</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          onClick={() => openEditWorkerModal(item.worker)}
+                          className="h-7 px-2.5 text-[10.5px] font-bold rounded-xl gap-1 cursor-pointer hover:bg-muted transition-colors border-border/70"
+                        >
+                          <Edit2 className="size-3 text-muted-foreground" />
+                          <span>Renew</span>
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 )
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {/* 🚀 VIEW WORKER CERTIFICATE CARD MODAL FOR BOSS */}
+      {viewingBossCert && (
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full sm:max-w-lg bg-card rounded-t-3xl sm:rounded-3xl border-t sm:border border-border/80 p-4 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-300 max-h-[90vh] flex flex-col mb-0">
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-border/70 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-2xl bg-primary text-white shadow-xs">
+                  <Award className="size-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm sm:text-base font-black text-foreground">
+                    Worker Credential Card
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {viewingBossCert.worker.name} • {viewingBossCert.name}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingBossCert(null)}
+                className="rounded-full p-2 bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto pr-1 space-y-3.5 py-3 text-xs">
+              {/* Physical Evidence Photo or Verified Card */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <Camera className="size-3.5 text-primary" />
+                    Physical Card / Scanned Evidence
+                  </span>
+                  {(viewingBossCert.fileUrl || viewingBossCert.worker.documentUrl) ? (
+                    <span className="text-[10px] text-emerald-600 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                      Uploaded Card Photo
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-border/60">
+                      Digital Verification
+                    </span>
+                  )}
+                </div>
+
+                <div className="relative rounded-2xl border border-border/80 bg-muted/30 overflow-hidden shadow-xs">
+                  {(viewingBossCert.fileUrl || viewingBossCert.worker.documentUrl) ? (
+                    <div className="relative aspect-video w-full max-h-56 bg-black/5 flex items-center justify-center overflow-hidden group">
+                      <img
+                        src={viewingBossCert.fileUrl || viewingBossCert.worker.documentUrl}
+                        alt="Certificate Evidence"
+                        className="w-full h-full object-contain cursor-pointer transition-transform duration-200 group-hover:scale-102"
+                        onClick={() => {
+                          const url = viewingBossCert.fileUrl || viewingBossCert.worker.documentUrl
+                          if (url) window.open(url, "_blank")
+                        }}
+                      />
+                      <div className="absolute bottom-2 right-2">
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          className="h-7 text-[10px] font-semibold bg-background/90 backdrop-blur-xs shadow-xs gap-1 hover:bg-background cursor-pointer"
+                          onClick={() => {
+                            const url = viewingBossCert.fileUrl || viewingBossCert.worker.documentUrl
+                            if (url) window.open(url, "_blank")
+                          }}
+                        >
+                          <ExternalLink className="size-3" />
+                          <span>Full Photo</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    /* Realistic Physical Wallet Card Graphic */
+                    <div className="p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl border border-slate-700/80 shadow-md space-y-3 font-sans relative overflow-hidden">
+                      <div className="absolute -right-8 -bottom-8 size-32 rounded-full bg-primary/10 blur-xl pointer-events-none" />
+                      <div className="flex items-center justify-between border-b border-slate-700/80 pb-2.5">
+                        <div className="flex items-center gap-2">
+                          <div className="size-6 rounded bg-primary text-white flex items-center justify-center font-black text-[10px]">
+                            OSHA
+                          </div>
+                          <span className="text-[11px] font-bold tracking-wider uppercase text-slate-200">
+                            Official Safety Credential
+                          </span>
+                        </div>
+                        <span className="text-[9.5px] font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-500/40 px-2 py-0.5 rounded font-bold">
+                          Active Card
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 py-1 items-center">
+                        <div className="col-span-2 space-y-1">
+                          <p className="text-[9.5px] uppercase tracking-wider text-slate-400">Cardholder Name</p>
+                          <p className="text-sm font-black text-white tracking-tight">{viewingBossCert.worker.name}</p>
+                          <p className="text-[10px] text-slate-300 font-medium truncate">{viewingBossCert.name}</p>
+                        </div>
+                        <div className="col-span-1 flex flex-col items-center justify-center bg-slate-800/80 p-2 rounded-xl border border-slate-700">
+                          <QrCode className="size-8 text-white/90" />
+                          <span className="text-[8px] font-mono text-slate-400 mt-1">VERIFIED</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1 border-t border-slate-700/80 text-[9.5px] text-slate-400 font-mono">
+                        <span>ID: CERT-{(viewingBossCert.worker.id || "").replace(/\D/g, "") || "ACTIVE"}</span>
+                        <span>Expires: {viewingBossCert.expiresDate}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Verified Metadata Specs */}
+              <div className="p-3.5 rounded-2xl border border-border/80 bg-muted/20 space-y-2.5">
+                <div className="flex items-center justify-between text-xs pb-2 border-b border-border/60">
+                  <span className="text-muted-foreground font-semibold">Worker:</span>
+                  <span className="font-bold text-foreground">{viewingBossCert.worker.name}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs pb-2 border-b border-border/60">
+                  <span className="text-muted-foreground font-semibold">Role / Trade:</span>
+                  <span className="font-semibold text-foreground">{viewingBossCert.worker.role} • {viewingBossCert.worker.trade}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs pb-2 border-b border-border/60">
+                  <span className="text-muted-foreground font-semibold">Issue Date:</span>
+                  <span className="font-mono font-semibold text-foreground">{viewingBossCert.issuedDate || "2024-01-10"}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground font-semibold">Expiration Date:</span>
+                  <span className="font-mono font-bold text-primary">{viewingBossCert.expiresDate || "2026-11-30"}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Footer */}
+            <div className="pt-2 border-t border-border/70 space-y-2 shrink-0">
+              {viewingBossCert.status === "pending_verification" && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    onClick={async () => {
+                      await reviewCertificationRecord(
+                        viewingBossCert.worker.id,
+                        viewingBossCert.name,
+                        "approve"
+                      )
+                      setViewingBossCert(null)
+                    }}
+                    className="h-10 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <CheckCircle2 className="size-3.5" />
+                    <span>Approve & Verify</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={async () => {
+                      const reason = window.prompt("Enter reason for rejection (e.g. Blurry photo, Expired, Wrong Name):", "Photo illegible or mismatched details")
+                      if (reason !== null) {
+                        await reviewCertificationRecord(
+                          viewingBossCert.worker.id,
+                          viewingBossCert.name,
+                          "reject",
+                          reason
+                        )
+                        setViewingBossCert(null)
+                      }
+                    }}
+                    className="h-10 text-xs font-bold rounded-xl border-rose-500/50 text-rose-600 hover:bg-rose-500/10 gap-1.5 cursor-pointer"
+                  >
+                    <X className="size-3.5" />
+                    <span>Reject</span>
+                  </Button>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setViewingBossCert(null)}
+                  className="flex-1 h-10 text-xs font-bold rounded-xl cursor-pointer"
+                >
+                  Close
+                </Button>
+                <Button
+                  onClick={() => {
+                    const targetWorker = viewingBossCert.worker
+                    setViewingBossCert(null)
+                    openEditWorkerModal(targetWorker)
+                  }}
+                  className="flex-1 h-10 text-xs font-bold rounded-xl bg-primary text-white hover:bg-primary/90 gap-1.5 cursor-pointer"
+                >
+                  <Edit2 className="size-3.5" />
+                  <span>Renew Expiry</span>
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

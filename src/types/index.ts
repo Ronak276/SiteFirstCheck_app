@@ -35,6 +35,9 @@ export interface JobSite {
   activeCrewCount: number
 }
 
+export type CertStatus = "valid" | "expiring_soon" | "expired" | "pending_verification" | "rejected"
+export type VerificationStatus = "verified" | "pending" | "rejected"
+
 export interface Worker {
   id: string
   name: string
@@ -49,7 +52,12 @@ export interface Worker {
     name: string
     issuedDate: string
     expiresDate: string
-    status: "valid" | "expiring_soon" | "expired"
+    status: CertStatus
+    verificationStatus?: VerificationStatus
+    verifiedBy?: string | null
+    verifiedAt?: string | null
+    rejectionReason?: string | null
+    fileUrl?: string | null
   }[]
 }
 
@@ -129,7 +137,11 @@ export interface CertificationRecord {
   expirationDate: string
   issuer: string
   cardPhotoUri?: string
-  status: "valid" | "expiring_soon" | "expired"
+  status: CertStatus
+  verificationStatus?: VerificationStatus
+  verifiedBy?: string | null
+  verifiedAt?: string | null
+  rejectionReason?: string | null
 }
 
 export interface EquipmentFleetItem {
