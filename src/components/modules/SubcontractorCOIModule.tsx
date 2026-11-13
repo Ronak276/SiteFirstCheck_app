@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
-import { MOCK_SAVED_SUBCONTRACTORS } from "@/data/mockData"
+// import { MOCK_SAVED_SUBCONTRACTORS } from "@/data/mockData"
+
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -29,6 +30,11 @@ import {
   Check,
   X,
 } from "lucide-react"
+
+import { coiService } from "@/services/coiService"
+
+const firstNum = (s?: string | null) =>
+  Number((s?.match(/[\d,]+(\.\d+)?/)?.[0] ?? "").replace(/,/g, "")) || 0
 
 export function SubcontractorCOIModule() {
   const {
@@ -69,7 +75,14 @@ export function SubcontractorCOIModule() {
   const [hasScanned, setHasScanned] = React.useState(false)
   const [parsedData, setParsedData] = React.useState<ExtractedCoiData | null>(null)
 
-  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  // const [isSubmitting, setIsSubmitting] = React.useState(false)
+    const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [savedSubs, setSavedSubs] = React.useState<
+    { name: string; trade: string; contact: string; phone: string; email: string }[]
+  >([])
+  React.useEffect(() => {
+    coiService.fetchSavedSubs().then(setSavedSubs).catch(() => showToast("Error", "Could not load saved subcontractors.", "error"))
+  }, [])
 
   // Check compliance status dynamically
   const complianceEvaluation = React.useMemo(() => {
@@ -78,6 +91,13 @@ export function SubcontractorCOIModule() {
     }
     if (!hasScanned) {
       return { status: "needs_upload", label: "Document Required for Verification", isGreen: false, isAmber: true, isRed: false }
+    }
+
+    const deficiencies: string[] = []
+    if (requireGL && firstNum(parsedData?.glOccurrenceLimit) < firstNum(glLimit)) deficiencies.push("GL below minimum")
+    if (requireUmbrella && firstNum(parsedData?.umbrellaLimit) < firstNum(umbrellaLimit)) deficiencies.push("Umbrella below minimum")
+    if (deficiencies.length) {
+      return { status: "deficient", label: `Deficient: ${deficiencies.join(", ")}`, isGreen: false, isAmber: false, isRed: true, deficiencies }
     }
 
     // Check expiration date
@@ -97,9 +117,10 @@ export function SubcontractorCOIModule() {
     }
 
     return { status: "valid", label: "Verified & Compliant (Green Signal)", isGreen: true, isAmber: false, isRed: false }
-  }, [workflowType, hasScanned, policyExpDate])
+  // }, [workflowType, hasScanned, policyExpDate])
+    }, [workflowType, hasScanned, policyExpDate, parsedData, requireGL, glLimit, requireUmbrella, umbrellaLimit])
 
-  const handleSelectSavedSub = (sub: typeof MOCK_SAVED_SUBCONTRACTORS[0]) => {
+  const handleSelectSavedSub = (sub: (typeof savedSubs)[0]) => {
     setSubName(sub.name)
     setSubContact(sub.contact)
     setSubEmail(sub.email)
@@ -126,8 +147,8 @@ export function SubcontractorCOIModule() {
             if (result.expirationDate) setPolicyExpDate(result.expirationDate)
             if (result.carrierName) setCarrierName(result.carrierName)
             if (result.policyNumber) setPolicyNumber(result.policyNumber)
-            if (result.glOccurrenceLimit) setGlLimit(result.glOccurrenceLimit)
-            if (result.umbrellaLimit) setUmbrellaLimit(result.umbrellaLimit)
+            // if (result.glOccurrenceLimit) setGlLimit(result.glOccurrenceLimit)
+            // if (result.umbrellaLimit) setUmbrellaLimit(result.umbrellaLimit)
             setHasScanned(true)
             setIsScanning(false)
             showToast("AI Extraction Complete", "ACORD 25 parsed. Expiration & limits checked.", "success")
@@ -139,13 +160,16 @@ export function SubcontractorCOIModule() {
       }
 
       // Fallback preview
-      const nextYear = new Date()
-      nextYear.setFullYear(nextYear.getFullYear() + 1)
-      setPolicyExpDate(nextYear.toISOString().split("T")[0])
-      setCarrierName("Travelers Property Casualty")
-      setPolicyNumber("ACORD-CA-" + Math.floor(100000 + Math.random() * 900000))
-      setHasScanned(true)
+      // const nextYear = new Date()
+      // nextYear.setFullYear(nextYear.getFullYear() + 1)
+      // setPolicyExpDate(nextYear.toISOString().split("T")[0])
+      // setCarrierName("Travelers Property Casualty")
+      // setPolicyNumber("ACORD-CA-" + Math.floor(100000 + Math.random() * 900000))
+      // setHasScanned(true)
+      // setIsScanning(false)
+            setHasScanned(false)
       setIsScanning(false)
+      showToast("Scan Failed", "Could not read the certificate. Retake the photo.", "error")
     }
     reader.readAsDataURL(file)
   }
@@ -168,7 +192,9 @@ export function SubcontractorCOIModule() {
 
     setIsSubmitting(true)
     try {
-      const isGreen = complianceEvaluation.isGreen
+      // const isGreen = complianceEvaluation.isGreen
+            const isGreen = complianceEvaluation.isGreen
+      const docPath = scannedImage ? await coiService.uploadScan(scannedImage) : null
 
       await addSubmission({
         moduleType: "subcontractor_coi",
@@ -183,10 +209,15 @@ export function SubcontractorCOIModule() {
           workflowType,
           complianceStatus: workflowType === "request_coi" ? "pending_broker" : isGreen ? "verified" : "deficient",
           isGreenSignal: isGreen,
-          documentUrl: scannedImage,
-          policyNumber: policyNumber || "POL-" + Math.floor(10000 + Math.random() * 90000),
-          carrierName: carrierName || "Standard Carrier",
-          policyExpDate: policyExpDate || "2027-12-31",
+            // documentUrl: scannedImage,
+            // policyNumber: policyNumber || "POL-" + Math.floor(10000 + Math.random() * 90000),
+            // carrierName: carrierName || "Standard Carrier",
+            // policyExpDate: policyExpDate || "2027-12-31",
+                      documentUrl: docPath,
+          policyNumber: policyNumber || null,
+          carrierName: carrierName || null,
+          policyExpDate: policyExpDate || null,
+          deficiencies: (complianceEvaluation as any).deficiencies ?? [],
           requiredCoverages: {
             generalLiability: requireGL ? glLimit : "No",
             autoLiability: requireAuto ? "$1,000,000 CSL" : "No",
@@ -281,7 +312,7 @@ export function SubcontractorCOIModule() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {MOCK_SAVED_SUBCONTRACTORS.map((sub, i) => {
+          {savedSubs.map((sub, i) => {
             const isSelected = subName === sub.name
             return (
               <div
