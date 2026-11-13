@@ -706,6 +706,11 @@ export function SubcontractorCOIModule() {
               <Send className="size-4" />
               <span>{isSubmitting ? "Dispatching..." : "Dispatch Automated Requirement Package"}</span>
             </>
+          ) : workflowType === "upload_verify" && !hasScanned ? (
+            <>
+              <Upload className="size-4" />
+              <span>Upload certificate first</span>
+            </>
           ) : complianceEvaluation.isGreen ? (
             <>
               <CheckCircle2 className="size-4" />
