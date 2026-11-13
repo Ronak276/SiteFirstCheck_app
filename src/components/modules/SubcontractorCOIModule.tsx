@@ -42,6 +42,7 @@ export function SubcontractorCOIModule() {
     activeJob,
     brokerEmail,
     addSubmission,
+    submissions,
     language,
     showToast,
   } = useApp()
@@ -126,6 +127,18 @@ export function SubcontractorCOIModule() {
     setSubEmail(sub.email)
     setSubPhone(sub.phone)
     setTrade(sub.trade)
+  }
+
+    const coiStatusOf = (name: string) => {
+    const latest = submissions.find(
+      (s) =>
+        s.moduleType === "subcontractor_coi" &&
+        (s.data as any)?.subcontractorName?.toLowerCase() === name.toLowerCase()
+    )
+    if (!latest) return null
+    const d = latest.data as any
+    if (d.complianceStatus === "verified" && d.policyExpDate && new Date(d.policyExpDate) < new Date()) return "deficient"
+    return d.complianceStatus as string
   }
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -231,7 +244,11 @@ export function SubcontractorCOIModule() {
             primaryNonContributory: true,
           },
         },
-        recipients: [brokerEmail, subEmail.trim()].filter(Boolean),
+            recipients: [
+          brokerEmail,
+          subEmail.trim(),
+          ...(workflowType === "upload_verify" && !isGreen ? [activeJob.gcEmail] : []),
+        ].filter(Boolean),
       })
 
       if (workflowType === "request_coi") {
@@ -327,7 +344,14 @@ export function SubcontractorCOIModule() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-foreground truncate leading-tight">{sub.name}</p>
-                    <p className="text-[10.5px] text-muted-foreground truncate mt-0.5">{sub.trade}</p>
+                                      <p className="text-[10.5px] text-muted-foreground truncate mt-0.5">{sub.trade}</p>
+                    {(() => {
+                      const st = coiStatusOf(sub.name)
+                      if (st === "verified") return <span className="text-[9.5px] font-bold text-emerald-600">● Verified, field badge unlocked</span>
+                      if (st === "deficient") return <span className="text-[9.5px] font-bold text-rose-600">● Deficient, access restricted</span>
+                      if (st === "pending_broker") return <span className="text-[9.5px] font-bold text-amber-600">● COI pending</span>
+                      return null
+                    })()}
                   </div>
                   {isSelected ? (
                     <Badge className="bg-primary text-white text-[9px] px-1.5 py-0 font-bold shrink-0">
