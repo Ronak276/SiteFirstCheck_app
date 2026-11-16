@@ -119,8 +119,9 @@ export function CustomerCOIModule() {
       showToast("Required Field", "Please specify the Certificate Holder (GC/Client).", "error")
       return
     }
-    if (!deliveryEmail.trim() || !deliveryEmail.includes("@")) {
-      showToast("Required Field", "Please provide a valid delivery email.", "error")
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!deliveryEmail.trim() || !emailRegex.test(deliveryEmail.trim())) {
+      showToast("Invalid Email", "Please provide a valid delivery email address (e.g. pm@contractor.com).", "warning")
       return
     }
 
@@ -381,6 +382,7 @@ export function CustomerCOIModule() {
               </label>
               <Input
                 value={holderName}
+                maxLength={120}
                 onChange={(e) => setHolderName(e.target.value)}
                 placeholder="e.g. Hensel Phelps Construction"
                 className="text-xs h-10 rounded-xl"
@@ -393,6 +395,7 @@ export function CustomerCOIModule() {
               </label>
               <Input
                 value={holderAddress}
+                maxLength={200}
                 onChange={(e) => setHolderAddress(e.target.value)}
                 placeholder="Mailing Address, City, State, Zip"
                 className="text-xs h-10 rounded-xl"
@@ -406,6 +409,7 @@ export function CustomerCOIModule() {
                 </label>
                 <Input
                   value={holderContactName}
+                  maxLength={80}
                   onChange={(e) => setHolderContactName(e.target.value)}
                   placeholder="e.g. James Thornton"
                   className="text-xs h-10 rounded-xl"
@@ -575,11 +579,13 @@ export function CustomerCOIModule() {
             </div>
 
             <div className="space-y-1.5 pt-1">
-              <label className="text-xs font-semibold text-foreground">
-                Special Contract Wording or Instructions
-              </label>
+              <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+                <label>Special Contract Wording or Instructions</label>
+                <span className="text-[10px] text-muted-foreground font-mono">{specialWording.length}/600</span>
+              </div>
               <Textarea
                 value={specialWording}
+                maxLength={600}
                 onChange={(e) => setSpecialWording(e.target.value)}
                 placeholder="e.g. Mention specific job number and contract phase in Description box..."
                 className="text-xs rounded-xl min-h-[72px] resize-none"

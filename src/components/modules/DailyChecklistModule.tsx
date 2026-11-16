@@ -1084,11 +1084,13 @@ export function DailyChecklistModule() {
 
       {/* Inspection Area Input */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-foreground">
-          Work Zone / Inspection Location
-        </label>
+        <div className="flex items-center justify-between text-xs font-bold text-foreground">
+          <label>Work Zone / Inspection Location</label>
+          <span className="text-[10px] text-muted-foreground font-mono">{inspectingArea.length}/100</span>
+        </div>
         <Input
           value={inspectingArea}
+          maxLength={100}
           onChange={(e) => dispatch(setInspectingArea(e.target.value))}
           placeholder="e.g. Level 3 Pour Area, Grid Lines C-G"
           className="rounded-2xl text-xs h-10 border-border/80 shadow-2xs"
@@ -1237,6 +1239,7 @@ export function DailyChecklistModule() {
                     <div className="flex items-center gap-1.5">
                       <Input
                         value={item.notes || ""}
+                        maxLength={250}
                         onChange={(e) => handleNotesChange(item.id, e.target.value)}
                         placeholder="Add deficiency notes or remediation action..."
                         className="text-xs h-8 rounded-xl flex-1 border-border/70"

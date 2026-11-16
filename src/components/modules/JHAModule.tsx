@@ -152,6 +152,10 @@ export function JHAModule() {
 
   const handleAddHazard = () => {
     if (newHazard.trim()) {
+      if (newHazard.trim().length > 160) {
+        showToast("Hazard Description Too Long", "Please keep hazard description under 160 characters.", "warning")
+        return
+      }
       setHazards((prev) => [...prev, newHazard.trim()])
       setNewHazard("")
     }
@@ -159,6 +163,10 @@ export function JHAModule() {
 
   const handleAddControl = () => {
     if (newControl.trim()) {
+      if (newControl.trim().length > 160) {
+        showToast("Control Description Too Long", "Please keep control measure description under 160 characters.", "warning")
+        return
+      }
       setControls((prev) => [...prev, newControl.trim()])
       setNewControl("")
     }
@@ -202,13 +210,25 @@ export function JHAModule() {
 
   // Submit and archive JHA to Supabase
   const handleSubmit = async () => {
-    if (!signatureData) {
-      showToast("Signature Required", "Please provide a digital signature before submitting the JHA.", "error")
+    if (hazards.length === 0) {
+      showToast("Hazards Required", "At least 1 identified activity hazard must be documented in the JHA plan.", "warning")
+      setCurrentStep(2)
+      return
+    }
+
+    if (controls.length === 0) {
+      showToast("Controls Required", "At least 1 mandatory engineering or work practice control must be documented.", "warning")
+      setCurrentStep(2)
       return
     }
 
     if (attendingCrew.length === 0) {
       showToast("Crew Required", "Please acknowledge at least 1 crew member on-site.", "warning")
+      return
+    }
+
+    if (!signatureData) {
+      showToast("Signature Required", "Please provide a digital signature before submitting the JHA.", "error")
       return
     }
 
@@ -685,6 +705,7 @@ export function JHAModule() {
                     <Input
                       placeholder="Add custom activity hazard..."
                       value={newHazard}
+                      maxLength={160}
                       onChange={(e) => setNewHazard(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -762,6 +783,7 @@ export function JHAModule() {
                     <Input
                       placeholder="Add custom engineering control..."
                       value={newControl}
+                      maxLength={160}
                       onChange={(e) => setNewControl(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -1139,11 +1161,17 @@ export function JHAModule() {
                   {/* Inline Boss Approval Drawer */}
                   {approvingId === item.id && (
                     <div className="pt-2 border-t border-border/60 space-y-2 animate-in fade-in duration-150">
-                      <label className="text-[11px] font-bold text-foreground">
-                        Superintendent Sign-off Notes:
-                      </label>
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-foreground">
+                          Superintendent Sign-off Notes:
+                        </label>
+                        <span className="text-[10px] text-muted-foreground font-mono">
+                          {bossNotesInput.length}/350
+                        </span>
+                      </div>
                       <Textarea
                         value={bossNotesInput}
+                        maxLength={350}
                         onChange={(e) => setBossNotesInput(e.target.value)}
                         placeholder="Add review notes (e.g., Pre-task controls verified in field with crew)..."
                         className="text-xs rounded-xl min-h-[64px]"

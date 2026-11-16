@@ -146,8 +146,13 @@ export function ClaimAlertModule() {
       return
     }
 
-    if (!description.trim()) {
-      showToast("Required Description", "Please provide a factual incident summary.", "warning")
+    if (!incidentLocation.trim()) {
+      showToast("Location Required", "Please specify the exact incident location on site.", "warning")
+      return
+    }
+
+    if (!description.trim() || description.trim().length < 15) {
+      showToast("Required Description", "Please provide a factual incident summary (at least 15 characters).", "warning")
       return
     }
 
@@ -450,6 +455,7 @@ export function ClaimAlertModule() {
           </label>
           <Input
             value={incidentLocation}
+            maxLength={120}
             onChange={(e) => setIncidentLocation(e.target.value)}
             placeholder="e.g. South Gate entrance, 3rd floor deck"
             className="text-xs h-10 rounded-xl border-border/80"
@@ -461,19 +467,25 @@ export function ClaimAlertModule() {
             <label className="text-xs font-semibold text-muted-foreground">
               Incident Summary & Factual Narrative:
             </label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={handleVoiceDescription}
-              className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
-            >
-              <Mic className="size-3" />
-              <span>Voice Dictate</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-muted-foreground font-mono">
+                {description.length}/800
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleVoiceDescription}
+                className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+              >
+                <Mic className="size-3" />
+                <span>Voice Dictate</span>
+              </Button>
+            </div>
           </div>
           <Textarea
             value={description}
+            maxLength={800}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Describe what occurred, who was present, and what emergency containment actions were taken..."
             className="text-xs font-medium rounded-xl border-border/80 min-h-[76px] resize-none leading-relaxed"

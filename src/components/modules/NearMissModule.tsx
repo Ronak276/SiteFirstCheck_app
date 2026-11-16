@@ -245,6 +245,18 @@ export function NearMissModule() {
       return
     }
 
+    if (description.trim().length < 10) {
+      showToast("Description Too Brief", "Please provide at least 10 characters describing the observed hazard/near-miss.", "warning")
+      return
+    }
+
+    if (resolvedInField) {
+      if (!correctiveAction.trim() || correctiveAction.trim().length < 8) {
+        showToast("Corrective Action Required", "Since this was marked resolved on-site, please describe the corrective actions taken (at least 8 characters).", "warning")
+        return
+      }
+    }
+
     setIsSubmitting(true)
     try {
       const resolutionStatus = resolvedInField ? "resolved_on_site" : "pending_boss_action"
@@ -302,6 +314,11 @@ export function NearMissModule() {
   const handleBossResolve = async (submission: SubmissionRecord) => {
     if (!bossNotes.trim()) {
       showToast("Notes Required", "Please input boss remediation notes before resolving.", "warning")
+      return
+    }
+
+    if (bossNotes.trim().length < 5) {
+      showToast("Notes Too Brief", "Please provide detailed remediation notes (at least 5 characters).", "warning")
       return
     }
 
@@ -913,19 +930,25 @@ export function NearMissModule() {
                   <label className="text-xs font-semibold text-muted-foreground">
                     Observation Description <span className="text-rose-500">*</span>:
                   </label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={handleVoiceDesc}
-                    className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
-                  >
-                    <Mic className="size-3" />
-                    <span>Voice Note</span>
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-muted-foreground font-mono">
+                      {description.length}/600
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={handleVoiceDesc}
+                      className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+                    >
+                      <Mic className="size-3" />
+                      <span>Voice Note</span>
+                    </Button>
+                  </div>
                 </div>
                 <Textarea
                   value={description}
+                  maxLength={600}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe what occurred, exact location/gate, and what unsafe condition was observed..."
                   className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
@@ -939,19 +962,25 @@ export function NearMissModule() {
                     <label className="text-xs font-semibold text-muted-foreground">
                       Corrective Action Taken On Site:
                     </label>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      onClick={handleVoiceAction}
-                      className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
-                    >
-                      <Mic className="size-3" />
-                      <span>Voice Note</span>
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-muted-foreground font-mono">
+                        {correctiveAction.length}/600
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        onClick={handleVoiceAction}
+                        className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
+                      >
+                        <Mic className="size-3" />
+                        <span>Voice Note</span>
+                      </Button>
+                    </div>
                   </div>
                   <Textarea
                     value={correctiveAction}
+                    maxLength={600}
                     onChange={(e) => setCorrectiveAction(e.target.value)}
                     placeholder="Describe how the hazard was repaired or eliminated to protect the crew..."
                     className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
@@ -1457,6 +1486,7 @@ export function NearMissModule() {
                 </label>
                 <Input
                   value={assignedSubcontractor}
+                  maxLength={100}
                   onChange={(e) => setAssignedSubcontractor(e.target.value)}
                   placeholder="e.g. Apex Structural Framing LLC, Titan Concrete Crew"
                   className="h-9 text-xs rounded-xl"
@@ -1464,11 +1494,17 @@ export function NearMissModule() {
               </div>
 
               <div>
-                <label className="font-semibold text-muted-foreground block mb-1">
-                  Boss Corrective Instructions & Work Order Notes <span className="text-rose-500">*</span>:
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-semibold text-muted-foreground block">
+                    Boss Corrective Instructions & Work Order Notes <span className="text-rose-500">*</span>:
+                  </label>
+                  <span className="text-[10px] text-muted-foreground font-mono">
+                    {bossNotes.length}/500
+                  </span>
+                </div>
                 <Textarea
                   value={bossNotes}
+                  maxLength={500}
                   onChange={(e) => setBossNotes(e.target.value)}
                   placeholder="Specify required repair, barricades, replacement parts, or re-training..."
                   className="text-xs rounded-xl min-h-[80px]"

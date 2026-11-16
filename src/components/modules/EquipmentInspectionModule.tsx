@@ -162,6 +162,21 @@ export function EquipmentInspectionModule() {
   const hasDefects = items.some((i) => i.status === "fail")
 
   const handleSubmit = async () => {
+    if (!currentHoursMiles.trim()) {
+      showToast("Operating Meter Required", "Please record machine hours or mileage before submitting.", "warning")
+      return
+    }
+
+    const missingDefectNotes = items.find((i) => i.status === "fail" && (!i.notes || !i.notes.trim()))
+    if (missingDefectNotes) {
+      showToast(
+        "Defect Note Required",
+        `Please describe the mechanical defect for "${missingDefectNotes.label}" before submitting.`,
+        "warning"
+      )
+      return
+    }
+
     if (!signatureData) {
       showToast("Signature Required", "Please provide your operator signature before submitting.", "error")
       return
@@ -378,6 +393,8 @@ export function EquipmentInspectionModule() {
               <span className="text-[10px] text-muted-foreground">Operating Hours / Odometer:</span>
               <Input
                 value={currentHoursMiles}
+                maxLength={25}
+                placeholder="e.g. 1,420 hrs"
                 onChange={(e) => setCurrentHoursMiles(e.target.value)}
                 className="text-xs h-8 font-semibold mt-0.5"
               />
@@ -435,12 +452,19 @@ export function EquipmentInspectionModule() {
 
               {isFailed && (
                 <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 space-y-2.5 animate-in fade-in-50">
-                  <Input
-                    placeholder="Describe mechanical defect and maintenance action required..."
-                    value={item.notes}
-                    onChange={(e) => handleNotesChange(item.id, e.target.value)}
-                    className="text-xs bg-background rounded-xl"
-                  />
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[10px] text-rose-700 dark:text-rose-300 font-semibold">
+                      <span>Defect Description <span className="text-rose-500">*</span>:</span>
+                      <span className="font-mono text-muted-foreground">{item.notes?.length || 0}/250</span>
+                    </div>
+                    <Input
+                      placeholder="Describe mechanical defect and maintenance action required..."
+                      value={item.notes}
+                      maxLength={250}
+                      onChange={(e) => handleNotesChange(item.id, e.target.value)}
+                      className="text-xs bg-background rounded-xl"
+                    />
+                  </div>
 
                   {/* Defect Photo Zone */}
                   <div className="flex items-center justify-between text-xs text-rose-700 dark:text-rose-400 font-semibold gap-2">
