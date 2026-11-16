@@ -142,7 +142,10 @@ export function SubcontractorCOIModule() {
   }
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    // const file = e.target.files?.[0]
+    // if (!file) return
+        const file = e.target.files?.[0]
+    e.target.value = ""
     if (!file) return
 
     setIsScanning(true)
@@ -613,7 +616,15 @@ export function SubcontractorCOIModule() {
             ) : (
               <div className="space-y-3">
                 <div className="relative aspect-video max-h-48 rounded-2xl border border-border overflow-hidden bg-black/5 flex items-center justify-center">
-                  <img src={scannedImage} alt="Scanned COI" className="w-full h-full object-contain" />
+                  {/* <img src={scannedImage} alt="Scanned COI" className="w-full h-full object-contain" /> */}
+                  {scannedImage.startsWith("data:application/pdf") ? (
+  <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
+    <FileCheck className="size-8" />
+    PDF uploaded
+  </div>
+) : (
+  <img src={scannedImage} alt="Scanned COI" className="w-full h-full object-contain" />
+)}
                   <Button
                     size="xs"
                     variant="secondary"

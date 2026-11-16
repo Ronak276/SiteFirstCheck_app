@@ -43,25 +43,99 @@ export const geminiService = {
   /**
    * Extract ACORD 25 Certificate of Insurance (COI) details from an image/scan
    */
-  async extractCoiFromImage(base64ImageOrText: string): Promise<ExtractedCoiData | null> {
-    if (!this.isAvailable()) {
-      return null
-    }
+//   async extractCoiFromImage(base64ImageOrText: string): Promise<ExtractedCoiData | null> {
+//     if (!this.isAvailable()) {
+//       return null
+//     }
+
+//     try {
+//       const isBase64Image = base64ImageOrText.startsWith("data:image/")
+//       let contents: any[] = []
+
+//       if (isBase64Image) {
+//         const matches = base64ImageOrText.match(/^data:(image\/[a-zA-Z]+);base64,(.+)$/)
+//         if (matches && matches.length === 3) {
+//           const mimeType = matches[1]
+//           const data = matches[2]
+//           contents = [
+//             {
+//               parts: [
+//                 {
+//                   text: `You are an expert commercial construction insurance auditor and ACORD 25 parser. Analyze this certificate of liability insurance and extract JSON only:
+// {
+//   "carrierName": "string (insurance company)",
+//   "policyNumber": "string",
+//   "producer": "string (broker agency)",
+//   "insuredName": "string (subcontractor company name)",
+//   "effectiveDate": "YYYY-MM-DD",
+//   "expirationDate": "YYYY-MM-DD",
+//   "glOccurrenceLimit": "string (e.g. $1,000,000 or $2,000,000)",
+//   "glAggregateLimit": "string (e.g. $2,000,000)",
+//   "autoLimit": "string (e.g. $1,000,000 CSL)",
+//   "workersCompStatutory": true,
+//   "umbrellaLimit": "string (e.g. $5,000,000)",
+//   "pollutionLimit": "string (optional)",
+//   "additionalInsuredClause": true,
+//   "waiverOfSubrogation": true
+// }
+// Return ONLY valid JSON, no markdown code block fences.`
+//                 },
+//                 {
+//                   inline_data: {
+//                     mime_type: mimeType,
+//                     data: data
+//                   }
+//                 }
+//               ]
+//             }
+//           ]
+//         }
+//       }
+
+//       if (contents.length === 0) return null
+
+//       const response = await fetch(
+//         `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+//         {
+//           method: "POST",
+//           headers: { "Content-Type": "application/json" },
+//           body: JSON.stringify({
+//             contents,
+//             generationConfig: {
+//               temperature: 0.1,
+//               response_mime_type: "application/json"
+//             }
+//           })
+//         }
+//       )
+
+//       if (!response.ok) return null
+//       const result = await response.json()
+//       const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text
+//       if (rawText) {
+//         const cleanJson = rawText.replace(/```json/gi, "").replace(/```/g, "").trim()
+//         const parsed = JSON.parse(cleanJson)
+//         return {
+//           ...parsed,
+//           confidence: "98%"
+//         }
+//       }
+//       return null
+//     } catch (err) {
+//       console.warn("[GeminiService] COI extraction error:", err)
+//       return null
+//     }
+//   },
+
+      async extractCoiFromImage(base64: string): Promise<ExtractedCoiData | null> {
+    if (!this.isAvailable()) return null
 
     try {
-      const isBase64Image = base64ImageOrText.startsWith("data:image/")
-      let contents: any[] = []
+      const matches = base64.match(/^data:((?:image\/[\w+.-]+)|application\/pdf);base64,(.+)$/)
+      if (!matches) return null
+      const [, mimeType, data] = matches
 
-      if (isBase64Image) {
-        const matches = base64ImageOrText.match(/^data:(image\/[a-zA-Z]+);base64,(.+)$/)
-        if (matches && matches.length === 3) {
-          const mimeType = matches[1]
-          const data = matches[2]
-          contents = [
-            {
-              parts: [
-                {
-                  text: `You are an expert commercial construction insurance auditor and ACORD 25 parser. Analyze this certificate of liability insurance and extract JSON only:
+      const prompt = `You are an expert commercial construction insurance auditor and ACORD 25 parser. Analyze this certificate of liability insurance and extract JSON only:
 {
   "carrierName": "string (insurance company)",
   "policyNumber": "string",
@@ -69,7 +143,7 @@ export const geminiService = {
   "insuredName": "string (subcontractor company name)",
   "effectiveDate": "YYYY-MM-DD",
   "expirationDate": "YYYY-MM-DD",
-  "glOccurrenceLimit": "string (e.g. $1,000,000 or $2,000,000)",
+  "glOccurrenceLimit": "string (e.g. $1,000,000)",
   "glAggregateLimit": "string (e.g. $2,000,000)",
   "autoLimit": "string (e.g. $1,000,000 CSL)",
   "workersCompStatutory": true,
@@ -78,49 +152,31 @@ export const geminiService = {
   "additionalInsuredClause": true,
   "waiverOfSubrogation": true
 }
-Return ONLY valid JSON, no markdown code block fences.`
-                },
-                {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: data
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-
-      if (contents.length === 0) return null
+If policies have different expiration dates, return the EARLIEST one. Return ONLY valid JSON, no markdown fences.`
 
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents,
-            generationConfig: {
-              temperature: 0.1,
-              response_mime_type: "application/json"
-            }
-          })
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data } }] }],
+            generationConfig: { temperature: 0.1, response_mime_type: "application/json" },
+          }),
         }
       )
 
-      if (!response.ok) return null
+      if (!response.ok) {
+        console.warn("[GeminiService] COI API error:", response.status, await response.text())
+        return null
+      }
+
       const result = await response.json()
       const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text
-      if (rawText) {
-        const cleanJson = rawText.replace(/```json/gi, "").replace(/```/g, "").trim()
-        const parsed = JSON.parse(cleanJson)
-        return {
-          ...parsed,
-          confidence: "98%"
-        }
-      }
-      return null
+      if (!rawText) return null
+
+      const parsed = JSON.parse(rawText.replace(/```json/gi, "").replace(/```/g, "").trim())
+      return { ...parsed, confidence: "98%" }
     } catch (err) {
       console.warn("[GeminiService] COI extraction error:", err)
       return null
