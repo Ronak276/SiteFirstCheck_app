@@ -470,7 +470,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     void syncSubmissions()
-    const pollTimer = setInterval(syncSubmissions, 4000)
+    // const pollTimer = setInterval(syncSubmissions, 4000)
+        const pollTimer = setInterval(syncSubmissions, 60000)
     window.addEventListener("focus", syncSubmissions)
 
     const chName = "submissions_live_sync"
