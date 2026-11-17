@@ -449,9 +449,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isOnline, setIsOnline] = useState<boolean>(true)
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([])
 
-  // Continuous cloud sync of submissions so admin reviews, approvals, and feedback appear in real time
+  // Cloud sync of submissions: Uses Supabase Realtime instead of aggressive 4s polling
   useEffect(() => {
     let mounted = true
+    let debounceTimer: any = null
 
     const syncSubmissions = async () => {
       try {
@@ -470,10 +471,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     void syncSubmissions()
-    // const pollTimer = setInterval(syncSubmissions, 4000)
-        const pollTimer = setInterval(syncSubmissions, 60000)
-    window.addEventListener("focus", syncSubmissions)
 
+    // Realtime channel updates when a submission is created, updated, or deleted
     const chName = "submissions_live_sync"
     try {
       supabase.removeChannel(supabase.channel(chName))
@@ -483,7 +482,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           "postgres_changes",
           { event: "*", schema: "public", table: "submissions" },
           () => {
-            void syncSubmissions()
+            // Debounce sync calls to avoid rapid successive queries
+            clearTimeout(debounceTimer)
+            debounceTimer = setTimeout(() => {
+              void syncSubmissions()
+            }, 1000)
           }
         )
         .subscribe()
@@ -491,10 +494,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       console.warn("[AppContext] Realtime submissions channel error:", e)
     }
 
+    // Refresh when user returns to window tab (tab focus), but NO periodic setInterval loop
+    const handleFocus = () => {
+      clearTimeout(debounceTimer)
+      debounceTimer = setTimeout(() => {
+        void syncSubmissions()
+      }, 500)
+    }
+    window.addEventListener("focus", handleFocus)
+
     return () => {
       mounted = false
-      clearInterval(pollTimer)
-      window.removeEventListener("focus", syncSubmissions)
+      clearTimeout(debounceTimer)
+      window.removeEventListener("focus", handleFocus)
       try {
         supabase.removeChannel(supabase.channel(chName))
       } catch {}
