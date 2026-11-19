@@ -22,6 +22,7 @@ import {
   Save,
   ChevronRight,
   Search,
+  X,
   CheckSquare,
   Square,
   AlertCircle,
@@ -395,15 +396,15 @@ export function ToolboxTalkModule() {
                 <Button
                   size="sm"
                   onClick={() => {
-                  const sub = siteWeeklyRecord.latestSubmission;
-                  const normalized = {
-                    ...sub,
-                    foremanName: sub.foreman_name || sub.foremanName || foremanName || "Rohan",
-                    timestamp: sub.created_at ? new Date(sub.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }) : sub.timestamp,
-                    signatureUri: sub.signature_uri || sub.signatureUri || sub.data?.signatureUri || sub.data?.signature,
-                  };
-                  openReportPrintPreview(normalized, activeJob);
-                }}
+                    const sub = siteWeeklyRecord.latestSubmission;
+                    const normalized = {
+                      ...sub,
+                      foremanName: sub.foreman_name || sub.foremanName || foremanName || "Rohan",
+                      timestamp: sub.created_at ? new Date(sub.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }) : sub.timestamp,
+                      signatureUri: sub.signature_uri || sub.signatureUri || sub.data?.signatureUri || sub.data?.signature,
+                    };
+                    openReportPrintPreview(normalized, activeJob);
+                  }}
                   className="h-8 rounded-xl bg-primary text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer flex-1"
                 >
                   <FileText className="size-3.5" />
@@ -436,6 +437,7 @@ export function ToolboxTalkModule() {
             <div className="space-y-2">
               <div className="relative">
                 <Search className="absolute left-3.5 top-3 size-4 text-muted-foreground" />
+
                 <Input
                   placeholder={
                     language === "es"
@@ -444,41 +446,49 @@ export function ToolboxTalkModule() {
                   }
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-10 text-xs"
+                  className={`h-10 text-xs ${searchQuery ? "pl-9 pr-10" : "pl-9"}`}
                 />
+
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <X className="size-4" />
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-3 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setFilterMode("all")}
-                  className={`py-1.5 rounded-lg text-center transition-all truncate ${
-                    filterMode === "all"
+                  className={`py-1.5 rounded-lg text-center transition-all truncate ${filterMode === "all"
                       ? "bg-background text-foreground shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {language === "es" ? `Todos (${topics.length})` : `All (${topics.length || 26})`}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFilterMode("recommended")}
-                  className={`py-1.5 rounded-lg text-center transition-all truncate ${
-                    filterMode === "recommended"
+                  className={`py-1.5 rounded-lg text-center transition-all truncate ${filterMode === "recommended"
                       ? "bg-background text-foreground shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {language === "es" ? "Recomendados" : "Recommended"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFilterMode("recent")}
-                  className={`py-1.5 rounded-lg text-center transition-all truncate ${
-                    filterMode === "recent"
+                  className={`py-1.5 rounded-lg text-center transition-all truncate ${filterMode === "recent"
                       ? "bg-background text-foreground shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {language === "es" ? "Recientes" : "Recent"}
                 </button>
@@ -527,13 +537,12 @@ export function ToolboxTalkModule() {
 
                         setSelectedTopic(topic);
                       }}
-                      className={`group rounded-2xl border p-3 transition-all active:scale-[0.99] shadow-2xs flex items-center justify-between gap-3 ${
-                        isTopicCompletedThisWeek(topic)
+                      className={`group rounded-2xl border p-3 transition-all active:scale-[0.99] shadow-2xs flex items-center justify-between gap-3 ${isTopicCompletedThisWeek(topic)
                           ? "border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-500/60 cursor-pointer"
                           : isLockedForSite || isLockedForDay
-                          ? "border-border/60 bg-muted/20 opacity-70 cursor-not-allowed"
-                          : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/15 cursor-pointer"
-                      }`}
+                            ? "border-border/60 bg-muted/20 opacity-70 cursor-not-allowed"
+                            : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/15 cursor-pointer"
+                        }`}
                     >
                       {/* Left: Number Tag & Content */}
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -670,33 +679,30 @@ export function ToolboxTalkModule() {
               <button
                 type="button"
                 onClick={() => setActiveTab("details")}
-                className={`py-1.5 rounded-lg text-center transition-all ${
-                  activeTab === "details"
+                className={`py-1.5 rounded-lg text-center transition-all ${activeTab === "details"
                     ? "bg-background text-foreground shadow-xs font-bold"
                     : "text-muted-foreground hover:text-foreground"
-                }`}
+                  }`}
               >
                 1. Agenda & Points
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("attendance")}
-                className={`py-1.5 rounded-lg text-center transition-all ${
-                  activeTab === "attendance"
+                className={`py-1.5 rounded-lg text-center transition-all ${activeTab === "attendance"
                     ? "bg-background text-foreground shadow-xs font-bold"
                     : "text-muted-foreground hover:text-foreground"
-                }`}
+                  }`}
               >
                 2. Crew Roster ({attendingCrew.length})
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("sign")}
-                className={`py-1.5 rounded-lg text-center transition-all ${
-                  activeTab === "sign"
+                className={`py-1.5 rounded-lg text-center transition-all ${activeTab === "sign"
                     ? "bg-background text-foreground shadow-xs font-bold"
                     : "text-muted-foreground hover:text-foreground"
-                }`}
+                  }`}
               >
                 {isLockedForSite ? "3. Certified PDF" : "3. Sign & Dispatch"}
               </button>
@@ -841,11 +847,10 @@ export function ToolboxTalkModule() {
                             <div
                               key={worker.id}
                               onClick={() => { if (!isLockedForSite) toggleWorkerActive(worker.id); }}
-                              className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer ${
-                                isAttending
+                              className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer ${isAttending
                                   ? "border-primary bg-primary/5 shadow-xs"
                                   : "border-border/60 bg-muted/20 opacity-60 hover:opacity-100"
-                              }`}
+                                }`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 {isAttending ? (
