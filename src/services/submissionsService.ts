@@ -1,6 +1,35 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import type { SubmissionRecord } from "@/types"
 
+function mapSubmissionRow(row: any): SubmissionRecord {
+  return {
+    id: row.id,
+    moduleType: row.module_type,
+    title: row.title,
+    companyName: row.company_name,
+    foremanName: row.foreman_name,
+    foremanEmail: row.foreman_email,
+    jobSiteId: row.job_site_id || "",
+    jobSiteName: row.job_site_name || "",
+    timestamp: new Date(row.created_at).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      month: "short",
+      day: "numeric",
+    }),
+    syncStatus: (row.sync_status || "synced") as any,
+    recipients: row.recipients || [],
+    data: row.data || {},
+    signatureUri: row.signature_uri || row.data?.signatureUri || row.data?.signature,
+    pdfGenerated: true,
+    createdAt: row.created_at,
+    approvalStatus: (row.data?.approvalStatus as any) || "pending_approval",
+    approvedBy: row.data?.approvedBy || "",
+    approvedAt: row.data?.approvedAt || "",
+    approvalNotes: row.data?.approvalNotes || "",
+  }
+}
+
 export const submissionsService = {
   async fetchAll(): Promise<SubmissionRecord[]> {
     if (!isSupabaseConfigured) return []
@@ -8,8 +37,7 @@ export const submissionsService = {
       const { data, error } = await supabase
         .from("submissions")
         .select("*")
-        // .order("created_at", { ascending: false })
-                .order("created_at", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(200)
 
       if (error) {
@@ -17,34 +45,31 @@ export const submissionsService = {
         return []
       }
 
-      return (data || []).map((row: any) => ({
-        id: row.id,
-        moduleType: row.module_type,
-        title: row.title,
-        companyName: row.company_name,
-        foremanName: row.foreman_name,
-        foremanEmail: row.foreman_email,
-        jobSiteId: row.job_site_id || "",
-        jobSiteName: row.job_site_name || "",
-        timestamp: new Date(row.created_at).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          month: "short",
-          day: "numeric",
-        }),
-        syncStatus: (row.sync_status || "synced") as any,
-        recipients: row.recipients || [],
-        data: row.data || {},
-        signatureUri: row.signature_uri || row.data?.signatureUri || row.data?.signature,
-        pdfGenerated: true,
-        createdAt: row.created_at,
-        approvalStatus: (row.data?.approvalStatus as any) || "pending_approval",
-        approvedBy: row.data?.approvedBy || "",
-        approvedAt: row.data?.approvedAt || "",
-        approvalNotes: row.data?.approvalNotes || "",
-      }))
+      return (data || []).map(mapSubmissionRow)
     } catch (err) {
       console.error("[submissionsService] Unexpected fetch error:", err)
+      return []
+    }
+  },
+
+  async fetchScheduledMeetings(): Promise<SubmissionRecord[]> {
+    if (!isSupabaseConfigured) return []
+    try {
+      const { data, error } = await supabase
+        .from("submissions")
+        .select("*")
+        .eq("module_type", "schedule_meeting")
+        .order("created_at", { ascending: false })
+        .limit(200)
+
+      if (error) {
+        console.warn("[submissionsService] Error fetching scheduled meetings:", error.message)
+        return []
+      }
+
+      return (data || []).map(mapSubmissionRow)
+    } catch (err) {
+      console.error("[submissionsService] Unexpected scheduled meetings error:", err)
       return []
     }
   },

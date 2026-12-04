@@ -1,4 +1,5 @@
 import { buildCompliancePdfDoc } from "@/lib/pdfGenerator"
+import { createMeetingIcsBase64 } from "@/lib/icsGenerator"
 import type { SubmissionRecord, ChecklistItem, JobSite } from "@/types"
 
 /**
@@ -279,16 +280,94 @@ export function createAuditPdfBase64(
 }
 
 /**
- * Dispatches a real branded email with attached PDF to recipients
+ * Generates an official branded HTML email template for broker consultation bookings
+ */
+export function generateMeetingEmailHTML(
+  submission: SubmissionRecord,
+  jobSite?: JobSite
+): string {
+  const date = submission.data?.date || "TBD"
+  const time = submission.data?.time || "TBD"
+  const reasonLabel = submission.data?.reasonLabel || submission.data?.reason || "Consultation"
+  const format = submission.data?.meetingFormat || "virtual"
+  const formatLabel =
+    format === "virtual"
+      ? "Video Call (Live Meeting Link)"
+      : format === "phone"
+        ? "Direct Phone Consultation"
+        : "In-Person (Jobsite / Office)"
+  const meetingLink = submission.data?.meetingLink || ""
+  const notes = submission.data?.notes || "No additional notes provided."
+  const jobAddress = jobSite
+    ? [jobSite.address, jobSite.cityStateZip].filter(Boolean).join(", ")
+    : submission.data?.jobAddress || ""
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SiteFirstCheck Consultation Booking</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f1f5f9; padding: 32px 16px;">
+    <tr>
+      <td align="center">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; background-color: #ffffff; border-radius: 18px; overflow: hidden; border: 1px solid #e2e8f0;">
+          <tr>
+            <td style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 26px 32px; border-bottom: 3px solid #f97316;">
+              <div style="display: inline-block; background: linear-gradient(135deg, #00184a, #0f2d6b); color: #ffffff; font-weight: 900; font-size: 15px; padding: 6px 12px; border-radius: 8px; border: 1px solid #fd5802;">
+                SiteFirst<span style="color: #fd5802;">Check</span>
+              </div>
+              <div style="color: #94a3b8; font-size: 11px; font-weight: 600; margin-top: 6px; letter-spacing: 0.5px; text-transform: uppercase;">
+                Broker Consultation Booking &amp; Calendar Invite
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 24px 32px;">
+              <div style="background-color: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px;">
+                <div style="font-size: 12px; font-weight: 700; color: #9a3412;">Consultation Scheduled with John Grace at Reliable Risk Management</div>
+                <div style="font-size: 11px; color: #c2410c; margin-top: 2px;">A standard calendar invitation (.ics) is attached to add this event directly to your calendar.</div>
+              </div>
+              <h2 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 800; color: #0f172a;">${reasonLabel}</h2>
+              <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; font-size: 12px; color: #0f172a;">
+                <tr><td style="padding: 5px 0; color: #64748b; width: 34%;">Date &amp; Time</td><td style="padding: 5px 0; font-weight: 700;">${date} at ${time} (30 min)</td></tr>
+                <tr><td style="padding: 5px 0; color: #64748b;">Format</td><td style="padding: 5px 0; font-weight: 700;">${formatLabel}</td></tr>
+                <tr><td style="padding: 5px 0; color: #64748b;">Company</td><td style="padding: 5px 0; font-weight: 700;">${submission.companyName}</td></tr>
+                <tr><td style="padding: 5px 0; color: #64748b;">Requested By</td><td style="padding: 5px 0; font-weight: 700;">${submission.foremanName}${submission.foremanEmail ? ` (${submission.foremanEmail})` : ""}</td></tr>
+                <tr><td style="padding: 5px 0; color: #64748b;">Active Jobsite</td><td style="padding: 5px 0; font-weight: 700;">${submission.jobSiteName || "Assigned Project Site"}${jobAddress ? ` — ${jobAddress}` : ""}</td></tr>
+                ${meetingLink ? `<tr><td style="padding: 5px 0; color: #64748b;">Video Link</td><td style="padding: 5px 0;"><a href="${meetingLink}" style="color: #ea580c; font-weight: 700;">${meetingLink}</a></td></tr>` : ""}
+              </table>
+              <div style="margin-top: 14px; padding: 12px 14px; background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 12px; color: #334155;">
+                <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">Agenda / Notes</div>
+                ${notes}
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 18px 32px; background-color: #0f172a; color: #94a3b8; font-size: 10px; text-align: center;">
+              SiteFirstCheck Safety Cloud • Broker: John Grace at Reliable Risk Management
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`
+}
+
+/**
+ * Dispatches a real branded email with attached PDF (or .ics invite for meetings) to recipients
  */
 export async function sendBrandedAuditEmail(
   submission: SubmissionRecord,
   jobSite?: JobSite
 ): Promise<boolean> {
   try {
-    const html = generateBrandedAuditEmailHTML(submission, jobSite)
-    const pdfBase64 = createAuditPdfBase64(submission, jobSite)
-
     const cleanTitle = submission.title.includes(submission.jobSiteName)
       ? submission.title
       : `${submission.title} - ${submission.jobSiteName}`
@@ -296,6 +375,70 @@ export async function sendBrandedAuditEmail(
     const recipients = submission.recipients && submission.recipients.length > 0
       ? submission.recipients
       : ["service@reliableriskmgmt.com"]
+
+    if (submission.moduleType === "schedule_meeting") {
+      const dateStr = submission.data?.date || new Date().toISOString().split("T")[0]
+      const timeStr = submission.data?.time || "09:30 AM"
+      const format = (submission.data?.meetingFormat || "virtual") as "virtual" | "phone" | "in_person"
+      const reasonLabel = submission.data?.reasonLabel || submission.data?.reason || "Broker Consultation"
+      const meetingLink = submission.data?.meetingLink || ""
+      const jobAddress = jobSite
+        ? [jobSite.address, jobSite.cityStateZip].filter(Boolean).join(", ")
+        : submission.data?.jobAddress || ""
+
+      const icsBase64 = createMeetingIcsBase64({
+        uid: submission.id,
+        title: `SiteFirstCheck: ${reasonLabel} (${submission.companyName})`,
+        date: dateStr,
+        time: timeStr,
+        durationMinutes: 30,
+        format,
+        location: [submission.jobSiteName, jobAddress].filter(Boolean).join(" - "),
+        meetingLink,
+        description: `Company: ${submission.companyName}\nRequested by: ${submission.foremanName}\nJobsite: ${submission.jobSiteName}\nNotes: ${submission.data?.notes || "None"}`,
+        organizerName: "John Grace at Reliable Risk Management",
+        organizerEmail: recipients[0],
+        attendeeName: submission.foremanName,
+        attendeeEmail: submission.foremanEmail || undefined,
+      })
+
+      const ccList = Array.from(
+        new Set(
+          [
+            "service@reliableriskmgmt.com",
+            submission.foremanEmail && submission.foremanEmail.includes("@")
+              ? submission.foremanEmail
+              : "",
+          ].filter((e) => e && !recipients.includes(e))
+        )
+      )
+
+      const response = await fetch("/api/send-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: recipients,
+          cc: ccList.length > 0 ? ccList : undefined,
+          subject: `[MEETING INVITE] ${reasonLabel} • ${dateStr} @ ${timeStr}`,
+          html: generateMeetingEmailHTML(submission, jobSite),
+          attachments: [
+            {
+              filename: `SiteFirstCheck_Meeting_${dateStr}.ics`,
+              content: icsBase64,
+              encoding: "base64",
+              contentType: "text/calendar; charset=utf-8; method=REQUEST",
+            },
+          ],
+        }),
+      })
+
+      const resData = await response.json()
+      console.log("[sendBrandedAuditEmail] Meeting invite response:", resData)
+      return resData.success === true
+    }
+
+    const html = generateBrandedAuditEmailHTML(submission, jobSite)
+    const pdfBase64 = createAuditPdfBase64(submission, jobSite)
 
     const response = await fetch("/api/send-email", {
       method: "POST",
