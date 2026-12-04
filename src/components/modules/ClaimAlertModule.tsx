@@ -1,9 +1,12 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
+import { submissionsService } from "@/services/submissionsService"
+import { validatePersonName } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   ArrowLeft,
   Car,
@@ -28,13 +31,59 @@ import {
   Phone,
   FileCheck2,
   Trash2,
+  Loader2,
+  Eye,
 } from "lucide-react"
+
+interface EvidencePhoto {
+  id: string
+  name: string
+  uri: string
+  size?: string
+}
+
+/** Resize and compress a selected image file to a JPEG data URI fallback. */
+function processImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      const dataUrl = e.target?.result as string
+      const img = new Image()
+      img.onload = () => {
+        const canvas = document.createElement("canvas")
+        let { width, height } = img
+        const maxDim = 1200
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width)
+            width = maxDim
+          } else {
+            width = Math.round((width * maxDim) / height)
+            height = maxDim
+          }
+        }
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext("2d")
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height)
+          resolve(canvas.toDataURL("image/jpeg", 0.85))
+        } else {
+          resolve(dataUrl)
+        }
+      }
+      img.onerror = () => resolve(dataUrl)
+      img.src = dataUrl
+    }
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
 
 export function ClaimAlertModule() {
   const {
     closeModule,
     activeJob,
-    crew,
     brokerEmail,
     bossEmail,
     openVoiceModal,
@@ -47,9 +96,11 @@ export function ClaimAlertModule() {
 
   // Common Incident Metadata
   const [incidentDate, setIncidentDate] = React.useState(new Date().toISOString().split("T")[0])
-  const [incidentTime, setIncidentTime] = React.useState(
-    new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  )
+  const [incidentTime, setIncidentTime] = React.useState(() => {
+    const now = new Date()
+    return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+  })
+  const [incidentTimeTouched, setIncidentTimeTouched] = React.useState(false)
   const [incidentLocation, setIncidentLocation] = React.useState(
     activeJob ? `${activeJob.name} - Work Zone / Gate 2` : "Main Work Zone"
   )
@@ -70,7 +121,7 @@ export function ClaimAlertModule() {
   const [companyDriver, setCompanyDriver] = React.useState("")
   const [companyVehicleUnit, setCompanyVehicleUnit] = React.useState("Truck Unit #F-550 (Tag 7XY892)")
   const [policeReportNumber, setPoliceReportNumber] = React.useState("LAPD-26-881920")
-  const [otherDriverName, setOtherDriverName] = React.useState("Mark Johnson (Other Driver)")
+  const [otherDriverName, setOtherDriverName] = React.useState("Mark Johnson")
   const [otherDriverPhone, setOtherDriverPhone] = React.useState("(213) 555-9011")
   const [otherDriverInsurance, setOtherDriverInsurance] = React.useState("Travelers Policy #TRV-89104")
 
@@ -84,22 +135,28 @@ export function ClaimAlertModule() {
   const [equipmentSerial, setEquipmentSerial] = React.useState("CAT-TH-9842 (Rented)")
   const [rentalVendor, setRentalVendor] = React.useState("United Rentals Yard Service (800-555-8736)")
 
-  // Evidence Photos State (Simulated + Camera capture)
-  const [photos, setPhotos] = React.useState<string[]>([
-    "Scene damage perimeter overview",
-    "Close-up of impacted surface/equipment",
-  ])
-  const [isCapturingPhoto, setIsCapturingPhoto] = React.useState(false)
+  // Evidence Photos State
+  const [photos, setPhotos] = React.useState<EvidencePhoto[]>([])
+  const [isUploadingPhoto, setIsUploadingPhoto] = React.useState(false)
+  const [previewPhoto, setPreviewPhoto] = React.useState<EvidencePhoto | null>(null)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   // Mandatory Affirmations
   const [isEMSConfirmed, setIsEMSConfirmed] = React.useState(true)
   const [isGCNotified, setIsGCNotified] = React.useState(true)
   const [isDisclaimerAcknowledged, setIsDisclaimerAcknowledged] = React.useState(true)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [submitAttempted, setSubmitAttempted] = React.useState(false)
+  const [touchedFields, setTouchedFields] = React.useState<Record<string, boolean>>({})
+
+  const markFieldTouched = (field: string) => {
+    setTouchedFields((prev) => (prev[field] ? prev : { ...prev, [field]: true }))
+  }
 
   // Handle Category Switching and clean state transitions
   const handleCategoryChange = (type: "auto" | "wc" | "gl" | "equipment") => {
     setClaimType(type)
+    setSubmitAttempted(false)
     if (type === "wc") {
       setDescription(
         "Employee sustained acute ankle sprain while descending formwork access ladder. First aid evaluated on site; routed to authorized occupational health center."
@@ -131,28 +188,189 @@ export function ClaimAlertModule() {
   }
 
   const handleAddPhoto = () => {
-    const photoNumber = photos.length + 1
-    setPhotos((prev) => [...prev, `Incident evidence photo #${photoNumber}`])
-    showToast("Photo Added", `Evidence photo #${photoNumber} logged for claim packet`, "info")
+    fileInputRef.current?.click()
+  }
+
+  const handlePhotoFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(e.target.files || [])
+    e.target.value = ""
+    if (selectedFiles.length === 0) return
+
+    const imageFiles = selectedFiles.filter((file) => file.type.startsWith("image/"))
+    if (imageFiles.length === 0) {
+      showToast("Invalid File", "Please select an image file (JPG, PNG, WebP, HEIC).", "warning")
+      return
+    }
+
+    setIsUploadingPhoto(true)
+    try {
+      const uploadedPhotos: EvidencePhoto[] = []
+
+      for (const file of imageFiles) {
+        const compressedDataUri = await processImageFile(file)
+        let finalUri = compressedDataUri
+
+        try {
+          const storageUrl = await submissionsService.uploadPhoto(file, "claims")
+          if (storageUrl) {
+            finalUri = storageUrl
+          }
+        } catch (uploadErr) {
+          console.warn("[ClaimAlertModule] Supabase upload fallback to local data URI:", uploadErr)
+        }
+
+        uploadedPhotos.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: file.name,
+          uri: finalUri,
+          size: `${(file.size / 1024).toFixed(1)} KB`,
+        })
+      }
+
+      setPhotos((prev) => [...prev, ...uploadedPhotos])
+      showToast(
+        "Photo Uploaded",
+        uploadedPhotos.length === 1
+          ? `${uploadedPhotos[0].name} attached to claim evidence`
+          : `${uploadedPhotos.length} evidence photos attached to claim packet`,
+        "success"
+      )
+    } catch (err) {
+      console.error("[ClaimAlertModule] Photo processing failed:", err)
+      showToast("Upload Error", "Failed to process selected image file.", "error")
+    } finally {
+      setIsUploadingPhoto(false)
+    }
   }
 
   const handleRemovePhoto = (index: number) => {
     setPhotos((prev) => prev.filter((_, i) => i !== index))
+    showToast("Photo Removed", "Evidence photo removed from claim packet", "info")
   }
 
+  const incidentTimeValidation = React.useMemo(() => {
+    const trimmed = incidentTime.trim()
+    if (!trimmed) {
+      return "Please select or enter a valid incident time (HH:MM)."
+    }
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trimmed)) {
+      return "Time must be in valid HH:MM format (e.g., 14:30)."
+    }
+    return null
+  }, [incidentTime])
+  const showIncidentTimeError =
+    Boolean(incidentTimeValidation) && (incidentTimeTouched || incidentTime.trim().length > 0)
+
+  const mandatoryValidationErrors = React.useMemo(() => {
+    const errors: Record<string, string> = {}
+    if (!incidentDate.trim()) {
+      errors.incidentDate = "Incident date is required."
+    }
+    if (!incidentLocation.trim()) {
+      errors.incidentLocation = "Specific jobsite location is required."
+    }
+    if (!description.trim() || description.trim().length < 15) {
+      errors.description = "Please provide a factual incident summary (at least 15 characters)."
+    }
+
+    if (claimType === "wc") {
+      if (!injuredWorker.trim()) {
+        errors.injuredWorker = "Injured worker / employee name is required."
+      } else {
+        const nameErr = validatePersonName(injuredWorker, "Injured worker / employee name")
+        if (nameErr) errors.injuredWorker = nameErr
+      }
+      if (!bodyPart.trim()) {
+        errors.bodyPart = "Body part / nature of injury is required."
+      }
+      if (!treatmentFacility.trim()) {
+        errors.treatmentFacility = "Authorized occupational clinic or hospital is required."
+      }
+    } else if (claimType === "auto") {
+      if (!companyDriver.trim()) {
+        errors.companyDriver = "Company driver name is required."
+      } else {
+        const driverErr = validatePersonName(companyDriver, "Company driver name")
+        if (driverErr) errors.companyDriver = driverErr
+      }
+      if (!companyVehicleUnit.trim()) {
+        errors.companyVehicleUnit = "Company vehicle unit # is required."
+      }
+      const otherDriverErr = validatePersonName(otherDriverName, "Other driver full name")
+      if (otherDriverErr) errors.otherDriverName = otherDriverErr
+    } else if (claimType === "gl") {
+      if (!damagedProperty.trim()) {
+        errors.damagedProperty = "Damaged property / structure description is required."
+      }
+    } else if (claimType === "equipment") {
+      if (!machineryName.trim()) {
+        errors.machineryName = "Machinery / equipment name is required."
+      }
+    }
+
+    return errors
+  }, [
+    claimType,
+    incidentDate,
+    incidentLocation,
+    description,
+    injuredWorker,
+    bodyPart,
+    treatmentFacility,
+    companyDriver,
+    companyVehicleUnit,
+    otherDriverName,
+    damagedProperty,
+    machineryName,
+  ])
+
+  const getVisibleFieldError = (field: string) =>
+    submitAttempted || touchedFields[field] ? mandatoryValidationErrors[field] : undefined
+
   const handleSubmitClaim = async () => {
+    setSubmitAttempted(true)
+
+    if (mandatoryValidationErrors.incidentDate) {
+      showToast("Date Required", mandatoryValidationErrors.incidentDate, "warning")
+      return
+    }
+
+    if (incidentTimeValidation) {
+      setIncidentTimeTouched(true)
+      showToast("Invalid Time", incidentTimeValidation, "warning")
+      return
+    }
+
+    if (mandatoryValidationErrors.incidentLocation) {
+      showToast("Location Required", mandatoryValidationErrors.incidentLocation, "warning")
+      return
+    }
+
+    if (mandatoryValidationErrors.description) {
+      showToast("Required Description", mandatoryValidationErrors.description, "warning")
+      return
+    }
+
+    const categorySpecificOrder: Record<typeof claimType, string[]> = {
+      wc: ["injuredWorker", "bodyPart", "treatmentFacility"],
+      auto: ["companyDriver", "companyVehicleUnit", "otherDriverName"],
+      gl: ["damagedProperty"],
+      equipment: ["machineryName"],
+    }
+    const firstMissingCategoryField = categorySpecificOrder[claimType].find(
+      (field) => Boolean(mandatoryValidationErrors[field])
+    )
+    if (firstMissingCategoryField) {
+      showToast(
+        "Required Field Missing",
+        mandatoryValidationErrors[firstMissingCategoryField],
+        "warning"
+      )
+      return
+    }
+
     if (!isEMSConfirmed || !isGCNotified || !isDisclaimerAcknowledged) {
       showToast("Required Affirmations", "Please acknowledge all safety certifications and the broker disclaimer.", "warning")
-      return
-    }
-
-    if (!incidentLocation.trim()) {
-      showToast("Location Required", "Please specify the exact incident location on site.", "warning")
-      return
-    }
-
-    if (!description.trim() || description.trim().length < 15) {
-      showToast("Required Description", "Please provide a factual incident summary (at least 15 characters).", "warning")
       return
     }
 
@@ -162,16 +380,16 @@ export function ClaimAlertModule() {
     let categoryData: Record<string, any> = {}
     if (claimType === "wc") {
       categoryData = {
-        injuredWorker: injuredWorker || (crew[0]?.name || "Field Team Member"),
-        bodyPart,
-        clinic: treatmentFacility,
-        clinicPhone: facilityPhone,
+        injuredWorker: injuredWorker.trim(),
+        bodyPart: bodyPart.trim(),
+        clinic: treatmentFacility.trim(),
+        clinicPhone: facilityPhone.trim(),
       }
     } else if (claimType === "auto") {
       categoryData = {
-        companyDriver: companyDriver || "Company Assigned Driver",
-        companyVehicle: companyVehicleUnit,
-        policeReportNumber,
+        companyDriver: companyDriver.trim(),
+        companyVehicle: companyVehicleUnit.trim(),
+        policeReportNumber: policeReportNumber.trim(),
         otherDriver: {
           name: otherDriverName,
           phone: otherDriverPhone,
@@ -180,7 +398,7 @@ export function ClaimAlertModule() {
       }
     } else if (claimType === "gl") {
       categoryData = {
-        damagedProperty,
+        damagedProperty: damagedProperty.trim(),
         affectedParty: {
           name: affectedPartyName,
           phone: affectedPartyPhone,
@@ -188,9 +406,9 @@ export function ClaimAlertModule() {
       }
     } else {
       categoryData = {
-        machineryName,
-        equipmentSerial,
-        rentalVendor,
+        machineryName: machineryName.trim(),
+        equipmentSerial: equipmentSerial.trim(),
+        rentalVendor: rentalVendor.trim(),
       }
     }
 
@@ -205,8 +423,9 @@ export function ClaimAlertModule() {
           location: incidentLocation,
           description: description.trim(),
           ...categoryData,
+          photos: photos.map((p) => p.uri),
           photosCount: photos.length,
-          photosList: photos,
+          photosList: photos.map((p) => p.name),
           mandatoryAffirmations: {
             emsOffered: isEMSConfirmed,
             gcNotified: isGCNotified,
@@ -422,50 +641,78 @@ export function ClaimAlertModule() {
           </h3>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
-              <Calendar className="size-3 text-muted-foreground" />
-              <span>Date:</span>
-            </label>
-            <Input
-              type="date"
-              value={incidentDate}
-              onChange={(e) => setIncidentDate(e.target.value)}
-              className="text-xs h-10 rounded-xl border-border/80"
-            />
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
+                <Calendar className="size-3 text-muted-foreground" />
+                <span>Date:</span>
+              </label>
+              <Input
+                type="date"
+                value={incidentDate}
+                aria-invalid={Boolean(getVisibleFieldError("incidentDate"))}
+                onChange={(e) => {
+                  setIncidentDate(e.target.value)
+                  markFieldTouched("incidentDate")
+                }}
+                onBlur={() => markFieldTouched("incidentDate")}
+                className={`text-xs h-10 rounded-xl border-border/80 ${getVisibleFieldError("incidentDate") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
+                <Clock className="size-3 text-muted-foreground" />
+                <span>Time:</span>
+              </label>
+              <Input
+                type="time"
+                value={incidentTime}
+                aria-invalid={showIncidentTimeError}
+                onChange={(e) => {
+                  setIncidentTime(e.target.value)
+                  if (!incidentTimeTouched) setIncidentTimeTouched(true)
+                }}
+                onBlur={() => setIncidentTimeTouched(true)}
+                className={`text-xs h-10 rounded-xl border-border/80 ${showIncidentTimeError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+              />
+            </div>
           </div>
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
-              <Clock className="size-3 text-muted-foreground" />
-              <span>Time:</span>
-            </label>
-            <Input
-              value={incidentTime}
-              onChange={(e) => setIncidentTime(e.target.value)}
-              className="text-xs h-10 rounded-xl border-border/80"
-            />
-          </div>
+          {(getVisibleFieldError("incidentDate") || showIncidentTimeError) && (
+            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+              {getVisibleFieldError("incidentDate") || incidentTimeValidation}
+            </p>
+          )}
         </div>
 
-        <div>
+        <div className="space-y-1">
           <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
             <MapPin className="size-3 text-muted-foreground" />
-            <span>Specific Jobsite Location / Area:</span>
+            <span>Specific Jobsite Location / Area *</span>
           </label>
           <Input
             value={incidentLocation}
             maxLength={120}
-            onChange={(e) => setIncidentLocation(e.target.value)}
+            aria-invalid={Boolean(getVisibleFieldError("incidentLocation"))}
+            onChange={(e) => {
+              setIncidentLocation(e.target.value)
+              markFieldTouched("incidentLocation")
+            }}
+            onBlur={() => markFieldTouched("incidentLocation")}
             placeholder="e.g. South Gate entrance, 3rd floor deck"
-            className="text-xs h-10 rounded-xl border-border/80"
+            className={`text-xs h-10 rounded-xl border-border/80 ${getVisibleFieldError("incidentLocation") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
           />
+          {getVisibleFieldError("incidentLocation") && (
+            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+              {getVisibleFieldError("incidentLocation")}
+            </p>
+          )}
         </div>
 
-        <div>
+        <div className="space-y-1">
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-xs font-semibold text-muted-foreground">
-              Incident Summary & Factual Narrative:
+              Incident Summary &amp; Factual Narrative *
             </label>
             <div className="flex items-center gap-2">
               <span className="text-[10px] text-muted-foreground font-mono">
@@ -486,48 +733,118 @@ export function ClaimAlertModule() {
           <Textarea
             value={description}
             maxLength={800}
-            onChange={(e) => setDescription(e.target.value)}
+            aria-invalid={Boolean(getVisibleFieldError("description"))}
+            onChange={(e) => {
+              setDescription(e.target.value)
+              markFieldTouched("description")
+            }}
+            onBlur={() => markFieldTouched("description")}
             placeholder="Describe what occurred, who was present, and what emergency containment actions were taken..."
-            className="text-xs font-medium rounded-xl border-border/80 min-h-[76px] resize-none leading-relaxed"
+            className={`text-xs font-medium rounded-xl border-border/80 min-h-[76px] resize-none leading-relaxed ${getVisibleFieldError("description") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
             rows={3}
           />
+          {getVisibleFieldError("description") && (
+            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+              {getVisibleFieldError("description")}
+            </p>
+          )}
         </div>
 
         {/* Evidence Photos Row */}
-        <div className="space-y-2 pt-1 border-t border-border/60">
+        <div className="space-y-2.5 pt-2 border-t border-border/60">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={handlePhotoFilesSelected}
+          />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
               <Camera className="size-4 text-primary" />
               <span>Evidence Photos ({photos.length} Captured)</span>
             </div>
             <Button
+              type="button"
               size="xs"
               variant="outline"
+              disabled={isUploadingPhoto}
               onClick={handleAddPhoto}
-              className="text-xs font-bold h-7.5 px-2.5 rounded-xl gap-1 border-border bg-background hover:bg-muted"
+              className="text-xs font-bold h-7.5 px-2.5 rounded-xl gap-1 border-border bg-background hover:bg-muted cursor-pointer"
             >
-              <Plus className="size-3.5" />
-              <span>Add Photo</span>
+              {isUploadingPhoto ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Uploading...</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="size-3.5" />
+                  <span>Add Photo</span>
+                </>
+              )}
             </Button>
           </div>
 
-          <div className="space-y-1.5">
-            {photos.map((item, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between p-2 rounded-xl bg-muted/40 border border-border/60 text-xs"
-              >
-                <span className="truncate text-[11px] font-medium text-foreground">{item}</span>
-                <button
-                  type="button"
-                  onClick={() => handleRemovePhoto(idx)}
-                  className="text-muted-foreground hover:text-red-500 cursor-pointer p-1"
+          {photos.length === 0 ? (
+            <button
+              type="button"
+              onClick={handleAddPhoto}
+              disabled={isUploadingPhoto}
+              className="w-full p-4 rounded-xl border border-dashed border-border/80 bg-muted/20 hover:bg-muted/40 transition-colors text-center space-y-1 cursor-pointer"
+            >
+              <Camera className="size-5 mx-auto text-muted-foreground" />
+              <p className="text-[11px] font-semibold text-foreground">
+                No evidence photos attached yet
+              </p>
+              <p className="text-[10px] text-muted-foreground">
+                Tap Add Photo to select or capture incident images from your device
+              </p>
+            </button>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {photos.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between p-2 rounded-xl bg-muted/40 border border-border/60 text-xs gap-2.5"
                 >
-                  <Trash2 className="size-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewPhoto(item)}
+                    className="flex items-center gap-2.5 min-w-0 flex-1 text-left group cursor-pointer"
+                  >
+                    <div className="relative size-12 rounded-lg overflow-hidden border border-border/70 bg-muted shrink-0">
+                      <img
+                        src={item.uri}
+                        alt={item.name}
+                        className="size-full object-cover"
+                      />
+                      <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Eye className="size-3.5 text-white" />
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[11px] font-semibold text-foreground">
+                        {item.name}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {item.size ? `${item.size} • Tap to preview` : "Tap to preview"}
+                      </p>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePhoto(idx)}
+                    aria-label={`Remove ${item.name}`}
+                    className="text-muted-foreground hover:text-red-500 cursor-pointer p-1.5 shrink-0 transition-colors"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -554,10 +871,20 @@ export function ClaimAlertModule() {
               </label>
               <Input
                 value={injuredWorker}
-                onChange={(e) => setInjuredWorker(e.target.value)}
+                aria-invalid={Boolean(getVisibleFieldError("injuredWorker"))}
+                onChange={(e) => {
+                  setInjuredWorker(e.target.value)
+                  markFieldTouched("injuredWorker")
+                }}
+                onBlur={() => markFieldTouched("injuredWorker")}
                 placeholder="e.g. Carlos Rodriguez (Journeyman Carpenter)"
-                className="text-xs h-10 rounded-xl"
+                className={`text-xs h-10 rounded-xl ${getVisibleFieldError("injuredWorker") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
               />
+              {getVisibleFieldError("injuredWorker") && (
+                <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                  {getVisibleFieldError("injuredWorker")}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -567,10 +894,20 @@ export function ClaimAlertModule() {
                 </label>
                 <Input
                   value={bodyPart}
-                  onChange={(e) => setBodyPart(e.target.value)}
+                  aria-invalid={Boolean(getVisibleFieldError("bodyPart"))}
+                  onChange={(e) => {
+                    setBodyPart(e.target.value)
+                    markFieldTouched("bodyPart")
+                  }}
+                  onBlur={() => markFieldTouched("bodyPart")}
                   placeholder="e.g. Left Wrist laceration, Back strain"
-                  className="text-xs h-10 rounded-xl"
+                  className={`text-xs h-10 rounded-xl ${getVisibleFieldError("bodyPart") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 />
+                {getVisibleFieldError("bodyPart") && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                    {getVisibleFieldError("bodyPart")}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1">
@@ -592,10 +929,20 @@ export function ClaimAlertModule() {
               </label>
               <Input
                 value={treatmentFacility}
-                onChange={(e) => setTreatmentFacility(e.target.value)}
+                aria-invalid={Boolean(getVisibleFieldError("treatmentFacility"))}
+                onChange={(e) => {
+                  setTreatmentFacility(e.target.value)
+                  markFieldTouched("treatmentFacility")
+                }}
+                onBlur={() => markFieldTouched("treatmentFacility")}
                 placeholder="Clinic name and street address"
-                className="text-xs h-10 rounded-xl"
+                className={`text-xs h-10 rounded-xl ${getVisibleFieldError("treatmentFacility") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
               />
+              {getVisibleFieldError("treatmentFacility") && (
+                <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                  {getVisibleFieldError("treatmentFacility")}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -610,10 +957,20 @@ export function ClaimAlertModule() {
                 </label>
                 <Input
                   value={companyDriver}
-                  onChange={(e) => setCompanyDriver(e.target.value)}
+                  aria-invalid={Boolean(getVisibleFieldError("companyDriver"))}
+                  onChange={(e) => {
+                    setCompanyDriver(e.target.value)
+                    markFieldTouched("companyDriver")
+                  }}
+                  onBlur={() => markFieldTouched("companyDriver")}
                   placeholder="e.g. Miguel Alvarez"
-                  className="text-xs h-10 rounded-xl"
+                  className={`text-xs h-10 rounded-xl ${getVisibleFieldError("companyDriver") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 />
+                {getVisibleFieldError("companyDriver") && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                    {getVisibleFieldError("companyDriver")}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1">
@@ -622,10 +979,20 @@ export function ClaimAlertModule() {
                 </label>
                 <Input
                   value={companyVehicleUnit}
-                  onChange={(e) => setCompanyVehicleUnit(e.target.value)}
+                  aria-invalid={Boolean(getVisibleFieldError("companyVehicleUnit"))}
+                  onChange={(e) => {
+                    setCompanyVehicleUnit(e.target.value)
+                    markFieldTouched("companyVehicleUnit")
+                  }}
+                  onBlur={() => markFieldTouched("companyVehicleUnit")}
                   placeholder="e.g. Ford F-550 Unit #24"
-                  className="text-xs h-10 rounded-xl"
+                  className={`text-xs h-10 rounded-xl ${getVisibleFieldError("companyVehicleUnit") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 />
+                {getVisibleFieldError("companyVehicleUnit") && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                    {getVisibleFieldError("companyVehicleUnit")}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -648,10 +1015,20 @@ export function ClaimAlertModule() {
                 </label>
                 <Input
                   value={otherDriverName}
-                  onChange={(e) => setOtherDriverName(e.target.value)}
+                  aria-invalid={Boolean(getVisibleFieldError("otherDriverName"))}
+                  onChange={(e) => {
+                    setOtherDriverName(e.target.value)
+                    markFieldTouched("otherDriverName")
+                  }}
+                  onBlur={() => markFieldTouched("otherDriverName")}
                   placeholder="e.g. Mark Johnson"
-                  className="text-xs h-10 rounded-xl"
+                  className={`text-xs h-10 rounded-xl ${getVisibleFieldError("otherDriverName") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 />
+                {getVisibleFieldError("otherDriverName") && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                    {getVisibleFieldError("otherDriverName")}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1">
@@ -678,10 +1055,20 @@ export function ClaimAlertModule() {
               </label>
               <Input
                 value={damagedProperty}
-                onChange={(e) => setDamagedProperty(e.target.value)}
+                aria-invalid={Boolean(getVisibleFieldError("damagedProperty"))}
+                onChange={(e) => {
+                  setDamagedProperty(e.target.value)
+                  markFieldTouched("damagedProperty")
+                }}
+                onBlur={() => markFieldTouched("damagedProperty")}
                 placeholder="e.g. Adjacent glass curtain wall, asphalt trench collapse"
-                className="text-xs h-10 rounded-xl"
+                className={`text-xs h-10 rounded-xl ${getVisibleFieldError("damagedProperty") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
               />
+              {getVisibleFieldError("damagedProperty") && (
+                <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                  {getVisibleFieldError("damagedProperty")}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -722,10 +1109,20 @@ export function ClaimAlertModule() {
                 </label>
                 <Input
                   value={machineryName}
-                  onChange={(e) => setMachineryName(e.target.value)}
+                  aria-invalid={Boolean(getVisibleFieldError("machineryName"))}
+                  onChange={(e) => {
+                    setMachineryName(e.target.value)
+                    markFieldTouched("machineryName")
+                  }}
+                  onBlur={() => markFieldTouched("machineryName")}
                   placeholder="e.g. Telehandler Forklift, Scissor Lift"
-                  className="text-xs h-10 rounded-xl"
+                  className={`text-xs h-10 rounded-xl ${getVisibleFieldError("machineryName") ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 />
+                {getVisibleFieldError("machineryName") && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                    {getVisibleFieldError("machineryName")}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1">
@@ -867,6 +1264,24 @@ export function ClaimAlertModule() {
           <span className="text-[10px] font-mono font-bold text-foreground shrink-0">INSTANT DISPATCH</span>
         </div>
       </div>
+
+      {/* Lightbox Dialog for Evidence Photo Preview */}
+      <Dialog open={Boolean(previewPhoto)} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
+        <DialogHeader>
+          <DialogTitle className="text-sm font-bold text-foreground">
+            {previewPhoto?.name || "Evidence Photo"}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="mt-2 rounded-2xl overflow-hidden bg-black/90 flex items-center justify-center max-h-[70vh]">
+          {previewPhoto && (
+            <img
+              src={previewPhoto.uri}
+              alt={previewPhoto.name}
+              className="max-h-[65vh] max-w-full object-contain"
+            />
+          )}
+        </div>
+      </Dialog>
     </div>
   )
 }

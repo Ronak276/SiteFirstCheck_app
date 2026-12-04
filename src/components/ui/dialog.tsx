@@ -39,8 +39,9 @@ function Dialog({ open, onOpenChange, children }: DialogProps) {
       {/* Dialog container */}
       <div className="relative z-50 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-card p-6 shadow-2xl animate-in zoom-in-95 duration-200">
         <button
+          type="button"
           onClick={() => onOpenChange(false)}
-          className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
           aria-label="Close"
         >
           <X className="size-4" />
@@ -57,7 +58,7 @@ function DialogHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col space-y-1.5 text-left mb-4", className)}
+      className={cn("flex flex-col space-y-1.5 text-left mb-4 pr-10", className)}
       {...props}
     />
   )
@@ -69,7 +70,7 @@ function DialogTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h2
-      className={cn("text-lg font-bold tracking-tight text-foreground", className)}
+      className={cn("text-lg font-bold tracking-tight leading-snug break-words text-foreground", className)}
       {...props}
     />
   )

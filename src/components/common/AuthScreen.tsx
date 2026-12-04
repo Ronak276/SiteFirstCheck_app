@@ -8,7 +8,6 @@ import {
   Mail,
   Eye,
   EyeOff,
-  Globe,
   ArrowRight,
   Check,
   KeyRound,
@@ -101,7 +100,12 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
       setIsLoading(false)
       onSuccess?.()
     } catch (err: any) {
-      setAuthErrorMessage(err?.message || "Failed to sign in. Please verify your credentials.")
+      setAuthErrorMessage(
+        err?.message ||
+          (language === "es"
+            ? "No se pudo iniciar sesión. Verifica tus credenciales."
+            : "Failed to sign in. Please verify your credentials.")
+      )
       setIsLoading(false)
     }
   }
@@ -120,7 +124,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
     try {
       const res = await authService.resetPassword(forgotEmail.trim())
       if (res.error) {
-        showToast("Reset Failed", res.error.message, "error")
+        showToast(language === "es" ? "Error al Restablecer" : "Reset Failed", res.error.message, "error")
       } else {
         setIsForgotSuccess(true)
         showToast(
@@ -132,7 +136,12 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
         )
       }
     } catch (err: any) {
-      showToast("Reset Error", err?.message || "Could not send reset instructions", "error")
+      showToast(
+        language === "es" ? "Error al Restablecer" : "Reset Error",
+        err?.message ||
+          (language === "es" ? "No se pudieron enviar las instrucciones" : "Could not send reset instructions"),
+        "error"
+      )
     } finally {
       setIsLoading(false)
     }
@@ -161,7 +170,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
     try {
       const res = await authService.updatePassword(newPassword)
       if (res.error) {
-        showToast("Update Failed", res.error.message, "error")
+        showToast(language === "es" ? "Error al Actualizar" : "Update Failed", res.error.message, "error")
       } else {
         showToast(
           language === "es" ? "Contraseña Actualizada" : "Password Updated",
@@ -174,7 +183,11 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
         setLoginPassword("")
       }
     } catch (err: any) {
-      showToast("Update Error", err?.message || "Failed to update password", "error")
+      showToast(
+        language === "es" ? "Error al Actualizar" : "Update Error",
+        err?.message || (language === "es" ? "No se pudo actualizar la contraseña" : "Failed to update password"),
+        "error"
+      )
     } finally {
       setIsLoading(false)
     }
@@ -197,19 +210,43 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                 Reliable Risk
               </span>
               <span className="text-[9.5px] font-bold text-primary tracking-wider uppercase mt-1 block">
-                Safety Portal
+                {language === "es" ? "Portal de Seguridad" : "Safety Portal"}
               </span>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setLanguage(language === "en" ? "es" : "en")}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/80 bg-muted/40 hover:bg-muted text-[11px] font-bold transition-colors cursor-pointer text-foreground"
+          <div
+            role="group"
+            aria-label="Language selection"
+            className="inline-flex items-center p-0.5 rounded-full border border-border/80 bg-muted/40"
           >
-            <Globe className="size-3 text-primary" />
-            <span>{language === "en" ? "🇲🇽 Español" : "🇺🇸 English"}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setLanguage("en")}
+              aria-pressed={language === "en"}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                language === "en"
+                  ? "bg-primary text-white shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>🇺🇸</span>
+              <span>English</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage("es")}
+              aria-pressed={language === "es"}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                language === "es"
+                  ? "bg-primary text-white shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>🇲🇽</span>
+              <span>Español</span>
+            </button>
+          </div>
         </div>
 
         {/* Title & Subtitle */}
@@ -257,7 +294,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                     required
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="name@company.com"
+                    placeholder={language === "es" ? "nombre@empresa.com" : "name@company.com"}
                     className="pl-10 h-11 text-xs rounded-xl border-border/80 bg-background"
                   />
                 </div>
@@ -369,7 +406,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                       required
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
-                      placeholder="name@company.com"
+                      placeholder={language === "es" ? "nombre@empresa.com" : "name@company.com"}
                       className="pl-10 h-11 text-xs rounded-xl border-border/80 bg-background"
                     />
                   </div>
@@ -422,7 +459,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                     required
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="At least 6 characters"
+                    placeholder={language === "es" ? "Mínimo 6 caracteres" : "At least 6 characters"}
                     className="pl-10 pr-10 h-11 text-xs rounded-xl border-border/80 bg-background"
                   />
                   <button
@@ -446,7 +483,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter your password"
+                    placeholder={language === "es" ? "Vuelve a escribir tu contraseña" : "Re-enter your password"}
                     className="pl-10 h-11 text-xs rounded-xl border-border/80 bg-background"
                   />
                 </div>

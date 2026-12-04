@@ -2,6 +2,7 @@ import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { MOCK_SAVED_SUBCONTRACTORS } from "@/data/mockData"
 import { submissionsService } from "@/services/submissionsService"
+import { validateLegalEntityName, validatePersonName } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -32,7 +33,9 @@ export function SubcontractorCOIModule() {
   } = useApp()
 
   const [subName, setSubName] = React.useState("")
+  const [subNameTouched, setSubNameTouched] = React.useState(false)
   const [subContact, setSubContact] = React.useState("")
+  const [subContactTouched, setSubContactTouched] = React.useState(false)
   const [subEmail, setSubEmail] = React.useState("")
   const [subPhone, setSubPhone] = React.useState("")
   const [trade, setTrade] = React.useState("")
@@ -77,15 +80,30 @@ export function SubcontractorCOIModule() {
 
   const handleSelectSavedSub = (sub: { name: string; contact: string; email: string; phone: string; trade: string }) => {
     setSubName(sub.name)
+    setSubNameTouched(false)
     setSubContact(sub.contact)
+    setSubContactTouched(false)
     setSubEmail(sub.email)
     setSubPhone(sub.phone)
     setTrade(sub.trade)
   }
 
+  const subNameValidation = validateLegalEntityName(subName, "Subcontractor Business Legal Name")
+  const showSubNameError =
+    Boolean(subNameValidation) && (subNameTouched || subName.trim().length > 0)
+  const subContactValidation = validatePersonName(subContact, "Contact Person")
+  const showSubContactError =
+    Boolean(subContactValidation) && (subContactTouched || subContact.trim().length > 0)
+
   const handleSubmit = async () => {
-    if (!subName.trim()) {
-      showToast("Required Field", "Please enter the subcontractor company name.", "error")
+    setSubNameTouched(true)
+    setSubContactTouched(true)
+    if (subNameValidation) {
+      showToast("Invalid Legal Name", subNameValidation, "warning")
+      return
+    }
+    if (subContactValidation) {
+      showToast("Invalid Contact Person", subContactValidation, "warning")
       return
     }
     if (!subEmail.trim() || !subEmail.includes("@")) {
@@ -230,10 +248,21 @@ export function SubcontractorCOIModule() {
             </label>
             <Input
               value={subName}
-              onChange={(e) => setSubName(e.target.value)}
-              className="text-xs h-10 rounded-2xl border-border/80"
+              maxLength={120}
+              aria-invalid={showSubNameError}
+              onChange={(e) => {
+                setSubName(e.target.value)
+                if (!subNameTouched) setSubNameTouched(true)
+              }}
+              onBlur={() => setSubNameTouched(true)}
+              className={`text-xs h-10 rounded-2xl border-border/80 ${showSubNameError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
               placeholder="e.g. Sierra Environmental & Saw Cutting LLC"
             />
+            {showSubNameError && (
+              <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                {subNameValidation}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -244,10 +273,21 @@ export function SubcontractorCOIModule() {
               </label>
               <Input
                 value={subContact}
-                onChange={(e) => setSubContact(e.target.value)}
-                className="text-xs h-10 rounded-2xl border-border/80"
+                maxLength={80}
+                aria-invalid={showSubContactError}
+                onChange={(e) => {
+                  setSubContact(e.target.value)
+                  if (!subContactTouched) setSubContactTouched(true)
+                }}
+                onBlur={() => setSubContactTouched(true)}
+                className={`text-xs h-10 rounded-2xl border-border/80 ${showSubContactError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 placeholder="e.g. Ken Tanaka"
               />
+              {showSubContactError && (
+                <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                  {subContactValidation}
+                </p>
+              )}
             </div>
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
@@ -377,7 +417,12 @@ export function SubcontractorCOIModule() {
         <Button
           type="button"
           onClick={handleSubmit}
-          disabled={isSubmitting || !subName}
+          disabled={
+            isSubmitting ||
+            !subName.trim() ||
+            Boolean(subNameValidation) ||
+            Boolean(subContactValidation)
+          }
           className="w-full h-12 text-xs font-black bg-gradient-to-r from-indigo-600 to-primary hover:from-indigo-700 hover:to-primary/90 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
         >
           <Send className="size-4" />

@@ -16,7 +16,7 @@ ALTER TABLE public.jobsites
 
 -- 3. Support Tickets Table
 CREATE TABLE IF NOT EXISTS public.support_tickets (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   ticket_number TEXT,
   subject TEXT,
   description TEXT,
@@ -40,13 +40,19 @@ CREATE TABLE IF NOT EXISTS public.support_tickets (
 
 -- 4. Support Ticket Messages Table
 CREATE TABLE IF NOT EXISTS public.support_ticket_messages (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   ticket_id TEXT REFERENCES public.support_tickets(id) ON DELETE CASCADE,
   sender_name TEXT,
   sender_role TEXT,
   message TEXT,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Ensure existing tables auto-generate IDs when omitted by clients
+ALTER TABLE public.support_tickets
+  ALTER COLUMN id SET DEFAULT gen_random_uuid()::text;
+ALTER TABLE public.support_ticket_messages
+  ALTER COLUMN id SET DEFAULT gen_random_uuid()::text;
 
 -- Enable RLS & Policies
 ALTER TABLE public.support_tickets ENABLE ROW LEVEL SECURITY;

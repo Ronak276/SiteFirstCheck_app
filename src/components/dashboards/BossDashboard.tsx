@@ -3907,23 +3907,49 @@ export function BossDashboard() {
               </div>
 
               {/* Evidence Photos */}
-              {selectedClaimSub.data?.photosList && selectedClaimSub.data.photosList.length > 0 && (
+              {((Array.isArray(selectedClaimSub.data?.photos) && selectedClaimSub.data.photos.length > 0) ||
+                (Array.isArray(selectedClaimSub.data?.photosList) && selectedClaimSub.data.photosList.length > 0)) && (
                 <div className="p-3 rounded-2xl bg-card border border-border/60 space-y-2">
                   <span className="font-bold text-foreground text-xs flex items-center gap-1.5">
                     <Camera className="size-3.5 text-primary" />
-                    Attached Incident Photos ({selectedClaimSub.data.photosList.length})
+                    Attached Incident Photos (
+                    {selectedClaimSub.data?.photos?.length || selectedClaimSub.data?.photosList?.length || 0})
                   </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {selectedClaimSub.data.photosList.map((photo: string, idx: number) => (
-                      <div
-                        key={idx}
-                        className="p-2 rounded-xl bg-muted/40 border border-border/50 text-[10.5px] text-muted-foreground flex items-center gap-1.5 truncate"
-                      >
-                        <FileCheck className="size-3 text-primary shrink-0" />
-                        <span className="truncate">{photo}</span>
-                      </div>
-                    ))}
-                  </div>
+                  {Array.isArray(selectedClaimSub.data?.photos) && selectedClaimSub.data.photos.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      {selectedClaimSub.data.photos.map((photoUri: string, idx: number) => {
+                        const label = selectedClaimSub.data?.photosList?.[idx] || `Evidence Photo #${idx + 1}`
+                        return (
+                          <a
+                            key={idx}
+                            href={photoUri}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-xl bg-muted/40 border border-border/50 overflow-hidden block group"
+                          >
+                            <img
+                              src={photoUri}
+                              alt={label}
+                              className="w-full h-24 object-cover group-hover:scale-105 transition-transform"
+                            />
+                            <p className="p-1.5 text-[10px] text-muted-foreground truncate">{label}</p>
+                          </a>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      {selectedClaimSub.data.photosList.map((photo: string, idx: number) => (
+                        <div
+                          key={idx}
+                          className="p-2 rounded-xl bg-muted/40 border border-border/50 text-[10.5px] text-muted-foreground flex items-center gap-1.5 truncate"
+                        >
+                          <FileCheck className="size-3 text-primary shrink-0" />
+                          <span className="truncate">{photo}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

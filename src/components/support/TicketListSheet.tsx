@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   RefreshCw,
   Search,
+  X,
 } from "lucide-react"
 import type { TicketStatus, SupportTicket } from "@/types/ticket"
 
@@ -75,14 +76,24 @@ export function TicketListSheet() {
         {/* Search & Actions Bar */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={language === "es" ? "Buscar por tema u obra..." : "Search tickets or site..."}
-              className="w-full h-9 pl-8 pr-3 text-xs bg-muted/40 border border-border/70 rounded-xl focus:outline-hidden focus:border-primary text-foreground"
+              className={`w-full h-9 pl-8 ${searchQuery ? "pr-9" : "pr-3"} text-xs bg-muted/40 border border-border/70 rounded-xl focus:outline-hidden focus:border-primary text-foreground`}
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            )}
           </div>
 
           <Button

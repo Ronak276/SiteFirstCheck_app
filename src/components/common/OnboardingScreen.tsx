@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Sparkles,
   ArrowRight,
-  Globe,
 } from "lucide-react"
 
 interface OnboardingScreenProps {
@@ -78,14 +77,38 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
     <div className="fixed inset-0 z-40 flex flex-col justify-between bg-background text-foreground select-none overflow-hidden animate-in fade-in duration-300">
       {/* Top Header: Language Switcher + Skip Button */}
       <div className="flex items-center justify-between p-4 z-10">
-        <button
-          type="button"
-          onClick={() => setLanguage(language === "en" ? "es" : "en")}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted/60 hover:bg-muted text-foreground text-xs font-bold border border-border/60 transition-all cursor-pointer"
+        <div
+          role="group"
+          aria-label="Language selection"
+          className="inline-flex items-center p-0.5 rounded-full bg-muted/60 border border-border/60"
         >
-          <Globe className="size-3.5 text-primary" />
-          <span>{language === "en" ? "Español" : "English"}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setLanguage("en")}
+            aria-pressed={language === "en"}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              language === "en"
+                ? "bg-primary text-white shadow-2xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <span>🇺🇸</span>
+            <span>English</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setLanguage("es")}
+            aria-pressed={language === "es"}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              language === "es"
+                ? "bg-primary text-white shadow-2xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <span>🇲🇽</span>
+            <span>Español</span>
+          </button>
+        </div>
 
         <button
           type="button"

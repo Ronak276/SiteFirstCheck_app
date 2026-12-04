@@ -51,6 +51,7 @@ export function AddEquipmentModule() {
   const [classification, setClassification] = React.useState("Earthmoving / Skid Steer")
   const [unitNumber, setUnitNumber] = React.useState("SKID-CAT-289")
   const [year, setYear] = React.useState("2023")
+  const [yearTouched, setYearTouched] = React.useState(false)
   const [make, setMake] = React.useState("Caterpillar")
   const [model, setModel] = React.useState("289D3 Compact Track Loader")
   const [vinSerial, setVinSerial] = React.useState("CAT0289DJ830219")
@@ -193,8 +194,31 @@ export function AddEquipmentModule() {
     }
   }
 
+  const maxValidYear = new Date().getFullYear() + 1
+  const yearValidation = React.useMemo(() => {
+    const trimmed = year.trim()
+    if (!trimmed) {
+      return "Please enter the equipment model year."
+    }
+    if (!/^\d+$/.test(trimmed)) {
+      return "Year must contain only numeric digits (e.g., 2023)."
+    }
+    const numericYear = Number(trimmed)
+    if (trimmed.length !== 4 || numericYear < 1950 || numericYear > maxValidYear) {
+      return `Please enter a valid 4-digit year between 1950 and ${maxValidYear}.`
+    }
+    return null
+  }, [year, maxValidYear])
+  const showYearError = Boolean(yearValidation) && (yearTouched || year.trim().length > 0)
+
   // Final Submission Handler
   const handleSubmit = async () => {
+    if (yearValidation) {
+      setYearTouched(true)
+      setCurrentStep(2)
+      showToast("Invalid Equipment Year", yearValidation, "warning")
+      return
+    }
     if (!isDisclaimerChecked) {
       showToast(
         "Disclaimer Required",
@@ -248,8 +272,8 @@ export function AddEquipmentModule() {
   }
 
   // Helper validation for steps
-  const canProceedFromStep1 = true // allows smooth progression even if photo is optional or pending
-  const canProceedFromStep2 = unitNumber.trim().length > 0 && vinSerial.trim().length > 0
+  const canProceedFromStep2 =
+    unitNumber.trim().length > 0 && vinSerial.trim().length > 0 && !yearValidation
 
   return (
     <div className="px-4 py-3 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
@@ -324,7 +348,16 @@ export function AddEquipmentModule() {
           {/* Step 3 Pill */}
           <button
             type="button"
-            onClick={() => setCurrentStep(3)}
+            onClick={() => {
+              if (!canProceedFromStep2) {
+                setYearTouched(true)
+                if (yearValidation) {
+                  showToast("Invalid Equipment Year", yearValidation, "warning")
+                }
+                return
+              }
+              setCurrentStep(3)
+            }}
             className={`py-2 px-2 rounded-xl flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer ${
               currentStep === 3
                 ? "bg-primary text-white shadow-xs font-black"
@@ -582,40 +615,54 @@ export function AddEquipmentModule() {
               </div>
 
               {/* Year, Make, Model */}
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                    Year:
-                  </label>
-                  <Input
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                    className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
-                    placeholder="2024"
-                  />
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                      Year:
+                    </label>
+                    <Input
+                      value={year}
+                      inputMode="numeric"
+                      maxLength={12}
+                      aria-invalid={showYearError}
+                      onChange={(e) => {
+                        setYear(e.target.value)
+                        if (!yearTouched) setYearTouched(true)
+                      }}
+                      onBlur={() => setYearTouched(true)}
+                      className={`text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors ${showYearError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                      placeholder="2024"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                      Make:
+                    </label>
+                    <Input
+                      value={make}
+                      onChange={(e) => setMake(e.target.value)}
+                      className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                      placeholder="Caterpillar"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted-foreground block mb-1">
+                      Model:
+                    </label>
+                    <Input
+                      value={model}
+                      onChange={(e) => setModel(e.target.value)}
+                      className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                      placeholder="289D3"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                    Make:
-                  </label>
-                  <Input
-                    value={make}
-                    onChange={(e) => setMake(e.target.value)}
-                    className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
-                    placeholder="Caterpillar"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                    Model:
-                  </label>
-                  <Input
-                    value={model}
-                    onChange={(e) => setModel(e.target.value)}
-                    className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
-                    placeholder="289D3"
-                  />
-                </div>
+                {showYearError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                    {yearValidation}
+                  </p>
+                )}
               </div>
 
               {/* Serial / VIN Code */}

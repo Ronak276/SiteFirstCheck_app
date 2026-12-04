@@ -8,6 +8,18 @@ import type {
   TicketPriority,
 } from "@/types/ticket"
 
+/** Generate a UUID compatible with both TEXT and UUID primary key columns in Supabase. */
+function generateRecordId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === "x" ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
 export const ticketService = {
   /**
    * Fetch tickets from Supabase database matching active schema
@@ -93,6 +105,7 @@ export const ticketService = {
       const ticketNumber = `TKT-${Math.floor(1000 + Math.random() * 9000)}`
 
       const newTicket = {
+        id: generateRecordId(),
         ticket_number: ticketNumber,
         subject: dto.subject,
         description: dto.description,
@@ -197,6 +210,7 @@ export const ticketService = {
 
     try {
       const newMessage = {
+        id: generateRecordId(),
         ticket_id: params.ticket_id,
         sender_name: params.sender_name,
         sender_role: params.sender_role,

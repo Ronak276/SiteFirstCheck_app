@@ -1,6 +1,7 @@
 import React, { useState } from "react"
 import { useApp } from "@/context/AppContext"
 import { coiService } from "@/services/coiService"
+import { validateLegalEntityName } from "@/lib/utils"
 import { downloadAcord25Pdf } from "@/lib/acord25Generator"
 import type { CoiRequestRecord } from "@/types"
 import {
@@ -39,6 +40,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
 
   // Form State
   const [holderName, setHolderName] = useState(activeJob?.gcCompany || "")
+  const [holderNameTouched, setHolderNameTouched] = useState(false)
   const [holderAddress, setHolderAddress] = useState(
     activeJob?.cityStateZip ? `${activeJob.address}, ${activeJob.cityStateZip}` : ""
   )
@@ -93,11 +95,16 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
     setIsLoadingHistory(false)
   }
 
+  const holderNameValidation = validateLegalEntityName(holderName)
+  const showHolderNameError =
+    Boolean(holderNameValidation) && (holderNameTouched || holderName.trim().length > 0)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setHolderNameTouched(true)
 
-    if (!holderName.trim()) {
-      showToast("Missing Holder Name", "Please enter the Client or General Contractor company name.", "error")
+    if (holderNameValidation) {
+      showToast("Invalid Legal Name", holderNameValidation, "warning")
       return
     }
     if (!holderEmail.trim() || !holderEmail.includes("@")) {
@@ -276,11 +283,22 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
                 </label>
                 <Input
                   required
+                  maxLength={120}
+                  aria-invalid={showHolderNameError}
                   placeholder="e.g. Turner Construction Company"
                   value={holderName}
-                  onChange={(e) => setHolderName(e.target.value)}
-                  className="text-xs h-9"
+                  onChange={(e) => {
+                    setHolderName(e.target.value)
+                    if (!holderNameTouched) setHolderNameTouched(true)
+                  }}
+                  onBlur={() => setHolderNameTouched(true)}
+                  className={`text-xs h-9 ${showHolderNameError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 />
+                {showHolderNameError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive">
+                    {holderNameValidation}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1">

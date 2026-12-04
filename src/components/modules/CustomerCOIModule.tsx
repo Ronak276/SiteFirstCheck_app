@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { coiService } from "@/services/coiService"
+import { validateLegalEntityName } from "@/lib/utils"
 import { downloadAcord25Pdf } from "@/lib/acord25Generator"
 import type { CoiRequestRecord } from "@/types"
 import { Button } from "@/components/ui/button"
@@ -45,6 +46,7 @@ export function CustomerCOIModule() {
 
   // Form State - dynamically seeded from the active jobsite from Supabase
   const [holderName, setHolderName] = React.useState(activeJob.gcCompany || "")
+  const [holderNameTouched, setHolderNameTouched] = React.useState(false)
   const [holderAddress, setHolderAddress] = React.useState(
     activeJob.address && activeJob.cityStateZip
       ? `${activeJob.address}, ${activeJob.cityStateZip}`
@@ -79,6 +81,7 @@ export function CustomerCOIModule() {
   React.useEffect(() => {
     if (activeJob) {
       setHolderName(activeJob.gcCompany || "")
+      setHolderNameTouched(false)
       setHolderAddress(
         activeJob.address && activeJob.cityStateZip
           ? `${activeJob.address}, ${activeJob.cityStateZip}`
@@ -114,9 +117,14 @@ export function CustomerCOIModule() {
     setCcList(ccList.filter((e) => e !== email))
   }
 
+  const holderNameValidation = validateLegalEntityName(holderName)
+  const showHolderNameError =
+    Boolean(holderNameValidation) && (holderNameTouched || holderName.trim().length > 0)
+
   const handleSubmitCOI = async () => {
-    if (!holderName.trim()) {
-      showToast("Required Field", "Please specify the Certificate Holder (GC/Client).", "error")
+    setHolderNameTouched(true)
+    if (holderNameValidation) {
+      showToast("Invalid Legal Name", holderNameValidation, "warning")
       return
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -383,10 +391,20 @@ export function CustomerCOIModule() {
               <Input
                 value={holderName}
                 maxLength={120}
-                onChange={(e) => setHolderName(e.target.value)}
+                aria-invalid={showHolderNameError}
+                onChange={(e) => {
+                  setHolderName(e.target.value)
+                  if (!holderNameTouched) setHolderNameTouched(true)
+                }}
+                onBlur={() => setHolderNameTouched(true)}
                 placeholder="e.g. Hensel Phelps Construction"
-                className="text-xs h-10 rounded-xl"
+                className={`text-xs h-10 rounded-xl ${showHolderNameError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
               />
+              {showHolderNameError && (
+                <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                  {holderNameValidation}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1">
@@ -598,7 +616,7 @@ export function CustomerCOIModule() {
             <Button
               type="button"
               onClick={handleSubmitCOI}
-              disabled={isSubmitting || !holderName || !deliveryEmail}
+              disabled={isSubmitting || !holderName.trim() || Boolean(holderNameValidation) || !deliveryEmail.trim()}
               className="w-full h-12 text-sm font-black bg-primary hover:bg-primary/90 text-primary-foreground shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
             >
               {isSubmitting ? (

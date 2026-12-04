@@ -543,8 +543,18 @@ export function SupportDeskScreen() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by topic, site, or author..."
-              className="w-full h-9 pl-8 pr-3 text-xs bg-card border border-border/80 rounded-xl text-foreground focus:outline-hidden focus:border-primary placeholder:text-muted-foreground/70"
+              className={`w-full h-9 pl-8 ${searchQuery ? "pr-9" : "pr-3"} text-xs bg-card border border-border/80 rounded-xl text-foreground focus:outline-hidden focus:border-primary placeholder:text-muted-foreground/70`}
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            )}
           </div>
 
           <button

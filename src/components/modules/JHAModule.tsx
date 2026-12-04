@@ -80,7 +80,9 @@ export function JHAModule() {
   const [ppeList, setPpeList] = React.useState<string[]>([])
   const [controls, setControls] = React.useState<string[]>([])
   const [newHazard, setNewHazard] = React.useState("")
+  const [hazardError, setHazardError] = React.useState("")
   const [newControl, setNewControl] = React.useState("")
+  const [controlError, setControlError] = React.useState("")
   const [signatureData, setSignatureData] = React.useState("")
   const [showQRModal, setShowQRModal] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -148,28 +150,69 @@ export function JHAModule() {
     setHazards([...tpl.hazards])
     setPpeList([...tpl.requiredPPE])
     setControls([...tpl.controlMeasures])
+    setHazardError("")
+    setControlError("")
+  }
+
+  /** Validate length and case-insensitive uniqueness before appending a custom JHA entry. */
+  const addUniqueEntry = ({
+    rawValue,
+    items,
+    setItems,
+    setInput,
+    setError,
+    label,
+  }: {
+    rawValue: string
+    items: string[]
+    setItems: React.Dispatch<React.SetStateAction<string[]>>
+    setInput: React.Dispatch<React.SetStateAction<string>>
+    setError: React.Dispatch<React.SetStateAction<string>>
+    label: string
+  }) => {
+    const trimmed = rawValue.trim()
+    if (!trimmed) return
+
+    if (trimmed.length > 160) {
+      const msg = `Please keep ${label.toLowerCase()} description under 160 characters.`
+      setError(msg)
+      showToast(`${label} Description Too Long`, msg, "warning")
+      return
+    }
+
+    const isDuplicate = items.some((item) => item.trim().toLowerCase() === trimmed.toLowerCase())
+    if (isDuplicate) {
+      const msg = `"${trimmed}" is already in the ${label.toLowerCase()} list.`
+      setError(msg)
+      showToast(`Duplicate ${label}`, msg, "warning")
+      return
+    }
+
+    setError("")
+    setItems((prev) => [...prev, trimmed])
+    setInput("")
   }
 
   const handleAddHazard = () => {
-    if (newHazard.trim()) {
-      if (newHazard.trim().length > 160) {
-        showToast("Hazard Description Too Long", "Please keep hazard description under 160 characters.", "warning")
-        return
-      }
-      setHazards((prev) => [...prev, newHazard.trim()])
-      setNewHazard("")
-    }
+    addUniqueEntry({
+      rawValue: newHazard,
+      items: hazards,
+      setItems: setHazards,
+      setInput: setNewHazard,
+      setError: setHazardError,
+      label: "Hazard",
+    })
   }
 
   const handleAddControl = () => {
-    if (newControl.trim()) {
-      if (newControl.trim().length > 160) {
-        showToast("Control Description Too Long", "Please keep control measure description under 160 characters.", "warning")
-        return
-      }
-      setControls((prev) => [...prev, newControl.trim()])
-      setNewControl("")
-    }
+    addUniqueEntry({
+      rawValue: newControl,
+      items: controls,
+      setItems: setControls,
+      setInput: setNewControl,
+      setError: setControlError,
+      label: "Control",
+    })
   }
 
   const attendingCrew = crew.filter((w) => activeCrewIds.includes(w.id))
@@ -693,7 +736,10 @@ export function JHAModule() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setHazards((prev) => prev.filter((_, idx) => idx !== i))}
+                        onClick={() => {
+                          setHazards((prev) => prev.filter((_, idx) => idx !== i))
+                          setHazardError("")
+                        }}
                         className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors cursor-pointer"
                       >
                         <Trash2 className="size-3.5" />
@@ -701,23 +747,34 @@ export function JHAModule() {
                     </div>
                   ))}
 
-                  <div className="flex items-center gap-2 pt-1">
-                    <Input
-                      placeholder="Add custom activity hazard..."
-                      value={newHazard}
-                      maxLength={160}
-                      onChange={(e) => setNewHazard(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault()
-                          handleAddHazard()
-                        }
-                      }}
-                      className="text-xs h-10 rounded-2xl"
-                    />
-                    <Button type="button" size="sm" onClick={handleAddHazard} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
-                      <Plus className="size-3.5" /> Add
-                    </Button>
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Add custom activity hazard..."
+                        value={newHazard}
+                        maxLength={160}
+                        aria-invalid={Boolean(hazardError)}
+                        onChange={(e) => {
+                          setNewHazard(e.target.value)
+                          if (hazardError) setHazardError("")
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault()
+                            handleAddHazard()
+                          }
+                        }}
+                        className={`text-xs h-10 rounded-2xl ${hazardError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                      />
+                      <Button type="button" size="sm" onClick={handleAddHazard} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
+                        <Plus className="size-3.5" /> Add
+                      </Button>
+                    </div>
+                    {hazardError && (
+                      <p role="alert" className="text-[11px] font-medium text-destructive px-1">
+                        {hazardError}
+                      </p>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -771,7 +828,10 @@ export function JHAModule() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setControls((prev) => prev.filter((_, idx) => idx !== i))}
+                        onClick={() => {
+                          setControls((prev) => prev.filter((_, idx) => idx !== i))
+                          setControlError("")
+                        }}
                         className="text-muted-foreground hover:text-destructive p-1 shrink-0 transition-colors cursor-pointer"
                       >
                         <Trash2 className="size-3.5" />
@@ -779,23 +839,34 @@ export function JHAModule() {
                     </div>
                   ))}
 
-                  <div className="flex items-center gap-2 pt-1">
-                    <Input
-                      placeholder="Add custom engineering control..."
-                      value={newControl}
-                      maxLength={160}
-                      onChange={(e) => setNewControl(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault()
-                          handleAddControl()
-                        }
-                      }}
-                      className="text-xs h-10 rounded-2xl"
-                    />
-                    <Button type="button" size="sm" onClick={handleAddControl} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
-                      <Plus className="size-3.5" /> Add
-                    </Button>
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Add custom engineering control..."
+                        value={newControl}
+                        maxLength={160}
+                        aria-invalid={Boolean(controlError)}
+                        onChange={(e) => {
+                          setNewControl(e.target.value)
+                          if (controlError) setControlError("")
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault()
+                            handleAddControl()
+                          }
+                        }}
+                        className={`text-xs h-10 rounded-2xl ${controlError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                      />
+                      <Button type="button" size="sm" onClick={handleAddControl} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
+                        <Plus className="size-3.5" /> Add
+                      </Button>
+                    </div>
+                    {controlError && (
+                      <p role="alert" className="text-[11px] font-medium text-destructive px-1">
+                        {controlError}
+                      </p>
+                    )}
                   </div>
                 </CardContent>
               </Card>
