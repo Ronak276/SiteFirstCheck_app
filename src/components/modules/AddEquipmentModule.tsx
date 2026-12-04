@@ -56,7 +56,7 @@ export function AddEquipmentModule() {
   const [model, setModel] = React.useState("289D3 Compact Track Loader")
   const [vinSerial, setVinSerial] = React.useState("CAT0289DJ830219")
   const [estimatedValue, setEstimatedValue] = React.useState("85000")
-  const [ownership, setOwnership] = React.useState<"owned" | "rented" | "sub">("rented")
+  const [ownership, setOwnership] = React.useState<"owned" | "rented">("rented")
 
   // Real Photo Upload States
   const [platePhotoUri, setPlatePhotoUri] = React.useState<string | null>(null)
@@ -707,7 +707,7 @@ export function AddEquipmentModule() {
                 <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
                   Ownership & Responsibility:
                 </label>
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-muted/60 text-xs border border-border/60">
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-muted/60 text-xs border border-border/60">
                   <button
                     type="button"
                     onClick={() => setOwnership("owned")}
@@ -729,17 +729,6 @@ export function AddEquipmentModule() {
                     }`}
                   >
                     Rented / Leased
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOwnership("sub")}
-                    className={`py-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
-                      ownership === "sub"
-                        ? "bg-background text-foreground shadow-xs ring-1 ring-border/80"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Subcontractor
                   </button>
                 </div>
               </div>
@@ -785,7 +774,7 @@ export function AddEquipmentModule() {
                 <h3 className="text-sm font-black text-foreground">{fullMakeModel}</h3>
               </div>
               <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30 text-[9px] font-bold">
-                {ownership === "rented" ? "Rented Unit" : ownership === "owned" ? "Company Fleet" : "Subcontractor"}
+                {ownership === "rented" ? "Rented Unit" : "Company Fleet"}
               </Badge>
             </div>
 
@@ -802,16 +791,17 @@ export function AddEquipmentModule() {
               </div>
             </div>
 
-            {/* Attached Photo Evidence Badges */}
-            <div className="p-2.5 rounded-2xl bg-muted/30 border border-border/40 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Camera className="size-3.5 text-primary" />
-                <span className="text-xs font-semibold text-foreground">Attached Photo Evidence:</span>
+            {platePhotoUri && (
+              <div className="p-2.5 rounded-2xl bg-muted/30 border border-border/40 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Camera className="size-3.5 text-primary" />
+                  <span className="text-xs font-semibold text-foreground">Attached Photo Evidence:</span>
+                </div>
+                <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] font-bold">
+                  Plate Attached
+                </Badge>
               </div>
-              <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] font-bold">
-                {platePhotoUri ? "Plate Photo Attached ✓" : "Plate Attached"}
-              </Badge>
-            </div>
+            )}
           </div>
 
           {/* Card B: EXHIBIT A8 COMPLIANT Underwriting Non-Binding Review Notice */}
@@ -839,7 +829,7 @@ export function AddEquipmentModule() {
                 className="mt-0.5 size-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500 cursor-pointer"
               />
               <span className="text-xs font-bold text-foreground leading-snug">
-                I understand and acknowledge that insurance coverage is <span className="underline uppercase text-amber-700 dark:text-amber-400">NOT bound</span> until reviewed and confirmed by John Grace at Reliable Risk Management.
+                This request goes to the broker for review. Submitting does not bind coverage.
               </span>
             </label>
           </div>
