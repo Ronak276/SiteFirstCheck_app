@@ -106,18 +106,10 @@ export const toolboxService = {
   },
 
   /**
-   * Fetch company-wide weekly Toolbox Talk schedule & lock settings
+   * Fetch company-wide weekly Toolbox Talk lock settings
    */
-  async fetchScheduleConfig(): Promise<{
-    scheduleDay: string
-    enforceDayOfWeek: boolean
-    oneTalkPerWeek: boolean
-  }> {
-    const fallback = {
-      scheduleDay: "Friday",
-      enforceDayOfWeek: true,
-      oneTalkPerWeek: true,
-    }
+  async fetchWeeklyLockConfig(): Promise<{ oneTalkPerWeek: boolean }> {
+    const fallback = { oneTalkPerWeek: true }
 
     if (!isSupabaseConfigured) return fallback
 
@@ -134,12 +126,10 @@ export const toolboxService = {
 
       const conf = data.emergency_hospital
       return {
-        scheduleDay: conf.scheduleDay || "Friday",
-        enforceDayOfWeek: conf.enforceDayOfWeek !== false,
         oneTalkPerWeek: conf.oneTalkPerWeek !== false,
       }
     } catch (err) {
-      console.error("[toolboxService] Error fetching schedule config:", err)
+      console.error("[toolboxService] Error fetching weekly lock config:", err)
       return fallback
     }
   },

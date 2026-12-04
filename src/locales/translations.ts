@@ -49,8 +49,6 @@ export const TRANSLATIONS = {
     modToolboxSub: "26 Trade Topics & Crew Meeting Log",
     modChecklist: "Daily Safety Checklist",
     modChecklistSub: "2-Page Inspection & Boss Notification",
-    modJHA: "JHA / Pre-Task Plan",
-    modJHASub: "Activity Hazard Analysis & Controls",
     
     modHazard: "Near-Miss / Hazard",
     modHazardSub: "Photo, AI Category & Immediate Fix",
@@ -139,8 +137,6 @@ export const TRANSLATIONS = {
     modToolboxSub: "26 Temas del Oficio y Registro",
     modChecklist: "Checklist Diario de Seguridad",
     modChecklistSub: "Inspección de 2 Páginas y Aviso al Jefe",
-    modJHA: "Plan JHA / Tareas Previas",
-    modJHASub: "Análisis de Peligros y Medidas",
 
     modHazard: "Cuasi-Accidente / Peligro",
     modHazardSub: "Foto, Categoría IA y Corrección",

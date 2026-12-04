@@ -58,7 +58,7 @@ export function NearMissModule() {
   )
 
   // Intake Form States
-  const [hazardCategory, setHazardCategory] = React.useState("Fall Hazard / Unprotected Opening")
+  const [hazardCategory, setHazardCategory] = React.useState("")
   const [isDropdownOpen, setIsDropdownOpen] = React.useState(false)
 
   const categories = [
@@ -69,7 +69,10 @@ export function NearMissModule() {
     "Chemical / Silica Exposure",
     "Scaffolding / Ladder Defect",
     "Excavation / Cave-in Risk",
-    "PPE Deficiency / Hot Work",
+    "PPE Deficiency",
+    "Hot Work",
+    "Heat or Severe Weather",
+    "Other / Unsure",
   ]
 
   const [severity, setSeverity] = React.useState<"low" | "medium" | "high" | "critical">("medium")
@@ -216,6 +219,7 @@ export function NearMissModule() {
   }
 
   const handleLoadSample = () => {
+    setHazardCategory("Fall Hazard / Unprotected Opening")
     setDescription(
       "Unsecured 3/4-inch plywood cover over 2x2 ft HVAC duct opening was displaced by forklift traffic. Worker almost stepped through."
     )
@@ -240,8 +244,19 @@ export function NearMissModule() {
   }
 
   const handleSubmit = async () => {
+    if (!hazardCategory) {
+      showToast("Hazard Category Required", "Please select a hazard category.", "warning")
+      return
+    }
+
     if (!description.trim()) {
-      showToast("Description Required", "Please enter a description of the observed near-miss.", "warning")
+      showToast(
+        hazardCategory === "Other / Unsure" ? "Hazard Description Required" : "Description Required",
+        hazardCategory === "Other / Unsure"
+          ? "Please describe the hazard when selecting Other / Unsure."
+          : "Please enter a description of the observed near-miss.",
+        "warning"
+      )
       return
     }
 
@@ -290,7 +305,7 @@ export function NearMissModule() {
         resolvedInField ? "Near-Miss Logged & Remediation Synced" : "Hazard Escalated to Boss",
         resolvedInField
           ? "Proactive hazard mitigation recorded and counted toward jobsite safety score."
-          : "Work order alert dispatched to Company Boss and Project Superintendent.",
+          : "Hazard alert dispatched to the Safety Team, Company Boss, and Project Superintendent.",
         "success"
       )
 
@@ -506,7 +521,12 @@ export function NearMissModule() {
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   className="flex items-center justify-between p-3 rounded-2xl border border-border/80 bg-background text-xs font-semibold text-foreground cursor-pointer hover:border-primary/50 transition-all"
                 >
-                  <span>{hazardCategory}</span>
+                  <span className={hazardCategory ? "" : "text-muted-foreground"}>
+                    {hazardCategory ||
+                      (language === "es"
+                        ? "Selecciona una categoría de peligro"
+                        : "Select a hazard category")}
+                  </span>
                   <ChevronDown className="size-4 text-muted-foreground" />
                 </div>
 
@@ -602,7 +622,7 @@ export function NearMissModule() {
             <p className="text-[11px] text-muted-foreground leading-normal px-1">
               {resolvedInField
                 ? "Select if you and your crew already neutralized the hazard (e.g., covered the hole, tagged cord)."
-                : "Select if you require contractor work orders, specialized scaffolding crew, or boss intervention."}
+                : "Select if you require contractor work orders, specialized scaffolding crew, or boss intervention. No after photo is required."}
             </p>
           </div>
 
@@ -618,7 +638,7 @@ export function NearMissModule() {
                 </h3>
               </div>
               <span className="text-[10px] font-semibold text-muted-foreground bg-muted/70 px-2 py-0.5 rounded-full border border-border/50">
-                {resolvedInField ? "Before & After" : "Hazard Condition"}
+                {resolvedInField ? "Before & After" : "Before Photo Only"}
               </span>
             </div>
 
@@ -928,7 +948,8 @@ export function NearMissModule() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-semibold text-muted-foreground">
-                    Observation Description <span className="text-rose-500">*</span>:
+                    {hazardCategory === "Other / Unsure" ? "Describe the hazard" : "Observation Description"}{" "}
+                    <span className="text-rose-500">*</span>:
                   </label>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] text-muted-foreground font-mono">
@@ -950,7 +971,12 @@ export function NearMissModule() {
                   value={description}
                   maxLength={600}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe what occurred, exact location/gate, and what unsafe condition was observed..."
+                  placeholder={
+                    hazardCategory === "Other / Unsure"
+                      ? "Describe the hazard, where it occurred, and what was observed..."
+                      : "Describe what occurred, exact location/gate, and what unsafe condition was observed..."
+                  }
+                  required
                   className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
                   rows={2.5}
                 />
@@ -1014,7 +1040,7 @@ export function NearMissModule() {
                 {isSubmitting
                   ? "Transmitting..."
                   : resolvedInField
-                  ? "Submit Remediated Near-Miss Report"
+                  ? "Submit Near-Miss Report"
                   : "Escalate Hazard to Boss & Management"}
               </span>
             </Button>

@@ -69,14 +69,10 @@ export function ToolboxTalkModule() {
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [customNotes, setCustomNotes] = React.useState("")
   const [activeTab, setActiveTab] = React.useState<"details" | "attendance" | "sign">("details")
-  // Weekly Schedule & Site Lock State
+  // Weekly Site Lock State
   const [scheduleConfig, setScheduleConfig] = React.useState<{
-    scheduleDay: string
-    enforceDayOfWeek: boolean
     oneTalkPerWeek: boolean
   }>({
-    scheduleDay: "Friday",
-    enforceDayOfWeek: true,
     oneTalkPerWeek: true,
   })
   const [siteWeeklyRecord, setSiteWeeklyRecord] = React.useState<{
@@ -102,18 +98,18 @@ export function ToolboxTalkModule() {
       mounted = false
     }
   }, [])
-  // 1b. Fetch Schedule & Verify Site Weekly Submission Status
+  // 1b. Fetch Weekly Lock Settings & Verify Site Submission Status
   React.useEffect(() => {
     let mounted = true
     async function verifyWeeklyLock() {
       setIsLoadingLockStatus(true)
       try {
         const [config, checkResult] = await Promise.all([
-          toolboxService.fetchScheduleConfig(),
+          toolboxService.fetchWeeklyLockConfig(),
           toolboxService.checkSiteWeeklySubmission(activeJob.id),
         ])
         if (mounted) {
-          setScheduleConfig(config)
+          setScheduleConfig({ oneTalkPerWeek: config.oneTalkPerWeek })
           setSiteWeeklyRecord(checkResult)
         }
       } catch (err) {
@@ -130,19 +126,8 @@ export function ToolboxTalkModule() {
 
 
 
-  // Check if today matches the admin scheduled day
-  const isScheduledDayToday = React.useMemo(() => {
-    if (!scheduleConfig.scheduleDay || scheduleConfig.scheduleDay === "Any") return true
-    const currentDayName = new Date().toLocaleDateString("en-US", { weekday: "long" })
-    return currentDayName.toLowerCase() === scheduleConfig.scheduleDay.toLowerCase()
-  }, [scheduleConfig.scheduleDay])
-
   const isLockedForSite = Boolean(
     scheduleConfig.oneTalkPerWeek && siteWeeklyRecord.isCompletedThisWeek
-  )
-
-  const isLockedForDay = Boolean(
-    scheduleConfig.enforceDayOfWeek && !isScheduledDayToday && !isLockedForSite
   )
 
 
@@ -381,7 +366,7 @@ export function ToolboxTalkModule() {
 
       {/* Main Content Area */}
       <div className="space-y-4">
-        {/* TOP STATUS ALERT BANNER (If Locked for Site or Day, show banner above topics) */}
+        {/* TOP STATUS ALERT BANNER (If locked for the site, show banner above topics) */}
         {isLockedForSite && (
           <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3 shadow-2xs">
             <div className="flex items-start gap-3">
@@ -424,22 +409,6 @@ export function ToolboxTalkModule() {
                 </Button>
               </div>
             )}
-          </div>
-        )}
-
-        {isLockedForDay && (
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 flex items-center gap-3">
-            <div className="size-8 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <Lock className="size-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-foreground">
-                Scheduled for {scheduleConfig.scheduleDay}s Only
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                Topics are locked for attendance until {scheduleConfig.scheduleDay}.
-              </div>
-            </div>
           </div>
         )}
 
@@ -527,7 +496,7 @@ export function ToolboxTalkModule() {
                       key={topic.id}
                       onClick={() => {
                         const isCompleted = isTopicCompletedThisWeek(topic);
-                        const isLocked = isLockedForSite || isLockedForDay;
+                        const isLocked = isLockedForSite;
 
                         // Agar completed topic hai -> Details & Signed PDF open karne do
                         if (isCompleted) {
@@ -539,9 +508,7 @@ export function ToolboxTalkModule() {
                         if (isLocked) {
                           showToast(
                             "Topic Locked",
-                            isLockedForSite
-                              ? "A safety talk has already been completed for this jobsite this week."
-                              : `Toolbox Talks are scheduled for ${scheduleConfig.scheduleDay}s only.`,
+                            "A safety talk has already been completed for this jobsite this week.",
                             "warning"
                           );
                           return;
@@ -551,7 +518,7 @@ export function ToolboxTalkModule() {
                       }}
                       className={`group rounded-2xl border p-3 transition-all active:scale-[0.99] shadow-2xs flex items-center justify-between gap-3 ${isTopicCompletedThisWeek(topic)
                           ? "border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-500/60 cursor-pointer"
-                          : isLockedForSite || isLockedForDay
+                          : isLockedForSite
                             ? "border-border/60 bg-muted/20 opacity-70 cursor-not-allowed"
                             : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/15 cursor-pointer"
                         }`}
@@ -586,7 +553,7 @@ export function ToolboxTalkModule() {
                             <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
                             Completed
                           </span>
-                        ) : isLockedForSite || isLockedForDay ? (
+                        ) : isLockedForSite ? (
                           <span className="text-[10px] font-semibold text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap">
                             <Lock className="size-2.5 text-muted-foreground" />
                             Locked

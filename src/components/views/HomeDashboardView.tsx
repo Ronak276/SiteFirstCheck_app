@@ -32,6 +32,26 @@ import {
 
 type TaskStatus = "Start" | "Resume" | "Complete"
 
+const TOOLBOX_TALK_WEEKDAYS = [
+  { value: "Monday", labelEn: "Monday", labelEs: "Lunes" },
+  { value: "Tuesday", labelEn: "Tuesday", labelEs: "Martes" },
+  { value: "Wednesday", labelEn: "Wednesday", labelEs: "Miércoles" },
+  { value: "Thursday", labelEn: "Thursday", labelEs: "Jueves" },
+  { value: "Friday", labelEn: "Friday", labelEs: "Viernes" },
+  { value: "Saturday", labelEn: "Saturday", labelEs: "Sábado" },
+  { value: "Sunday", labelEn: "Sunday", labelEs: "Domingo" },
+] as const
+
+type ToolboxTalkWeekday = (typeof TOOLBOX_TALK_WEEKDAYS)[number]["value"]
+
+const isToolboxTalkWeekday = (value: string | null): value is ToolboxTalkWeekday =>
+  TOOLBOX_TALK_WEEKDAYS.some((day) => day.value === value)
+
+const getCurrentWeekday = (): ToolboxTalkWeekday => {
+  const currentDay = new Date().toLocaleDateString("en-US", { weekday: "long" })
+  return isToolboxTalkWeekday(currentDay) ? currentDay : "Monday"
+}
+
 export function HomeDashboardView() {
   const navigate = useNavigate()
   const {
@@ -43,9 +63,20 @@ export function HomeDashboardView() {
     language,
     role,
     brokerDisplay,
+    foremanEmail,
+    foremanName,
   } = useApp()
 
   const [isIncidentSheetOpen, setIsIncidentSheetOpen] = React.useState(false)
+  const toolboxTalkDayPreferenceKey = `service-safety:toolbox-talk-day:${(foremanEmail || foremanName || "default").trim().toLowerCase()}`
+  const [toolboxTalkDay, setToolboxTalkDay] = React.useState<ToolboxTalkWeekday>(() => {
+    const savedDay = window.localStorage.getItem(toolboxTalkDayPreferenceKey)
+    return isToolboxTalkWeekday(savedDay) ? savedDay : getCurrentWeekday()
+  })
+
+  React.useEffect(() => {
+    window.localStorage.setItem(toolboxTalkDayPreferenceKey, toolboxTalkDay)
+  }, [toolboxTalkDayPreferenceKey, toolboxTalkDay])
 
   const isSameDay = (dateStr?: string) => {
     if (!dateStr) return false
@@ -134,12 +165,17 @@ export function HomeDashboardView() {
     },
   ]
 
+  const todayWeekday = getCurrentWeekday()
+  const todayTasks = tasks.filter(
+    (task) => task.id !== "toolbox_talk" || todayWeekday === toolboxTalkDay
+  )
+
   // Surface unfinished tasks first while keeping next unfinished task clearly highlighted
-  const nextUnfinishedId = tasks.find((t) => t.status !== "Complete")?.id || null
+  const nextUnfinishedId = todayTasks.find((t) => t.status !== "Complete")?.id || null
   const orderedTasks = [
-    ...tasks.filter((t) => t.status === "Resume"),
-    ...tasks.filter((t) => t.status === "Start"),
-    ...tasks.filter((t) => t.status === "Complete"),
+    ...todayTasks.filter((t) => t.status === "Resume"),
+    ...todayTasks.filter((t) => t.status === "Start"),
+    ...todayTasks.filter((t) => t.status === "Complete"),
   ]
 
   const jobAddress = [activeJob?.address, activeJob?.cityStateZip].filter(Boolean).join(", ")
@@ -178,9 +214,38 @@ export function HomeDashboardView() {
             {language === "es" ? "Tareas de Hoy" : "Today’s Tasks"}
           </h3>
           <span className="text-[10.5px] font-semibold text-muted-foreground">
-            {tasks.filter((t) => t.status === "Complete").length}/{tasks.length}{" "}
+            {todayTasks.filter((t) => t.status === "Complete").length}/{todayTasks.length}{" "}
             {language === "es" ? "completadas" : "complete"}
           </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/30 px-3 py-2">
+          <div className="min-w-0">
+            <label htmlFor="toolbox-talk-day" className="block text-[11px] font-semibold text-foreground">
+              {language === "es" ? "Día de la charla" : "Toolbox Talk day"}
+            </label>
+            <p className="text-[10px] text-muted-foreground">
+              {language === "es"
+                ? `Aparece en Tareas de Hoy el ${TOOLBOX_TALK_WEEKDAYS.find((day) => day.value === toolboxTalkDay)?.labelEs}`
+                : `Appears in Today’s Tasks on ${toolboxTalkDay}`}
+            </p>
+          </div>
+          <select
+            id="toolbox-talk-day"
+            value={toolboxTalkDay}
+            onChange={(event) => {
+              if (isToolboxTalkWeekday(event.target.value)) {
+                setToolboxTalkDay(event.target.value)
+              }
+            }}
+            className="h-8 max-w-32 rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          >
+            {TOOLBOX_TALK_WEEKDAYS.map((day) => (
+              <option key={day.value} value={day.value}>
+                {language === "es" ? day.labelEs : day.labelEn}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="space-y-2">
@@ -447,19 +512,6 @@ export function HomeDashboardView() {
             </div>
             <span className="text-xs font-bold text-foreground truncate">
               {language === "es" ? "Agregar Equipo" : "Add Equipment"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => openModule("jha")}
-            className="p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center gap-2.5 shadow-2xs group"
-          >
-            <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <HardHat className="size-4" />
-            </div>
-            <span className="text-xs font-bold text-foreground truncate">
-              {language === "es" ? "Plan JHA / AST" : "Pre-Task Plan"}
             </span>
           </button>
 

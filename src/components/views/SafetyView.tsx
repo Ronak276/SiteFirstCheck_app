@@ -22,7 +22,6 @@ import {
   Activity,
   Sparkles,
   ShieldAlert,
-  ClipboardCheck,
   ChevronRight,
 } from "lucide-react"
 
@@ -276,36 +275,8 @@ export function SafetyView() {
         </div>
       </div>
 
-      {/* Pre-Task JHA Plan & Near-Miss Hazard Companion Launchers */}
-      <div className="grid grid-cols-2 gap-2.5">
-        {/* Pre-Task JHA Plan Card */}
-        <div
-          onClick={() => openModule("jha")}
-          className="p-3.5 rounded-3xl border border-primary/25 bg-card hover:border-primary/50 text-foreground shadow-2xs cursor-pointer transition-all active:scale-98 space-y-2 group"
-        >
-          <div className="flex items-center justify-between">
-            <div className="size-8.5 rounded-2xl bg-primary/15 text-primary flex items-center justify-center">
-              <ClipboardCheck className="size-4.5" />
-            </div>
-            <Badge className="bg-primary/10 text-primary border-primary/20 text-[9px] font-bold px-1.5 py-0">
-              Pre-Task
-            </Badge>
-          </div>
-          <div>
-            <h4 className="text-xs font-bold text-foreground leading-tight group-hover:text-primary transition-colors">
-              Pre-Task JHA Plan
-            </h4>
-            <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
-              Hazard analysis & crew sign-off
-            </p>
-          </div>
-          <div className="flex items-center gap-1 text-[10.5px] font-bold text-primary pt-0.5">
-            <span>Launch Plan</span>
-            <ChevronRight className="size-3 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-        </div>
-
-        {/* Report Near-Miss Hazard Card */}
+      {/* Near-Miss Hazard Companion Launcher */}
+      <div className="space-y-2.5">
         <div
           onClick={() => openModule("near_miss")}
           className="p-3.5 rounded-3xl border border-amber-500/30 bg-card hover:border-amber-500/60 text-foreground shadow-2xs cursor-pointer transition-all active:scale-98 space-y-2 group"

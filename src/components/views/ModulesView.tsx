@@ -65,17 +65,6 @@ export function ModulesView() {
           iconColor: "text-sky-600",
         },
         {
-          id: "jha",
-          nameEn: "Job Hazard Analysis (JHA)",
-          nameEs: "Análisis de Riesgos (JHA)",
-          descEn: "Pre-task planning, hazard controls, and crew signatures",
-          descEs: "Planificación previa y controles de riesgos",
-          badge: "Pre-Task",
-          icon: ShieldCheck,
-          iconBg: "bg-emerald-500/10",
-          iconColor: "text-emerald-600",
-        },
-        {
           id: "emergency_info",
           nameEn: "Emergency Action Plan & Hospital Route",
           nameEs: "Plan de Emergencia y Hospital",
