@@ -194,63 +194,79 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
   }
 
   return (
-    <div className="w-full min-h-screen flex flex-col justify-center items-center px-4 py-8 sm:px-6 bg-background">
+    <div className="w-full flex-1 min-h-full flex flex-col justify-center items-center px-5 py-8 sm:px-6 bg-background">
       {/* Compact Native Card Container */}
-      <div className="w-full max-w-sm mx-auto space-y-6">
-        {/* Top Header: Real Logo & Language Toggle */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+      <div className="w-full max-w-sm mx-auto space-y-6 sm:rounded-3xl sm:border sm:border-border/70 sm:bg-card sm:p-7 sm:shadow-xs">
+        {/* Top Centered Brand Header & Language Toggle */}
+        <div className="flex flex-col items-center text-center space-y-3">
+          <div className="dark:rounded-xl dark:bg-white dark:px-3 dark:py-1.5">
             <img
-              src="/ssa_logo.png"
-              alt="Reliable Risk Management"
-              className="h-10 w-auto object-contain rounded-xl shadow-2xs"
+              src="/sitefirstcheck_logo.png"
+              alt="SiteFirstCheck"
+              className="h-14 w-auto max-w-[260px] object-contain mx-auto"
             />
-            <div>
-              <span className="text-xs font-black tracking-tight text-foreground uppercase block leading-none">
-                Reliable Risk
-              </span>
-              <span className="text-[9.5px] font-bold text-primary tracking-wider uppercase mt-1 block">
-                {language === "es" ? "Portal de Seguridad" : "Safety Portal"}
-              </span>
-            </div>
           </div>
+
+          <span className="inline-flex items-center px-3 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-extrabold text-primary tracking-[0.16em] uppercase whitespace-nowrap">
+            {language === "es" ? "Portal de Seguridad" : "Safety Portal"}
+          </span>
 
           <div
             role="group"
             aria-label="Language selection"
-            className="inline-flex items-center p-0.5 rounded-full border border-border/80 bg-muted/40"
+            className="inline-grid grid-cols-2 items-center gap-1 p-1 rounded-full border border-border/80 bg-muted/40"
           >
             <button
               type="button"
               onClick={() => setLanguage("en")}
               aria-pressed={language === "en"}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 language === "en"
                   ? "bg-primary text-white shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <span>🇺🇸</span>
+              <svg viewBox="0 0 18 12" className="w-4 h-3 rounded-[2px] shrink-0 shadow-[0_0_0_0.5px_rgba(0,0,0,0.12)]" aria-hidden="true">
+                <rect width="18" height="12" fill="#fff" />
+                <rect width="18" height="1.7" y="0" fill="#B22234" />
+                <rect width="18" height="1.7" y="3.4" fill="#B22234" />
+                <rect width="18" height="1.7" y="6.8" fill="#B22234" />
+                <rect width="18" height="1.8" y="10.2" fill="#B22234" />
+                <rect width="8" height="6.8" fill="#3C3B6E" />
+                <circle cx="2" cy="1.8" r="0.45" fill="#fff" />
+                <circle cx="4" cy="1.8" r="0.45" fill="#fff" />
+                <circle cx="6" cy="1.8" r="0.45" fill="#fff" />
+                <circle cx="3" cy="3.4" r="0.45" fill="#fff" />
+                <circle cx="5" cy="3.4" r="0.45" fill="#fff" />
+                <circle cx="2" cy="5" r="0.45" fill="#fff" />
+                <circle cx="4" cy="5" r="0.45" fill="#fff" />
+                <circle cx="6" cy="5" r="0.45" fill="#fff" />
+              </svg>
               <span>English</span>
             </button>
             <button
               type="button"
               onClick={() => setLanguage("es")}
               aria-pressed={language === "es"}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 language === "es"
                   ? "bg-primary text-white shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <span>🇲🇽</span>
+              <svg viewBox="0 0 18 12" className="w-4 h-3 rounded-[2px] shrink-0 shadow-[0_0_0_0.5px_rgba(0,0,0,0.12)]" aria-hidden="true">
+                <rect width="6" height="12" x="0" fill="#006847" />
+                <rect width="6" height="12" x="6" fill="#fff" />
+                <rect width="6" height="12" x="12" fill="#CE1126" />
+                <circle cx="9" cy="6" r="1.25" fill="#8B5A2B" />
+              </svg>
               <span>Español</span>
             </button>
           </div>
         </div>
 
         {/* Title & Subtitle */}
-        <div className="space-y-0.5">
+        <div className="space-y-0.5 pt-4 border-t border-border/50">
           <h1 className="text-2xl font-black tracking-tight text-foreground">
             {mode === "signin"
               ? language === "es"
@@ -349,6 +365,12 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                 </button>
               </div>
             </div>
+
+            {authErrorMessage && (
+              <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/25 text-xs font-medium text-destructive">
+                {authErrorMessage}
+              </div>
+            )}
 
             <Button
               type="submit"
@@ -489,6 +511,12 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                 </div>
               </div>
             </div>
+
+            {authErrorMessage && (
+              <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/25 text-xs font-medium text-destructive">
+                {authErrorMessage}
+              </div>
+            )}
 
             <Button
               type="submit"

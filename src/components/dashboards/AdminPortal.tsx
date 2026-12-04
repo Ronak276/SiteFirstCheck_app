@@ -73,7 +73,7 @@ export function AdminPortal() {
           <Badge className="bg-amber-600 text-white font-bold text-[10px] px-2.5 py-0.5 shadow-2xs">
             APP SUPER-ADMIN CONSOLE
           </Badge>
-          <span className="text-[10.5px] text-muted-foreground font-mono font-semibold">Reliable Risk System</span>
+          <span className="text-[10.5px] text-muted-foreground font-mono font-semibold">SiteFirstCheck</span>
         </div>
         <h2 className="text-base font-black tracking-tight text-foreground leading-snug">Client Company & Library Master Control</h2>
         <p className="text-xs text-muted-foreground font-medium leading-relaxed">

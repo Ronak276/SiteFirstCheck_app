@@ -40,6 +40,9 @@ interface AppContextType {
   setForemanEmail: (email: string) => void
   updateProfile: (data: { foremanName?: string; companyName?: string; foremanEmail?: string }) => void
   bossEmail: string
+  brokerName: string
+  brokerAgency: string
+  brokerDisplay: string
   brokerEmail: string
 
   // Jobsites
@@ -201,6 +204,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     showToast("Profile Updated", "Name and company details saved to database", "success")
   }
   const [bossEmail] = useState("mvance.boss@titanconcrete-ca.com")
+  const brokerName = "John Grace"
+  const brokerAgency = "Reliable Risk Management"
+  const brokerDisplay = "John Grace at Reliable Risk Management"
   const [brokerEmail] = useState("service@reliableriskmgmt.com")
 
   // Authentication State
@@ -1295,6 +1301,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setForemanEmail,
         updateProfile,
         bossEmail,
+        brokerName,
+        brokerAgency,
+        brokerDisplay,
         brokerEmail,
         jobsites,
         activeJob,

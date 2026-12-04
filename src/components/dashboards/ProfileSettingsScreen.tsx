@@ -157,7 +157,7 @@ export function ProfileSettingsScreen() {
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <span className="text-[10px] font-mono text-muted-foreground shrink-0 bg-muted/60 px-1.5 py-0.5 rounded border border-border/50">
-              #RRM-9941
+              #SFC-9941
             </span>
             <span className="font-semibold text-foreground text-[10.5px] font-mono truncate" title={foremanEmail}>
               {foremanEmail}
@@ -464,9 +464,9 @@ export function ProfileSettingsScreen() {
 
       {/* Minimal Footer */}
       <div className="pt-2 text-center text-xs text-muted-foreground space-y-0.5">
-        <p className="text-[11px] font-semibold text-foreground/80">RRM Field Hub v1.2.4 • Client #RRM-9941</p>
+        <p className="text-[11px] font-semibold text-foreground/80">SiteFirstCheck Field Hub v1.2.4 • Client #SFC-9941</p>
         <p className="text-[10px] text-muted-foreground/70 font-mono">
-          Support: {brokerEmail}
+          Broker: John Grace at Reliable Risk Management • {brokerEmail}
         </p>
       </div>
     </div>

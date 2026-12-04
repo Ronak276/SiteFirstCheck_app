@@ -1,6 +1,8 @@
 import * as React from "react"
+import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { Badge } from "@/components/ui/badge"
+import { Sheet, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import {
   ShieldAlert,
   ClipboardCheck,
@@ -15,9 +17,23 @@ import {
   RefreshCw,
   PhoneCall,
   HardHat,
+  Calendar,
+  Shield,
+  Building2,
+  Contact,
+  MapPin,
+  Car,
+  UserX,
+  Building,
+  CheckCircle2,
+  Play,
+  RotateCw,
 } from "lucide-react"
 
+type TaskStatus = "Start" | "Resume" | "Complete"
+
 export function HomeDashboardView() {
+  const navigate = useNavigate()
   const {
     activeJob,
     openModule,
@@ -25,156 +41,376 @@ export function HomeDashboardView() {
     pendingCount,
     isOnline,
     language,
+    role,
+    brokerDisplay,
   } = useApp()
 
-  // Check if there is an active local draft for daily checklist
-  const activeChecklistDraft = React.useMemo(() => {
-    return submissions.find(
-      (s) => s.syncStatus === "draft" && s.moduleType === "daily_checklist"
-    )
-  }, [submissions])
+  const [isIncidentSheetOpen, setIsIncidentSheetOpen] = React.useState(false)
 
-  const todayCompletedChecklist = React.useMemo(() => {
+  const isSameDay = (dateStr?: string) => {
+    if (!dateStr) return false
+    const d = new Date(dateStr)
+    if (isNaN(d.getTime())) return false
     const now = new Date()
-    return submissions.find((s) => {
-      if (s.moduleType !== "daily_checklist") return false
-      if (s.syncStatus === "draft") return false
-      if (activeJob?.id && s.jobSiteId && s.jobSiteId !== activeJob.id) return false
-      if (!s.createdAt) return false
-      const subDate = new Date(s.createdAt)
-      if (isNaN(subDate.getTime())) return false
-      return (
-        subDate.getFullYear() === now.getFullYear() &&
-        subDate.getMonth() === now.getMonth() &&
-        subDate.getDate() === now.getDate()
-      )
+    return (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    )
+  }
+
+  const isWithinCurrentWeek = (dateStr?: string) => {
+    if (!dateStr) return false
+    const d = new Date(dateStr)
+    if (isNaN(d.getTime())) return false
+    const now = new Date()
+    const day = now.getDay()
+    const diffToMon = (day === 0 ? -6 : 1) - day
+    const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon)
+    startOfWeek.setHours(0, 0, 0, 0)
+    return d >= startOfWeek
+  }
+
+  const matchesActiveJob = (jobSiteId?: string) =>
+    !activeJob?.id || !jobSiteId || jobSiteId === activeJob.id
+
+  const getTaskStatus = (
+    moduleType: "daily_checklist" | "toolbox_talk" | "equipment_inspection"
+  ): TaskStatus => {
+    const hasDraft = submissions.some(
+      (s) =>
+        s.moduleType === moduleType &&
+        s.syncStatus === "draft" &&
+        matchesActiveJob(s.jobSiteId)
+    )
+    if (hasDraft) return "Resume"
+
+    const hasCompleted = submissions.some((s) => {
+      if (s.moduleType !== moduleType || s.syncStatus === "draft") return false
+      if (!matchesActiveJob(s.jobSiteId)) return false
+      return moduleType === "toolbox_talk"
+        ? isWithinCurrentWeek(s.createdAt)
+        : isSameDay(s.createdAt)
     })
-  }, [submissions, activeJob?.id])
+    return hasCompleted ? "Complete" : "Start"
+  }
+
+  const tasks = [
+    {
+      id: "daily_checklist" as const,
+      title: language === "es" ? "Checklist Diario de Seguridad" : "Jobsite Safety Checklist",
+      subtitle:
+        language === "es"
+          ? "Inspección diaria de seguridad en obra"
+          : "2-page digital jobsite inspection",
+      status: getTaskStatus("daily_checklist"),
+      icon: ClipboardCheck,
+      iconBg: "bg-primary/10 text-primary",
+    },
+    {
+      id: "toolbox_talk" as const,
+      title: language === "es" ? "Plática de Seguridad" : "Toolbox Talk",
+      subtitle:
+        language === "es"
+          ? "Reunión semanal de 15 min y asistencia"
+          : "15-min crew huddle & attendance log",
+      status: getTaskStatus("toolbox_talk"),
+      icon: MessageSquare,
+      iconBg: "bg-sky-500/10 text-sky-600",
+    },
+    {
+      id: "equipment_inspection" as const,
+      title:
+        language === "es"
+          ? "Inspección de Equipo / Vehículo"
+          : "Equipment / Vehicle Inspection",
+      subtitle:
+        language === "es"
+          ? "Revisión diaria previa de maquinaria y unidades"
+          : "Daily pre-shift machinery & vehicle check",
+      status: getTaskStatus("equipment_inspection"),
+      icon: Truck,
+      iconBg: "bg-teal-500/10 text-teal-600",
+    },
+  ]
+
+  // Surface unfinished tasks first while keeping next unfinished task clearly highlighted
+  const nextUnfinishedId = tasks.find((t) => t.status !== "Complete")?.id || null
+  const orderedTasks = [
+    ...tasks.filter((t) => t.status === "Resume"),
+    ...tasks.filter((t) => t.status === "Start"),
+    ...tasks.filter((t) => t.status === "Complete"),
+  ]
+
+  const jobAddress = [activeJob?.address, activeJob?.cityStateZip].filter(Boolean).join(", ")
+
+  const renderStatusBadge = (status: TaskStatus) => {
+    if (status === "Complete") {
+      return (
+        <Badge className="bg-emerald-600 text-white font-bold text-[10px] px-2 py-0.5 gap-1 shrink-0">
+          <CheckCircle2 className="size-3" />
+          <span>{language === "es" ? "Completo" : "Complete"}</span>
+        </Badge>
+      )
+    }
+    if (status === "Resume") {
+      return (
+        <Badge className="bg-amber-500 text-white font-bold text-[10px] px-2 py-0.5 gap-1 shrink-0">
+          <RotateCw className="size-3" />
+          <span>{language === "es" ? "Reanudar" : "Resume"}</span>
+        </Badge>
+      )
+    }
+    return (
+      <Badge className="bg-primary text-white font-bold text-[10px] px-2 py-0.5 gap-1 shrink-0">
+        <Play className="size-2.5 fill-current" />
+        <span>{language === "es" ? "Iniciar" : "Start"}</span>
+      </Badge>
+    )
+  }
 
   return (
-    <div className="px-4 py-3.5 space-y-3.5 w-full max-w-full overflow-hidden pb-12">
-      {/* 1. SLIM & COMPACT EMERGENCY SOS BAR */}
-      <div className="flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="size-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-            <PhoneCall className="size-4 animate-pulse text-white" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs font-black truncate leading-tight">
-              {language === "es" ? "Emergencias de Obra" : "Jobsite Emergency SOS"}
-            </div>
-            <div className="text-[10px] text-white/90 truncate font-medium mt-0.5">
-              {activeJob.emergencyHospital?.name || "Good Samaritan Trauma"} (1.2 mi)
-            </div>
-          </div>
+    <div className="px-4 py-3.5 space-y-5 w-full max-w-full overflow-hidden pb-12">
+      {/* 1. TODAY'S TASKS */}
+      <section className="space-y-2">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
+            {language === "es" ? "Tareas de Hoy" : "Today’s Tasks"}
+          </h3>
+          <span className="text-[10.5px] font-semibold text-muted-foreground">
+            {tasks.filter((t) => t.status === "Complete").length}/{tasks.length}{" "}
+            {language === "es" ? "completadas" : "complete"}
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <a
-            href="tel:911"
-            className="px-3 py-1.5 rounded-xl bg-white text-rose-700 font-black text-xs shadow-2xs active:scale-95 transition-transform"
-          >
-            911
-          </a>
+        <div className="space-y-2">
+          {orderedTasks.map((task) => {
+            const Icon = task.icon
+            const isNext = task.id === nextUnfinishedId
+
+            return (
+              <button
+                key={task.id}
+                type="button"
+                onClick={() => openModule(task.id)}
+                className={`w-full p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 shadow-2xs active:scale-[0.99] group text-left ${
+                  isNext
+                    ? "border-primary/50 bg-primary/[0.04] hover:bg-primary/[0.08] ring-1 ring-primary/15"
+                    : "border-border/80 bg-card hover:bg-muted/40"
+                }`}
+              >
+                <div
+                  className={`size-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform ${task.iconBg}`}
+                >
+                  <Icon className="size-5" />
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="text-xs font-black text-foreground leading-snug">
+                      {task.title}
+                    </h4>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {renderStatusBadge(task.status)}
+                      <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-muted-foreground leading-snug">
+                      {task.subtitle}
+                    </p>
+                    {isNext && (
+                      <span className="text-[9px] font-black uppercase tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0">
+                        {language === "es" ? "Siguiente" : "Up Next"}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* 2. REPORT */}
+      <section className="space-y-2">
+        <h3 className="text-[11px] font-black uppercase tracking-wider text-muted-foreground px-1">
+          {language === "es" ? "Reportar" : "Report"}
+        </h3>
+
+        <div className="space-y-2">
+          {/* Report an Incident */}
           <button
             type="button"
-            onClick={() => openModule("emergency_info")}
-            className="px-2.5 py-1.5 rounded-xl bg-black/20 hover:bg-black/30 text-white text-[11px] font-bold cursor-pointer transition-colors"
+            onClick={() => setIsIncidentSheetOpen(true)}
+            className="w-full p-3.5 rounded-2xl border border-amber-500/35 bg-amber-500/5 hover:bg-amber-500/10 transition-all cursor-pointer flex items-center justify-between gap-2.5 shadow-2xs text-left group"
           >
-            {language === "es" ? "Info" : "Info"}
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="size-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <AlertTriangle className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h4 className="text-xs font-black text-foreground">
+                  {language === "es" ? "Reportar un Incidente" : "Report an Incident"}
+                </h4>
+                <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                  {language === "es"
+                    ? "Lesión, casi accidente, daño a propiedad o incidente vehicular"
+                    : "Injury, near miss, property damage, or vehicle incident"}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="size-4 text-muted-foreground group-hover:text-amber-600 shrink-0" />
+          </button>
+
+          {/* Notify Broker of a Possible Claim */}
+          <button
+            type="button"
+            onClick={() => openModule("claim_alert")}
+            className="w-full p-3.5 rounded-2xl border border-rose-500/35 bg-rose-500/5 hover:bg-rose-500/10 transition-all cursor-pointer flex items-center justify-between gap-2.5 shadow-2xs text-left group"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="size-10 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <ShieldAlert className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h4 className="text-xs font-black text-foreground">
+                  {language === "es"
+                    ? "Notificar al Corredor de un Posible Reclamo"
+                    : "Notify Broker of a Possible Claim"}
+                </h4>
+                <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                  {brokerDisplay}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="size-4 text-muted-foreground group-hover:text-rose-600 shrink-0" />
+          </button>
+
+          {/* Emergency Info & Jobsite Address */}
+          <div className="p-3 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-xs flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="size-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                <PhoneCall className="size-4 text-white" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-black truncate leading-tight">
+                  {language === "es" ? "Emergencia y Dirección de Obra" : "Emergency Info & Jobsite Address"}
+                </div>
+                <div className="text-[10px] text-white/90 truncate flex items-center gap-1 mt-0.5">
+                  <MapPin className="size-3 shrink-0" />
+                  <span className="truncate">
+                    {jobAddress || activeJob.emergencyHospital?.name || "View emergency route"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <a
+                href="tel:911"
+                className="px-2.5 py-1.5 rounded-xl bg-white text-rose-700 font-black text-xs shadow-2xs active:scale-95 transition-transform"
+              >
+                911
+              </a>
+              <button
+                type="button"
+                onClick={() => openModule("emergency_info")}
+                className="px-2.5 py-1.5 rounded-xl bg-black/20 hover:bg-black/30 text-white text-[11px] font-bold cursor-pointer transition-colors"
+              >
+                {language === "es" ? "Emergencia" : "Emergency"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. REQUEST */}
+      <section className="space-y-2">
+        <h3 className="text-[11px] font-black uppercase tracking-wider text-muted-foreground px-1">
+          {language === "es" ? "Solicitudes" : "Request"}
+        </h3>
+
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => openModule("customer_coi")}
+            className="w-full p-3.5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 transition-all cursor-pointer flex items-center justify-between gap-2.5 shadow-2xs text-left group"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <FileSpreadsheet className="size-4.5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h4 className="text-xs font-black text-foreground">
+                  {language === "es" ? "Solicitar un Certificado" : "Request a Certificate"}
+                </h4>
+                <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                  {language === "es"
+                    ? "Emitir COI para contratista general o cliente"
+                    : "Request proof of insurance (COI) for GC or owner"}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openModule("schedule_meeting")}
+            className="w-full p-3.5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 transition-all cursor-pointer flex items-center justify-between gap-2.5 shadow-2xs text-left group"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="size-9 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0">
+                <Calendar className="size-4.5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h4 className="text-xs font-black text-foreground">
+                  {language === "es" ? "Agendar una Reunión" : "Schedule a Meeting"}
+                </h4>
+                <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                  {brokerDisplay}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openModule("loss_control")}
+            className="w-full p-3.5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 transition-all cursor-pointer flex items-center justify-between gap-2.5 shadow-2xs text-left group"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="size-9 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0">
+                <Shield className="size-4.5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h4 className="text-xs font-black text-foreground">
+                  {language === "es"
+                    ? "Agendar Visita de Control de Pérdidas"
+                    : "Schedule a Loss Control Visit"}
+                </h4>
+                <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                  {language === "es"
+                    ? "Solicitar auditoría de seguridad en obra"
+                    : "Book an on-site safety risk walkaround"}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0" />
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* 2. CORE TASKS: DAILY CHECKLIST & TOOLBOX TALK */}
-      <div className="space-y-2">
-        {/* Daily Site Safety Checklist */}
-        <div
-          onClick={() => openModule("daily_checklist")}
-          className="p-3.5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 transition-all cursor-pointer flex items-center justify-between shadow-2xs active:scale-99 group"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <ClipboardCheck className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h4 className="text-xs font-black text-foreground truncate">
-                  {language === "es" ? "Checklist Diario de Seguridad" : "Daily Safety Checklist"}
-                </h4>
-                {activeChecklistDraft ? (
-                  <Badge className="bg-amber-500 text-white font-bold text-[9px] px-1.5 py-0.5">
-                    Draft
-                  </Badge>
-                ) : todayCompletedChecklist ? (
-                  todayCompletedChecklist.approvalStatus === "approved" ? (
-                    <Badge className="bg-emerald-600 text-white font-bold text-[9px] px-1.5 py-0.5">
-                      Approved
-                    </Badge>
-                  ) : todayCompletedChecklist.approvalStatus === "revision_requested" ? (
-                    <Badge className="bg-amber-600 text-white font-bold text-[9px] px-1.5 py-0.5 animate-pulse">
-                      Revision Needed
-                    </Badge>
-                  ) : todayCompletedChecklist.approvalStatus === "rejected" ? (
-                    <Badge className="bg-rose-600 text-white font-bold text-[9px] px-1.5 py-0.5">
-                      Rejected
-                    </Badge>
-                  ) : (
-                    <Badge className="bg-sky-600 text-white font-bold text-[9px] px-1.5 py-0.5">
-                      Submitted
-                    </Badge>
-                  )
-                ) : null}
-              </div>
-              <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                {activeChecklistDraft
-                  ? (language === "es" ? "Borrador pendiente de reanudar" : "Draft saved • Tap to resume")
-                  : todayCompletedChecklist
-                  ? (todayCompletedChecklist.approvalNotes
-                    ? (language === "es" ? "Comentarios del admin disponibles • Ver" : `Admin Feedback: "${todayCompletedChecklist.approvalNotes.slice(0, 32)}..."`)
-                    : (language === "es" ? "Inspección completada • Ver detalles" : "Completed today • Tap to view submission & feedback"))
-                  : (language === "es" ? "Inspección diaria de 2 páginas" : "2-page digital site inspection")}
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-transform shrink-0" />
-        </div>
-
-        {/* Weekly Toolbox Safety Talk */}
-        <div
-          onClick={() => openModule("toolbox_talk")}
-          className="p-3.5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 transition-all cursor-pointer flex items-center justify-between shadow-2xs active:scale-99 group"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <MessageSquare className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h4 className="text-xs font-black text-foreground truncate">
-                  {language === "es" ? "Charla Semanal de Seguridad" : "Weekly Toolbox Safety Talk"}
-                </h4>
-                <Badge variant="outline" className="text-[9px] font-bold border-sky-500/30 text-sky-700 dark:text-sky-300 px-1.5 py-0.5">
-                  26 Topics
-                </Badge>
-              </div>
-              <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                {language === "es" ? "Reunión de 15 min y lista de cuadrilla" : "15-min crew huddle & attendance log"}
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-transform shrink-0" />
-        </div>
-      </div>
-
-      {/* 3. FAST OPERATIONS GRID (CLEAN & COMPACT) */}
-      <div className="space-y-2">
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1">
+      {/* 4. QUICK OPERATIONS (Keep direct access to certificate request & key field tools) */}
+      <section className="space-y-2">
+        <h3 className="text-[11px] font-black uppercase tracking-wider text-muted-foreground px-1">
           {language === "es" ? "Operaciones Rápidas" : "Quick Operations"}
         </h3>
 
         <div className="grid grid-cols-2 gap-2">
-          {/* Customer COI */}
           <button
             type="button"
             onClick={() => openModule("customer_coi")}
@@ -184,11 +420,10 @@ export function HomeDashboardView() {
               <FileSpreadsheet className="size-4" />
             </div>
             <span className="text-xs font-bold text-foreground truncate">
-              {language === "es" ? "Solicitar COI" : "Customer COI"}
+              {language === "es" ? "Solicitar Certificado" : "Request a Certificate"}
             </span>
           </button>
 
-          {/* Subcontractor COI */}
           <button
             type="button"
             onClick={() => openModule("subcontractor_coi")}
@@ -202,7 +437,6 @@ export function HomeDashboardView() {
             </span>
           </button>
 
-          {/* Add Equipment */}
           <button
             type="button"
             onClick={() => openModule("add_equipment")}
@@ -216,21 +450,6 @@ export function HomeDashboardView() {
             </span>
           </button>
 
-          {/* Claim Notice */}
-          <button
-            type="button"
-            onClick={() => openModule("claim_alert")}
-            className="p-3 rounded-2xl border border-rose-500/30 bg-rose-500/5 hover:bg-rose-500/10 text-left transition-all cursor-pointer flex items-center gap-2.5 shadow-2xs group"
-          >
-            <div className="size-8 rounded-xl bg-rose-500/20 text-rose-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <ShieldAlert className="size-4" />
-            </div>
-            <span className="text-xs font-bold text-foreground truncate">
-              {language === "es" ? "Aviso de Siniestro" : "Notice of Claim"}
-            </span>
-          </button>
-
-          {/* Pre-Task Plan (JHA) */}
           <button
             type="button"
             onClick={() => openModule("jha")}
@@ -244,66 +463,196 @@ export function HomeDashboardView() {
             </span>
           </button>
 
-          {/* Near-Miss Report */}
           <button
             type="button"
-            onClick={() => openModule("near_miss")}
+            onClick={() => openModule("referral")}
+            className="col-span-2 p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 shadow-2xs group"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <Users className="size-4" />
+              </div>
+              <span className="text-xs font-bold text-foreground truncate">
+                {language === "es" ? "Recomendar Empresa" : "Refer a Company"}
+              </span>
+            </div>
+            <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0" />
+          </button>
+        </div>
+      </section>
+
+      {/* 5. MY COMPANY */}
+      <section className="space-y-2">
+        <h3 className="text-[11px] font-black uppercase tracking-wider text-muted-foreground px-1">
+          {language === "es" ? "Mi Empresa" : "My Company"}
+        </h3>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              role === "boss" ? navigate("/?tab=crew") : openModule("my_crew")
+            }
             className="p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center gap-2.5 shadow-2xs group"
           >
-            <div className="size-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <AlertTriangle className="size-4" />
+            <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Users className="size-4" />
             </div>
             <span className="text-xs font-bold text-foreground truncate">
-              {language === "es" ? "Casi Accidente" : "Near-Miss"}
+              {language === "es" ? "Mi Cuadrilla" : "My Crew"}
             </span>
           </button>
 
-          {/* Worker Certifications */}
+          <button
+            type="button"
+            onClick={() => openModule("my_jobsites")}
+            className="p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center gap-2.5 shadow-2xs group"
+          >
+            <div className="size-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
+              <Building2 className="size-4" />
+            </div>
+            <span className="text-xs font-bold text-foreground truncate">
+              {language === "es" ? "Mis Obras" : "My Jobsites"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openModule("company_contacts")}
+            className="p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center gap-2.5 shadow-2xs group"
+          >
+            <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+              <Contact className="size-4" />
+            </div>
+            <span className="text-xs font-bold text-foreground truncate">
+              {language === "es" ? "Contactos" : "Company Contacts"}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => openModule("certifications")}
             className="p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center gap-2.5 shadow-2xs group"
           >
-            <div className="size-8 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <div className="size-8 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center shrink-0">
               <Award className="size-4" />
             </div>
             <span className="text-xs font-bold text-foreground truncate">
-              {language === "es" ? "Certificaciones" : "Certifications"}
-            </span>
-          </button>
-
-          {/* Crew Referral */}
-          <button
-            type="button"
-            onClick={() => openModule("referral")}
-            className="p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center gap-2.5 shadow-2xs group"
-          >
-            <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Users className="size-4" />
-            </div>
-            <span className="text-xs font-bold text-foreground truncate">
-              {language === "es" ? "Recomendar Empresa" : "Crew Referral"}
+              {language === "es" ? "Certificaciones" : "Employee Certifications"}
             </span>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* 4. CLEAN SYNC QUEUE BAR */}
-      <div
-        onClick={() => openModule("sync")}
-        className="p-3 rounded-2xl bg-muted/40 border border-border/60 flex items-center justify-between text-xs cursor-pointer hover:bg-muted/70 transition-colors shadow-2xs"
+      {/* SYNC QUEUE BAR */}
+      <button
+        type="button"
+        onClick={() => navigate("/sync")}
+        className="w-full p-3 rounded-2xl bg-muted/40 border border-border/60 flex items-center justify-between text-xs cursor-pointer hover:bg-muted/70 transition-colors shadow-2xs"
       >
         <div className="flex items-center gap-2 min-w-0">
           <RefreshCw className="size-3.5 text-primary shrink-0" />
           <span className="text-xs font-bold text-foreground truncate">
-            {pendingCount > 0 ? `${pendingCount} items waiting to sync` : (isOnline ? "All records synced" : "Offline mode")}
+            {pendingCount > 0
+              ? `${pendingCount} items waiting to sync`
+              : isOnline
+              ? "All records synced"
+              : "Offline mode"}
           </span>
         </div>
         <div className="flex items-center gap-1 text-[11px] font-bold text-primary shrink-0">
           <span>{language === "es" ? "Ver Cola" : "Sync Queue"}</span>
           <ChevronRight className="size-3" />
         </div>
-      </div>
+      </button>
+
+      {/* Report an Incident Category Picker Sheet */}
+      <Sheet
+        open={isIncidentSheetOpen}
+        onOpenChange={setIsIncidentSheetOpen}
+        side="bottom"
+      >
+        <SheetHeader className="mb-3">
+          <SheetTitle className="text-base font-black text-foreground">
+            {language === "es" ? "Reportar un Incidente" : "Report an Incident"}
+          </SheetTitle>
+          <SheetDescription className="text-xs text-muted-foreground">
+            {language === "es"
+              ? "Selecciona el tipo de incidente ocurrido en la obra."
+              : "Select the type of incident to route to the right reporting form."}
+          </SheetDescription>
+        </SheetHeader>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-2">
+          <button
+            type="button"
+            onClick={() => {
+              setIsIncidentSheetOpen(false)
+              navigate("/modules/claim-alert?type=wc")
+            }}
+            className="p-3.5 rounded-2xl border border-rose-500/30 bg-rose-500/5 hover:bg-rose-500/10 flex items-center gap-3 text-left cursor-pointer transition-colors"
+          >
+            <div className="size-9 rounded-xl bg-rose-500/15 text-rose-600 flex items-center justify-center shrink-0">
+              <UserX className="size-4.5" />
+            </div>
+            <div>
+              <p className="text-xs font-black text-foreground">Injury</p>
+              <p className="text-[10.5px] text-muted-foreground">Worker injury or medical incident</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsIncidentSheetOpen(false)
+              openModule("near_miss")
+            }}
+            className="p-3.5 rounded-2xl border border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 flex items-center gap-3 text-left cursor-pointer transition-colors"
+          >
+            <div className="size-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+              <AlertTriangle className="size-4.5" />
+            </div>
+            <div>
+              <p className="text-xs font-black text-foreground">Near Miss</p>
+              <p className="text-[10.5px] text-muted-foreground">Hazard observation or close call</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsIncidentSheetOpen(false)
+              navigate("/modules/claim-alert?type=gl")
+            }}
+            className="p-3.5 rounded-2xl border border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 flex items-center gap-3 text-left cursor-pointer transition-colors"
+          >
+            <div className="size-9 rounded-xl bg-purple-500/15 text-purple-600 flex items-center justify-center shrink-0">
+              <Building className="size-4.5" />
+            </div>
+            <div>
+              <p className="text-xs font-black text-foreground">Property Damage</p>
+              <p className="text-[10.5px] text-muted-foreground">Third-party or site property damage</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsIncidentSheetOpen(false)
+              navigate("/modules/claim-alert?type=auto")
+            }}
+            className="p-3.5 rounded-2xl border border-sky-500/30 bg-sky-500/5 hover:bg-sky-500/10 flex items-center gap-3 text-left cursor-pointer transition-colors"
+          >
+            <div className="size-9 rounded-xl bg-sky-500/15 text-sky-600 flex items-center justify-center shrink-0">
+              <Car className="size-4.5" />
+            </div>
+            <div>
+              <p className="text-xs font-black text-foreground">Vehicle Incident</p>
+              <p className="text-[10.5px] text-muted-foreground">Company truck or auto collision</p>
+            </div>
+          </button>
+        </div>
+      </Sheet>
     </div>
   )
 }

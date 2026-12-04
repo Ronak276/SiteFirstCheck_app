@@ -1,4 +1,5 @@
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -29,7 +30,7 @@ function Dialog({ open, onOpenChange, children }: DialogProps) {
 
   if (!open) return null
 
-  return (
+  const content = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
@@ -50,6 +51,8 @@ function Dialog({ open, onOpenChange, children }: DialogProps) {
       </div>
     </div>
   )
+
+  return typeof document !== "undefined" ? createPortal(content, document.body) : content
 }
 
 function DialogHeader({

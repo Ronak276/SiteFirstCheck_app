@@ -6,6 +6,7 @@ import {
   ChevronDown,
   WifiOff,
   PhoneCall,
+  MapPin,
 } from "lucide-react"
 
 export function NativeHeader() {
@@ -19,7 +20,6 @@ export function NativeHeader() {
   }
 
   const {
-    jobsites,
     activeJob,
     setIsJobSheetOpen,
     isOnline,
@@ -32,6 +32,7 @@ export function NativeHeader() {
 
   const isBoss = role === "boss"
   const isSettingsPage = location.pathname === "/settings"
+  const jobAddress = [activeJob?.address, activeJob?.cityStateZip].filter(Boolean).join(", ")
 
   // Dynamic user initials from foremanName or role
   const getInitials = () => {
@@ -47,23 +48,36 @@ export function NativeHeader() {
 
   return (
     <header className="shrink-0 z-30 flex flex-col border-b border-border/60 bg-background/95 backdrop-blur-md px-4 pt-3 pb-3 shadow-2xs w-full max-w-full overflow-hidden space-y-2.5">
-      {/* Top Branding Row: RRM Logo + Avatar Button */}
+      {/* Row 1: SiteFirstCheck Brand Row + Quick Status/SOS/Profile */}
       <div className="flex items-center justify-between gap-2 w-full min-w-0">
-        {/* Brand Logo & Role Tag */}
         <div className="flex items-center gap-2 min-w-0">
-          <img
-            src="/ssa_logo.png"
-            alt="RRM Safety"
-            className="h-8 w-auto object-contain rounded-lg shrink-0 shadow-2xs"
-          />
+          <button
+            type="button"
+            onClick={() => navigate("/?tab=home")}
+            className="flex items-center shrink-0 cursor-pointer dark:bg-white dark:px-2 dark:py-1 dark:rounded-lg"
+            aria-label="SiteFirstCheck Home"
+          >
+            <img
+              src="/sitefirstcheck_logo.png"
+              alt="SiteFirstCheck"
+              className="h-8 sm:h-9 w-auto object-contain"
+            />
+          </button>
           {isBoss && (
-            <Badge className="bg-primary/10 text-primary border border-primary/20 text-[9.5px] font-bold px-2 py-0.5">
+            <Badge className="bg-primary/10 text-primary border border-primary/20 text-[9.5px] font-bold px-2 py-0.5 shrink-0">
               BOSS CONSOLE
             </Badge>
           )}
         </div>
 
-        {/* Quick 1-Tap Emergency SOS Trigger */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {!isOnline && (
+            <Badge className="bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[10px] font-bold h-7 px-2 animate-pulse shrink-0">
+              <WifiOff className="size-3 mr-1 text-amber-600" />
+              <span>{language === "es" ? "Sin Red" : "Offline"}</span>
+            </Badge>
+          )}
+
           <button
             type="button"
             onClick={() => navigate("/modules/emergency-info")}
@@ -73,15 +87,6 @@ export function NativeHeader() {
             <PhoneCall className="size-3 animate-pulse" />
             <span>SOS</span>
           </button>
-
-          {/* Profile Avatar Trigger Button */}
-        <div className="flex items-center gap-2 shrink-0">
-          {!isOnline && (
-            <Badge className="bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[10px] font-bold h-7 px-2 animate-pulse shrink-0">
-              <WifiOff className="size-3 mr-1 text-amber-600" />
-              <span>{language === "es" ? "Sin Red" : "Offline"}</span>
-            </Badge>
-          )}
 
           <button
             type="button"
@@ -94,46 +99,50 @@ export function NativeHeader() {
         </div>
       </div>
 
-      {/* Context Pill: Shows the Active / Assigned Jobsite (Hidden on Settings page) */}
+      {/* Row 2: Job Header (Customer Company, Active Jobsite Name, Street Address & Switch Job) */}
       {!isSettingsPage && (
-        <div
+        <button
+          type="button"
           onClick={() => setIsJobSheetOpen(true)}
-          className="group flex items-center justify-between rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/5 to-card p-3 transition-all hover:border-primary/40 hover:bg-primary/15 cursor-pointer shadow-2xs"
+          className="group w-full rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/5 to-card p-3 transition-all hover:border-primary/40 hover:bg-primary/15 cursor-pointer shadow-2xs text-left space-y-1.5"
         >
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-              <Building2 className="size-4.5" />
-            </div>
-            <div className="min-w-0 flex-1 text-left space-y-0.5">
-              <div className="flex items-center gap-1.5 whitespace-nowrap">
-                <span className="text-[10px] font-black uppercase tracking-wider text-primary whitespace-nowrap">
-                  {isBoss ? "Assigned Jobsite" : t.todaysJob}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+              <span className="text-[10px] font-black uppercase tracking-wider text-primary truncate">
+                {companyName || "Titan Concrete & Masonry Contractors LLC"}
+              </span>
+              {activeJob?.jobNumber && (
+                <span className="text-[10px] text-muted-foreground font-mono font-semibold shrink-0">
+                  #{activeJob.jobNumber}
                 </span>
-                {activeJob?.jobNumber && (
-                  <span className="text-[10px] text-muted-foreground font-mono font-semibold whitespace-nowrap">
-                    #{activeJob.jobNumber}
-                  </span>
-                )}
-              </div>
-              <h2 className="truncate text-xs font-bold text-foreground leading-snug">
-                {activeJob?.name || "Assigned Project Site"}
-              </h2>
+              )}
             </div>
-          </div>
 
-          {jobsites && jobsites.length > 1 ? (
-            <div className="flex items-center gap-1 shrink-0 pl-2">
+            <div className="flex items-center gap-1 shrink-0">
               <span className="text-[11px] font-bold text-primary group-hover:underline whitespace-nowrap">
                 {t.switchJob}
               </span>
               <ChevronDown className="size-3.5 text-primary transition-transform group-hover:translate-y-0.5" />
             </div>
-          ) : (
-            <Badge variant="outline" className="text-[9px] font-bold border-primary/30 text-primary shrink-0">
-              Assigned
-            </Badge>
-          )}
-        </div>
+          </div>
+
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs mt-0.5">
+              <Building2 className="size-4" />
+            </div>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <h2 className="text-xs font-bold text-foreground leading-snug line-clamp-2">
+                {activeJob?.name || "Assigned Project Site"}
+              </h2>
+              {jobAddress && (
+                <p className="text-[10.5px] text-muted-foreground flex items-start gap-1 leading-snug">
+                  <MapPin className="size-3 text-primary/80 shrink-0 mt-0.5" />
+                  <span>{jobAddress}</span>
+                </p>
+              )}
+            </div>
+          </div>
+        </button>
       )}
     </header>
   )

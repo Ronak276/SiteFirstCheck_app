@@ -113,7 +113,7 @@ export function NativeTabBar() {
     },
     {
       id: "talks",
-      label: language === "es" ? "Charlas" : "Toolbox",
+      label: language === "es" ? "Pláticas" : "Toolbox Talks",
       icon: MessageSquare,
       path: "/modules/toolbox-talk",
       isActive: pathname === "/modules/toolbox-talk",

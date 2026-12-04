@@ -72,7 +72,7 @@ export function ReferralModule() {
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Programa de Referidos" : "Crew Referral Program"}
+                {language === "es" ? "Recomendar Empresa" : "Refer a Company"}
               </h2>
               <Badge variant="warning" className="text-[9.5px] font-bold shrink-0">
                 12 High-Vis Shirts
@@ -80,8 +80,8 @@ export function ReferralModule() {
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
               {language === "es"
-                ? "Recomienda otra empresa de construcción y enviaremos una caja de 12 camisetas de seguridad de alta visibilidad personalizadas para tu cuadrilla."
-                : "Refer another construction contractor and we will ship a box of 12 custom ANSI High-Vis safety shirts directly to your jobsite crew."}
+                ? "Recomienda otra empresa de construcción y entregaremos una caja de 12 camisetas de seguridad de alta visibilidad personalizadas para tu cuadrilla."
+                : "Refer another construction contractor and we will deliver a box of 12 custom High-Vis safety shirts directly to your jobsite crew."}
             </p>
           </div>
         </div>

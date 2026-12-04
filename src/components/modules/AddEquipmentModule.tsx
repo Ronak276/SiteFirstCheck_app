@@ -257,7 +257,7 @@ export function AddEquipmentModule() {
 
       showToast(
         "Endorsement Request Queued",
-        "Submitted to RRM Underwriting. Coverage status: Under Review (Exhibit A8 verified).",
+        "Submitted to John Grace at Reliable Risk Management. Coverage status: Under Review (Exhibit A8 verified).",
         "success"
       )
 
@@ -825,7 +825,7 @@ export function AddEquipmentModule() {
                   Underwriting Non-Binding Review Notice (Exhibit A8)
                 </h4>
                 <p className="text-[11px] text-amber-900/90 dark:text-amber-300 leading-relaxed font-medium">
-                  Commercial insurance regulations strictly prohibit automatic binding. Submitting this form transmits an endorsement request to Reliable Risk Management (RRM) for underwriter review. Coverage is <span className="font-bold underline uppercase">NOT bound</span> until official carrier confirmation is issued.
+                  Commercial insurance regulations strictly prohibit automatic binding. Submitting this form transmits an endorsement request to John Grace at Reliable Risk Management for underwriter review. Coverage is <span className="font-bold underline uppercase">NOT bound</span> until official carrier confirmation is issued.
                 </p>
               </div>
             </div>
@@ -839,7 +839,7 @@ export function AddEquipmentModule() {
                 className="mt-0.5 size-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500 cursor-pointer"
               />
               <span className="text-xs font-bold text-foreground leading-snug">
-                I understand and acknowledge that insurance coverage is <span className="underline uppercase text-amber-700 dark:text-amber-400">NOT bound</span> until reviewed and confirmed by RRM Underwriting.
+                I understand and acknowledge that insurance coverage is <span className="underline uppercase text-amber-700 dark:text-amber-400">NOT bound</span> until reviewed and confirmed by John Grace at Reliable Risk Management.
               </span>
             </label>
           </div>
@@ -868,7 +868,7 @@ export function AddEquipmentModule() {
 
             <p className="text-center text-[10.5px] text-muted-foreground flex items-center justify-center gap-1 font-medium">
               <Lock className="size-3 text-emerald-600" />
-              <span>Transmits endorsement ticket to RRM broker back-office (Status: Under Review)</span>
+              <span>Transmits endorsement ticket to John Grace at Reliable Risk Management (Status: Under Review)</span>
             </p>
 
             <div className="pt-1">

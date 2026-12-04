@@ -1,10 +1,10 @@
 import { jsPDF } from "jspdf"
 import type { SubmissionRecord, JobSite, ChecklistItem } from "@/types"
-import { RRM_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
+import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
 
 /**
  * Builds a clean, professional, executive-standard Cal/OSHA compliance PDF document
- * with no dark headers, using the official RRM logo, proper text wrapping, and clean typography.
+ * with no dark headers, using the official SiteFirstCheck logo, proper text wrapping, and clean typography.
  */
 export function buildCompliancePdfDoc(
   submission: SubmissionRecord,
@@ -105,34 +105,34 @@ export function buildCompliancePdfDoc(
   doc.setFillColor(234, 88, 12) // #ea580c
   doc.rect(0, 0, pageWidth, 4, "F")
 
-  // Actual RRM Logo (Width: 76pt, Height: 40pt - aspect ~1.9)
+  // SiteFirstCheck Logo (Width: 128pt, Height: 28pt - aspect ~4.57)
   try {
-    doc.addImage(RRM_LOGO_BASE64, "PNG", 32, 16, 76, 40)
+    doc.addImage(SITEFIRSTCHECK_LOGO_BASE64, "PNG", 32, 18, 128, 28)
   } catch {
     // Fallback badge if image fails
-    doc.setFillColor(234, 88, 12)
+    doc.setFillColor(0, 24, 74)
     doc.roundedRect(32, 16, 36, 36, 4, 4, "F")
     doc.setTextColor(255, 255, 255)
     doc.setFont("helvetica", "bold")
-    doc.setFontSize(12)
-    doc.text("RRM", 38, 38)
+    doc.setFontSize(11)
+    doc.text("SFC", 38, 38)
   }
 
-  // Company Title beside logo
+  // Platform Title beside logo
   doc.setTextColor(15, 23, 42) // #0f172a
   doc.setFont("helvetica", "bold")
-  doc.setFontSize(13)
-  doc.text("RELIABLE RISK MANAGEMENT", 118, 30)
+  doc.setFontSize(12)
+  doc.text("SITEFIRSTCHECK", 172, 28)
 
   doc.setFont("helvetica", "bold")
   doc.setFontSize(8)
   doc.setTextColor(234, 88, 12) // orange
-  doc.text("CAL/OSHA SAFETY & RISK COMPLIANCE AUDIT", 118, 43)
+  doc.text("CAL/OSHA SAFETY & RISK COMPLIANCE AUDIT", 172, 41)
 
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7)
   doc.setTextColor(100, 116, 139)
-  doc.text("Occupational Safety & Site Risk Engineering Division", 118, 54)
+  doc.text("Occupational Safety & Field Risk Platform", 172, 52)
 
   // Top-Right Verified Pill & Metadata
   const pillW = 120
@@ -473,13 +473,13 @@ export function buildCompliancePdfDoc(
     : "GPS: 34.0689° N, 118.4452° W (On-Site Geofence Verified)";
   doc.text(gpsDisplayStr.slice(0, 48), 320, sigY + 46);
   doc.text(`Routing: ${submission.recipients?.join(", ") || "Management & Broker Inboxes"}`, 320, sigY + 56)
-  doc.text("Certified via Reliable Risk Management Mobile Safety Platform", 320, sigY + 66)
+  doc.text("Certified via SiteFirstCheck Mobile Safety Platform", 320, sigY + 66)
 
   // Page 1 Footer
   doc.setFontSize(7)
   doc.setTextColor(148, 163, 184)
   doc.text(
-    "Reliable Risk Management Safety Cloud • Cal/OSHA Construction Compliance Division • Page 1 of 2",
+    "SiteFirstCheck Safety Cloud • Cal/OSHA Construction Compliance Division • Page 1 of 2",
     pageWidth / 2,
     pageHeight - 24,
     { align: "center" }
@@ -496,24 +496,24 @@ export function buildCompliancePdfDoc(
 
   // Logo on Page 2
   try {
-    doc.addImage(RRM_LOGO_BASE64, "PNG", 32, 14, 60, 32)
+    doc.addImage(SITEFIRSTCHECK_LOGO_BASE64, "PNG", 32, 18, 100, 22)
   } catch {
-    doc.setFillColor(234, 88, 12)
+    doc.setFillColor(0, 24, 74)
     doc.roundedRect(32, 14, 30, 30, 4, 4, "F")
     doc.setTextColor(255, 255, 255)
     doc.setFont("helvetica", "bold")
     doc.setFontSize(10)
-    doc.text("RRM", 37, 32)
+    doc.text("SFC", 37, 32)
   }
 
   doc.setTextColor(15, 23, 42)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(11)
-  doc.text("PAGE 2: CONTINUED CHECKPOINTS & FIELD EVIDENCE", 102, 26)
+  doc.text("PAGE 2: CONTINUED CHECKPOINTS & FIELD EVIDENCE", 142, 26)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7.5)
   doc.setTextColor(234, 88, 12)
-  doc.text(`AUDIT REF: #${submission.id} • ${jobName} (${jobNumber})`, 102, 38)
+  doc.text(`AUDIT REF: #${submission.id} • ${jobName} (${jobNumber})`, 142, 38)
 
   doc.setDrawColor(226, 232, 240)
   doc.setLineWidth(0.8)
@@ -651,7 +651,7 @@ export function buildCompliancePdfDoc(
     y2 + 25
   )
   doc.text(
-    `Certified by Site Foreman ${submission.foremanName} • Reliable Risk Management Cloud Delivery`,
+    `Certified by Site Foreman ${submission.foremanName} • SiteFirstCheck Cloud Delivery`,
     44,
     y2 + 34
   )
@@ -660,7 +660,7 @@ export function buildCompliancePdfDoc(
   doc.setFontSize(7)
   doc.setTextColor(148, 163, 184)
   doc.text(
-    "Reliable Risk Management Safety Cloud • Cal/OSHA Construction Compliance Division • Page 2 of 2",
+    "SiteFirstCheck Safety Cloud • Cal/OSHA Construction Compliance Division • Page 2 of 2",
     pageWidth / 2,
     pageHeight - 24,
     { align: "center" }
@@ -920,7 +920,7 @@ export function generateComplianceReportHTML(
 
   <div class="header-bar">
     <div>
-      <h1>RELIABLE RISK MANAGEMENT</h1>
+      <h1>SITEFIRSTCHECK</h1>
       <p>JOBSITE SAFETY & OSHA FIELD COMPLIANCE AUDIT</p>
     </div>
     <div style="text-align: right;">

@@ -59,6 +59,7 @@ import {
   Edit3,
   MapPin,
   Navigation,
+  ArrowLeft,
 } from "lucide-react"
 
 export function DailyChecklistModule() {
@@ -530,17 +531,15 @@ export function DailyChecklistModule() {
     return (
       <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
         {/* Top Navigation & Status Bar */}
-        <div className="flex items-center justify-between gap-2">
-          <Button
+        <div className="flex items-center justify-between gap-2 pb-0.5">
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
             onClick={closeModule}
-            className="text-xs font-bold gap-1.5 -ml-2 text-muted-foreground hover:text-foreground cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
           >
-            <ChevronLeft className="size-4" />
-            Back to Dashboard
-          </Button>
+            <ArrowLeft className="size-3.5" />
+            <span>{language === "es" ? "Volver" : "Back"}</span>
+          </button>
 
           <div className="flex items-center gap-1.5">
             <Badge
@@ -997,6 +996,18 @@ export function DailyChecklistModule() {
   // =========================================================================
   return (
     <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
+      {/* Top Header Navigation Bar */}
+      <div className="flex items-center justify-between pb-0.5">
+        <button
+          type="button"
+          onClick={closeModule}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>{language === "es" ? "Volver" : "Back"}</span>
+        </button>
+      </div>
+
       {/* Screen Title Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
         <div className="flex items-center justify-between gap-2">

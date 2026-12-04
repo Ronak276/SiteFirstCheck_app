@@ -1,4 +1,5 @@
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -30,7 +31,7 @@ function Sheet({ open, onOpenChange, children, side = "bottom" }: SheetProps) {
     right: "inset-y-0 right-0 max-w-sm w-full rounded-l-3xl border-l animate-in slide-in-from-right duration-300",
   }
 
-  return (
+  const content = (
     <div className="fixed inset-0 z-50 flex">
       {/* Backdrop */}
       <div
@@ -49,8 +50,9 @@ function Sheet({ open, onOpenChange, children, side = "bottom" }: SheetProps) {
           <div className="mx-auto -mt-2 mb-4 h-1.5 w-12 rounded-full bg-muted-foreground/30" />
         )}
         <button
+          type="button"
           onClick={() => onOpenChange(false)}
-          className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
           aria-label="Close"
         >
           <X className="size-4" />
@@ -59,6 +61,8 @@ function Sheet({ open, onOpenChange, children, side = "bottom" }: SheetProps) {
       </div>
     </div>
   )
+
+  return typeof document !== "undefined" ? createPortal(content, document.body) : content
 }
 
 function SheetHeader({
@@ -67,7 +71,7 @@ function SheetHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col space-y-1.5 text-left mb-4", className)}
+      className={cn("flex flex-col space-y-1.5 text-left mb-4 pr-10", className)}
       {...props}
     />
   )

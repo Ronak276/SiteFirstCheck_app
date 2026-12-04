@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf"
-import { RRM_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
+import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
 
 export interface JhaPdfData {
   id?: string
@@ -58,30 +58,30 @@ export function buildJhaPdfDoc(data: JhaPdfData): jsPDF {
   // Header: Logo & Compliance Standards
   // -------------------------------------------------------------
   try {
-    doc.addImage(RRM_LOGO_BASE64, "PNG", marginX, 14, 52, 26)
+    doc.addImage(SITEFIRSTCHECK_LOGO_BASE64, "PNG", marginX, 16, 110, 24)
   } catch {
-    doc.setFillColor(234, 88, 12)
+    doc.setFillColor(0, 24, 74)
     doc.roundedRect(marginX, 14, 38, 26, 3, 3, "F")
     doc.setTextColor(255, 255, 255)
     doc.setFont("helvetica", "bold")
     doc.setFontSize(10)
-    doc.text("RRM", marginX + 6, 31)
+    doc.text("SFC", marginX + 6, 31)
   }
 
   doc.setTextColor(15, 23, 42)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(11)
-  doc.text("RELIABLE RISK MANAGEMENT", marginX + 60, 24)
+  doc.text("SITEFIRSTCHECK", marginX + 120, 24)
 
   doc.setFontSize(6.5)
   doc.setFont("helvetica", "bold")
   doc.setTextColor(234, 88, 12)
-  doc.text("ACTIVITY HAZARD ANALYSIS (AHA) • PRE-TASK SAFETY PLAN", marginX + 60, 34)
+  doc.text("ACTIVITY HAZARD ANALYSIS (AHA) • PRE-TASK SAFETY PLAN", marginX + 120, 34)
 
   doc.setFont("helvetica", "normal")
   doc.setFontSize(6)
   doc.setTextColor(100, 116, 139)
-  doc.text("Cal/OSHA Title 8 § 1509 & Federal OSHA 29 CFR 1926.21 Mandatory Safety Record", marginX + 60, 42)
+  doc.text("Cal/OSHA Title 8 § 1509 & Federal OSHA 29 CFR 1926.21 Mandatory Safety Record", marginX + 120, 42)
 
   // Status Badge Top Right
   const badgeW = 126
@@ -486,7 +486,7 @@ export function buildJhaPdfDoc(data: JhaPdfData): jsPDF {
   doc.setFontSize(5.5)
   doc.setTextColor(148, 163, 184)
   doc.text(`Jobsite: ${jobName} (#${jobNumber}) • Cal/OSHA Title 8 § 1509 & 29 CFR 1926.21`, legalX, currentY + 116)
-  doc.text("All rights reserved. Reliable Risk Management Cloud Compliance Engine.", legalX, currentY + 126)
+  doc.text("All rights reserved. SiteFirstCheck Cloud Compliance Engine.", legalX, currentY + 126)
 
   // -------------------------------------------------------------
   // Footer: Page Number & Statutory Retention Notice (Stretches to 828pt)
@@ -498,7 +498,7 @@ export function buildJhaPdfDoc(data: JhaPdfData): jsPDF {
   doc.setTextColor(148, 163, 184)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(6.2)
-  doc.text("Reliable Risk Management • Formal Job Hazard Analysis • Statutory Retention 5 Years (OSHA Form 300A)", marginX, pageHeight - 14)
+  doc.text("SiteFirstCheck • Formal Job Hazard Analysis • Statutory Retention 5 Years (OSHA Form 300A)", marginX, pageHeight - 14)
   doc.text("Page 1 of 1 • Cal/OSHA Certified", pageWidth - marginX, pageHeight - 14, { align: "right" })
 
   return doc

@@ -32,6 +32,10 @@ export function LossControlModule() {
   const [attendeeName, setAttendeeName] = React.useState(activeJob.superintendent)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
+  React.useEffect(() => {
+    setAttendeeName(activeJob.superintendent || "")
+  }, [activeJob?.id])
+
   const handleSubmit = async () => {
     setIsSubmitting(true)
     await addSubmission({
@@ -81,8 +85,8 @@ export function LossControlModule() {
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
               {language === "es"
-                ? "Solicite una auditoría técnica en obra para reducir riesgos y prevenir aumentos de prima."
-                : "Have a certified safety risk engineer walk your active site to verify OSHA compliance and reduce claims."}
+                ? "Solicite una auditoría técnica en obra coordinada con John Grace en Reliable Risk Management para reducir riesgos."
+                : "Have a safety risk specialist coordinated through John Grace at Reliable Risk Management walk your site to verify OSHA compliance."}
             </p>
           </div>
         </div>

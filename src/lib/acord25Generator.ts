@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf"
 import type { CoiRequestRecord } from "@/types"
-import { RRM_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
+import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
 
 /**
  * Builds an official, standard ACORD 25 Certificate of Liability Insurance document
@@ -18,26 +18,26 @@ export function buildAcord25PdfDoc(request: CoiRequestRecord): jsPDF {
 
   // 2. ACORD Form Header
   try {
-    doc.addImage(RRM_LOGO_BASE64, "PNG", 32, 14, 60, 32)
+    doc.addImage(SITEFIRSTCHECK_LOGO_BASE64, "PNG", 32, 18, 100, 22)
   } catch {
-    doc.setFillColor(234, 88, 12)
+    doc.setFillColor(0, 24, 74)
     doc.roundedRect(32, 14, 30, 30, 4, 4, "F")
     doc.setTextColor(255, 255, 255)
     doc.setFont("helvetica", "bold")
     doc.setFontSize(10)
-    doc.text("RRM", 37, 32)
+    doc.text("SFC", 37, 32)
   }
 
   // Header Title
   doc.setTextColor(15, 23, 42)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(14)
-  doc.text("CERTIFICATE OF LIABILITY INSURANCE", 104, 28)
+  doc.text("CERTIFICATE OF LIABILITY INSURANCE", 142, 28)
 
   doc.setFont("helvetica", "bold")
   doc.setFontSize(8)
   doc.setTextColor(234, 88, 12)
-  doc.text("ACORD 25 (2026/11) • STATE APPROVED CERTIFICATION STANDARD", 104, 40)
+  doc.text("ACORD 25 (2026/11) • STATE APPROVED CERTIFICATION STANDARD", 142, 40)
 
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7)
@@ -80,7 +80,7 @@ export function buildAcord25PdfDoc(request: CoiRequestRecord): jsPDF {
   doc.text("PRODUCER / BROKER OF RECORD", 40, yBox1 + 12)
   doc.setFontSize(7.5)
   doc.setTextColor(15, 23, 42)
-  doc.text("Reliable Risk Management Insurance Services LLC", 40, yBox1 + 24)
+  doc.text("John Grace at Reliable Risk Management", 40, yBox1 + 24)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7)
   doc.setTextColor(71, 85, 105)
@@ -359,7 +359,7 @@ export function buildAcord25PdfDoc(request: CoiRequestRecord): jsPDF {
   doc.setFont("helvetica", "normal")
   doc.setFontSize(6)
   doc.setTextColor(100, 116, 139)
-  doc.text("Cryptographically Verified via Reliable Risk Management Cloud", sigX + 8, yTable + 73)
+  doc.text("Cryptographically Verified via SiteFirstCheck Cloud", sigX + 8, yTable + 73)
 
   // Footer bar
   doc.setFontSize(6.5)

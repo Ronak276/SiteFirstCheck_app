@@ -77,14 +77,11 @@ export function generateBrandedAuditEmailHTML(
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="vertical-align: middle;">
-                    <div style="display: inline-block; background: linear-gradient(135deg, #ea580c, #f97316); color: #ffffff; font-weight: 900; font-size: 18px; padding: 6px 12px; border-radius: 8px; letter-spacing: -0.5px; vertical-align: middle;">
-                      RRM
+                    <div style="display: inline-block; background: linear-gradient(135deg, #00184a, #0f2d6b); color: #ffffff; font-weight: 900; font-size: 15px; padding: 6px 12px; border-radius: 8px; letter-spacing: -0.3px; vertical-align: middle; border: 1px solid #fd5802;">
+                      SiteFirst<span style="color: #fd5802;">Check</span>
                     </div>
-                    <span style="color: #ffffff; font-size: 16px; font-weight: 800; margin-left: 10px; vertical-align: middle; letter-spacing: -0.3px;">
-                      RELIABLE RISK MANAGEMENT
-                    </span>
-                    <div style="color: #94a3b8; font-size: 11px; font-weight: 600; margin-top: 4px; letter-spacing: 0.5px; text-transform: uppercase;">
-                      Occupational Safety & Risk Compliance Division
+                    <div style="color: #94a3b8; font-size: 11px; font-weight: 600; margin-top: 6px; letter-spacing: 0.5px; text-transform: uppercase;">
+                      Field Safety &amp; Risk Compliance Platform
                     </div>
                   </td>
                   <td align="right" style="vertical-align: middle;">
@@ -256,7 +253,7 @@ export function generateBrandedAuditEmailHTML(
           <!-- Footer -->
           <tr>
             <td style="padding: 20px 32px; background-color: #0f172a; color: #94a3b8; font-size: 10px; text-align: center; line-height: 1.5;">
-              <div>Reliable Risk Management Safety Cloud • Cal/OSHA Construction Compliance Division</div>
+              <div>SiteFirstCheck Safety Cloud • Broker: John Grace at Reliable Risk Management</div>
               <div style="margin-top: 4px; color: #64748b;">This transmission contains confidential safety compliance documentation. Retain for insurance policy auditing & OSHA 1904/1926 records.</div>
             </td>
           </tr>

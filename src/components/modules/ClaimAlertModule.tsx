@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useSearchParams } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { submissionsService } from "@/services/submissionsService"
 import { validatePersonName } from "@/lib/utils"
@@ -92,7 +93,14 @@ export function ClaimAlertModule() {
     language,
   } = useApp()
 
-  const [claimType, setClaimType] = React.useState<"auto" | "wc" | "gl" | "equipment">("wc")
+  const [searchParams] = useSearchParams()
+  const typeParam = searchParams.get("type")
+  const initialClaimType: "auto" | "wc" | "gl" | "equipment" =
+    typeParam === "auto" || typeParam === "gl" || typeParam === "equipment" || typeParam === "wc"
+      ? typeParam
+      : "wc"
+
+  const [claimType, setClaimType] = React.useState<"auto" | "wc" | "gl" | "equipment">(initialClaimType)
 
   // Common Incident Metadata
   const [incidentDate, setIncidentDate] = React.useState(new Date().toISOString().split("T")[0])
@@ -176,10 +184,20 @@ export function ClaimAlertModule() {
     }
   }
 
-  // Pre-seed default description on initial load
+  // Pre-seed default description on initial load and sync activeJob changes
   React.useEffect(() => {
-    handleCategoryChange("wc")
-  }, [])
+    handleCategoryChange(initialClaimType)
+  }, [initialClaimType])
+
+  React.useEffect(() => {
+    setIncidentLocation(activeJob ? `${activeJob.name} - Work Zone / Gate 2` : "Main Work Zone")
+    setTreatmentFacility(
+      activeJob.urgentCare?.name || activeJob.emergencyHospital?.name || "Designated Occupational Medical Clinic"
+    )
+    setFacilityPhone(
+      activeJob.urgentCare?.phone || activeJob.emergencyHospital?.phone || "(213) 555-2825"
+    )
+  }, [activeJob?.id])
 
   const handleVoiceDescription = () => {
     openVoiceModal("Claim Incident Summary", (transcript) => {
@@ -1220,7 +1238,7 @@ export function ClaimAlertModule() {
           </h4>
         </div>
         <p className="text-[11px] text-muted-foreground leading-relaxed">
-          Submission of this alert through the Service Safety platform serves as an <strong>immediate advisory notification</strong> to company management and the Reliable Risk Management claims triage desk. 
+          Submission of this alert through the SiteFirstCheck platform serves as an <strong>immediate advisory notification</strong> to company management and your broker, <strong>John Grace at Reliable Risk Management</strong>. 
           It preserves critical time-stamped evidence and triggers emergency triage; however, it <strong>does not constitute formal carrier policy binding or claim settlement</strong> until officially adjudicated with the underwriting insurance carrier.
         </p>
 

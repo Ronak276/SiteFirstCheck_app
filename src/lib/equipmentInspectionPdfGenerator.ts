@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf"
+import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
 
 export interface EquipmentInspectionPdfData {
   id?: string
@@ -55,30 +56,34 @@ export function generateEquipmentInspectionPdf(data: EquipmentInspectionPdfData)
   // ── 1. HEADER (y: 14 to 64) ─────────────────────────────────────────────
   let currentY = 14
 
-  // RRM Brand Badge Box
-  doc.setFillColor(254, 242, 242)
-  doc.setDrawColor(234, 88, 12)
-  doc.setLineWidth(1.4)
-  doc.roundedRect(marginX, currentY, 44, 40, 4, 4, "FD")
-  doc.setTextColor(234, 88, 12)
-  doc.setFont("helvetica", "bold")
-  doc.setFontSize(13)
-  doc.text("RRM", marginX + 22, currentY + 25, { align: "center" })
+  // SiteFirstCheck Logo
+  try {
+    doc.addImage(SITEFIRSTCHECK_LOGO_BASE64, "PNG", marginX, currentY + 6, 110, 24)
+  } catch {
+    doc.setFillColor(0, 24, 74)
+    doc.setDrawColor(234, 88, 12)
+    doc.setLineWidth(1.4)
+    doc.roundedRect(marginX, currentY, 44, 40, 4, 4, "FD")
+    doc.setTextColor(255, 255, 255)
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(12)
+    doc.text("SFC", marginX + 22, currentY + 25, { align: "center" })
+  }
 
-  // Company & Document Title
+  // Platform & Document Title
   doc.setTextColor(15, 23, 42)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(11)
-  doc.text("RELIABLE RISK MANAGEMENT", marginX + 52, currentY + 14)
+  doc.text("SITEFIRSTCHECK", marginX + 118, currentY + 14)
 
-  doc.setFontSize(8)
+  doc.setFontSize(7.5)
   doc.setTextColor(234, 88, 12)
-  doc.text("DAILY VEHICLE & HEAVY EQUIPMENT PRE-TRIP INSPECTION REPORT (DVIR)", marginX + 52, currentY + 25)
+  doc.text("DAILY VEHICLE & HEAVY EQUIPMENT PRE-TRIP INSPECTION REPORT (DVIR)", marginX + 118, currentY + 25)
 
   doc.setTextColor(100, 116, 139)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(6.5)
-  doc.text("Cal/OSHA Title 8 § 1597 & US DOT 49 CFR § 396.11 Mandatory Operator Walkaround", marginX + 52, currentY + 35)
+  doc.text("Cal/OSHA Title 8 § 1597 & US DOT 49 CFR § 396.11 Mandatory Operator Walkaround", marginX + 118, currentY + 35)
 
   // Status Badge Pill (Right)
   const badgeX = pageWidth - marginX - 145
@@ -397,7 +402,7 @@ export function generateEquipmentInspectionPdf(data: EquipmentInspectionPdfData)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(5.8)
   doc.text(
-    "Reliable Risk Management • Daily Vehicle/Equipment Inspection Report (DVIR) • Statutory Retention 1 Year (DOT 49 CFR § 396.11 / Cal/OSHA § 1597)",
+    "SiteFirstCheck • Daily Vehicle/Equipment Inspection Report (DVIR) • Statutory Retention 1 Year (DOT 49 CFR § 396.11 / Cal/OSHA § 1597)",
     marginX,
     pageHeight - 16
   )

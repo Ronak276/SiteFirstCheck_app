@@ -22,11 +22,11 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
         isFadingOut ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      <div className="animate-in fade-in zoom-in-95 duration-500">
+      <div className="animate-in fade-in zoom-in-95 duration-500 rounded-2xl bg-white px-5 py-3 shadow-sm">
         <img
-          src="/ssa_logo.png"
-          alt="RRM Safety Logo"
-          className="h-20 sm:h-24 w-auto object-contain"
+          src="/sitefirstcheck_logo.png"
+          alt="SiteFirstCheck"
+          className="h-14 sm:h-16 w-auto object-contain"
         />
       </div>
     </div>

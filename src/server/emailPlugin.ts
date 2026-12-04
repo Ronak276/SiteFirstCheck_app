@@ -40,7 +40,7 @@ export function emailApiPlugin(env: Record<string, string> = {}) {
               return
             }
 
-            const fromAddress = env.SMTP_FROM || "RRM - Reliable Risk Management <guptaronak243@gmail.com>"
+            const fromAddress = env.SMTP_FROM || "SiteFirstCheck <guptaronak243@gmail.com>"
             const recipients = Array.isArray(to) ? to.join(", ") : to
             const ccRecipients = cc ? (Array.isArray(cc) ? cc.join(", ") : cc) : undefined
 
@@ -48,7 +48,7 @@ export function emailApiPlugin(env: Record<string, string> = {}) {
               from: fromAddress,
               to: recipients,
               cc: ccRecipients,
-              subject: subject || "Safety Inspection Report • RRM Platform",
+              subject: subject || "Safety Inspection Report • SiteFirstCheck",
               html: html || "<p>Safety Inspection Report</p>",
               attachments: Array.isArray(attachments) ? attachments : undefined,
             })

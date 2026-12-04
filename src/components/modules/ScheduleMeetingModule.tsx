@@ -102,8 +102,8 @@ export function ScheduleMeetingModule() {
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
               {language === "es"
-                ? "Coordine una sesión con su corredor de seguros o especialista en riesgos para revisar pólizas o renovaciones."
-                : "Book a strategic consultation with your Dedicated Risk Advisor for renewal planning, audits, or coverage review."}
+                ? "Coordine una sesión con John Grace en Reliable Risk Management para revisar pólizas o renovaciones."
+                : "Book a consultation with John Grace at Reliable Risk Management for renewal planning, audits, or coverage review."}
             </p>
           </div>
         </div>

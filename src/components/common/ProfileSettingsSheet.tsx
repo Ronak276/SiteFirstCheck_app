@@ -1,4 +1,4 @@
-﻿import * as React from "react"
+import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
@@ -296,8 +296,8 @@ export function ProfileSettingsSheet() {
 
         {/* App Info Footer */}
         <div className="pt-2 text-center text-[10.5px] text-muted-foreground border-t border-border/40 space-y-0.5">
-          <p className="font-semibold text-foreground">RRM Service & Safety Field Hub</p>
-          <p>Version 1.2.4 Enterprise Build â€¢ Broker SLA &lt; 8 mins</p>
+          <p className="font-semibold text-foreground">SiteFirstCheck Field Hub</p>
+          <p>Broker: John Grace at Reliable Risk Management</p>
         </div>
       </div>
     </Sheet>

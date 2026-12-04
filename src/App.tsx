@@ -27,6 +27,9 @@ import { EquipmentInspectionModule } from "@/components/modules/EquipmentInspect
 import { EmergencyInfoModule } from "@/components/modules/EmergencyInfoModule"
 import { FAQKnowledgeModule } from "@/components/modules/FAQKnowledgeModule"
 import { WorkerAttendanceCalendarModule } from "@/components/modules/WorkerAttendanceCalendarModule"
+import { MyCrewModule } from "@/components/modules/MyCrewModule"
+import { MyJobsitesModule } from "@/components/modules/MyJobsitesModule"
+import { CompanyContactsModule } from "@/components/modules/CompanyContactsModule"
 
 import type { UserRole } from "@/types"
 import { SupportProvider } from "@/context/SupportContext"
@@ -283,6 +286,30 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <WorkerAttendanceCalendarModule />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/modules/my-crew"
+                element={
+                  <ProtectedRoute>
+                    <MyCrewModule />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/modules/my-jobsites"
+                element={
+                  <ProtectedRoute>
+                    <MyJobsitesModule />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/modules/company-contacts"
+                element={
+                  <ProtectedRoute>
+                    <CompanyContactsModule />
                   </ProtectedRoute>
                 }
               />

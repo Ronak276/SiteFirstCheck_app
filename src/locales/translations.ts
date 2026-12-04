@@ -1,7 +1,7 @@
 export const TRANSLATIONS = {
   en: {
-    appTitle: "Reliable Safety & Risk",
-    appSubtitle: "Construction Client Service & Safety",
+    appTitle: "SiteFirstCheck",
+    appSubtitle: "Field Safety & Insurance Compliance",
     todaysJob: "Today's Job",
     switchJob: "Switch Job",
     activeJob: "Active Jobsite",
@@ -74,8 +74,8 @@ export const TRANSLATIONS = {
     modCertificationsSub: "OSHA, Forklift & 30-Day Expiration",
     modEmergency: "Jobsite Emergency Info",
     modEmergencySub: "1-Tap Trauma Hospital & 911 Dial",
-    modReferral: "Crew Referral Program",
-    modReferralSub: "Refer a Contractor, Earn Crew Shirts",
+    modReferral: "Refer a Company",
+    modReferralSub: "Refer a Company, Earn Crew Shirts",
 
     // Common Action & Feedback
     fillRequired: "Please complete all required items",
@@ -90,8 +90,8 @@ export const TRANSLATIONS = {
     emergencyAction: "EMERGENCY 911 & HOSPITAL",
   },
   es: {
-    appTitle: "Seguridad y Riesgos",
-    appSubtitle: "Servicio de Seguros y Seguridad en Construcción",
+    appTitle: "SiteFirstCheck",
+    appSubtitle: "Seguridad en Obra y Cumplimiento",
     todaysJob: "Obra de Hoy",
     switchJob: "Cambiar",
     activeJob: "Obra Activa",
@@ -164,8 +164,8 @@ export const TRANSLATIONS = {
     modCertificationsSub: "OSHA, Montacargas y Alertas de 30 Días",
     modEmergency: "Información de Emergencia de la Obra",
     modEmergencySub: "Hospital de Trauma y Marcación 911 a 1 Toque",
-    modReferral: "Programa de Referidos",
-    modReferralSub: "Recomienda a un Contratista, Gana Camisas",
+    modReferral: "Recomendar Empresa",
+    modReferralSub: "Recomienda una Empresa, Gana Camisas",
 
     // Common Action & Feedback
     fillRequired: "Por favor complete todos los campos obligatorios",

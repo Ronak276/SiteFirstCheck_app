@@ -1,4 +1,4 @@
-﻿import * as React from "react"
+import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -368,9 +368,9 @@ export function OperationsView() {
               <Gift className="size-5" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-foreground">Crew Referral Program</h4>
+              <h4 className="text-xs font-bold text-foreground">Refer a Company</h4>
               <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                Refer a prospective construction company or trade contractor. Our team will follow up on the lead and ship a 12-pack custom ANSI T-Shirt reward box directly to your crew!
+                Refer a prospective construction company or trade contractor. Our team will follow up on the lead and deliver a 12-pack custom High-Vis T-Shirt reward box directly to your crew!
               </p>
             </div>
           </div>
