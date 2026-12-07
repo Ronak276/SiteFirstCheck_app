@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
+import { getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
 import { Badge } from "@/components/ui/badge"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import {
@@ -67,6 +68,29 @@ export function HomeDashboardView() {
   } = useApp()
 
   const [isIncidentSheetOpen, setIsIncidentSheetOpen] = React.useState(false)
+  const urgentSubCoiCount = React.useMemo(() => {
+    if (role !== "boss") return 0
+    const raw = submissions.filter((s) => s.moduleType === "subcontractor_coi")
+    const seen = new Map<string, (typeof raw)[number]>()
+    raw.forEach((rec) => {
+      const key = String(rec.data?.subcontractorName || rec.title || rec.id)
+        .trim()
+        .toLowerCase()
+      if (!seen.has(key)) seen.set(key, rec)
+    })
+    let urgent = 0
+    seen.forEach((rec) => {
+      const info = getSubCoiExpiryStatus(
+        rec.data?.policyExpDate,
+        rec.data?.complianceStatus,
+        rec.data?.documentUrl
+      )
+      if (info.state === "expired" || info.state === "expiring_soon") {
+        urgent += 1
+      }
+    })
+    return urgent
+  }, [role, submissions])
   const toolboxTalkDay: ToolboxTalkWeekday = isToolboxTalkWeekday(toolboxPreferredDay)
     ? toolboxPreferredDay
     : getCurrentWeekday()
@@ -485,14 +509,24 @@ export function HomeDashboardView() {
           <button
             type="button"
             onClick={() => openModule("subcontractor_coi")}
-            className="p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center gap-2.5 shadow-2xs group"
+            className="p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center justify-between gap-2 shadow-2xs group"
           >
-            <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <FileCheck className="size-4" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <FileCheck className="size-4" />
+              </div>
+              <span className="text-xs font-bold text-foreground truncate">
+                {language === "es" ? "Subcontratistas" : "Subcontractor COI"}
+              </span>
             </div>
-            <span className="text-xs font-bold text-foreground truncate">
-              {language === "es" ? "Subcontratistas" : "Subcontractor COI"}
-            </span>
+            {role === "boss" && urgentSubCoiCount > 0 && (
+              <Badge
+                variant="outline"
+                className="text-[9px] font-bold px-1.5 py-0 h-5 shrink-0 border-amber-500/40 bg-amber-500/15 text-amber-700"
+              >
+                {urgentSubCoiCount} Due
+              </Badge>
+            )}
           </button>
 
           <button

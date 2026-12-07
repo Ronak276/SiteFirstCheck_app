@@ -60,14 +60,39 @@ import {
   Navigation,
 } from "lucide-react"
 import { equipmentService } from "@/services/equipmentService"
+import { getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
 import type { EquipmentFleetItem } from "@/types"
+
+const BASELINE_SUBCONTRACTOR_COIS = [
+  {
+    name: "Pacific Rebar Ironworks LLC",
+    trade: "Rebar Reinforcement",
+    contact: "Gary Simmons",
+    expires: "2027-11-30",
+    limits: "GL $2M / Auto $1M / WC $1M / Umbrella $5M",
+  },
+  {
+    name: "Golden State Shoring & Scaffolding Inc",
+    trade: "Shoring & Formwork Systems",
+    contact: "Maria Morales",
+    expires: "2027-03-01",
+    limits: "GL $2M / Auto $1M / WC $1M / Umbrella $10M",
+  },
+  {
+    name: "Apex Ready-Mix Logistics",
+    trade: "Concrete Batch Supply",
+    contact: "Sam Bennett",
+    expires: "2026-11-20",
+    limits: "GL $1M / Auto $1M / WC $1M",
+  },
+]
 
 export function BossDashboard() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const tabParam = searchParams.get("tab")
-  const initialTab = (tabParam && ["feed", "crew", "equipment", "certifications", "checklists", "toolbox"].includes(tabParam))
-    ? (tabParam as "feed" | "crew" | "equipment" | "certifications" | "checklists" | "toolbox")
+  const initialTab = (tabParam && ["feed", "crew", "equipment", "certifications", "checklists", "toolbox", "subcontractors"].includes(tabParam))
+    ? (tabParam as "feed" | "crew" | "equipment" | "certifications" | "checklists" | "toolbox" | "subcontractors")
     : "crew"
 
   const {
@@ -158,6 +183,51 @@ export function BossDashboard() {
       (eq) => eq.insuranceStatus === "under_review" || eq.insuranceStatus === "pending_backoffice"
     ).length
   }, [liveFleet])
+
+  const dedupedSubCois = React.useMemo(() => {
+    const raw = submissions.filter((s) => s.moduleType === "subcontractor_coi")
+    const seen = new Map<string, (typeof raw)[number]>()
+    raw.forEach((rec) => {
+      const key = String(rec.data?.subcontractorName || rec.title || rec.id)
+        .trim()
+        .toLowerCase()
+      if (!seen.has(key)) seen.set(key, rec)
+    })
+    return Array.from(seen.values())
+  }, [submissions])
+
+  const filteredBaselineSubs = React.useMemo(() => {
+    const liveKeys = new Set(
+      dedupedSubCois.map((rec) =>
+        String(rec.data?.subcontractorName || rec.title || "")
+          .trim()
+          .toLowerCase()
+      )
+    )
+    return BASELINE_SUBCONTRACTOR_COIS.filter(
+      (b) => !liveKeys.has(b.name.trim().toLowerCase())
+    )
+  }, [dedupedSubCois])
+
+  const subCoiAlertStats = React.useMemo(() => {
+    let expired = 0
+    let expiringSoon = 0
+    dedupedSubCois.forEach((rec) => {
+      const info = getSubCoiExpiryStatus(
+        rec.data?.policyExpDate,
+        rec.data?.complianceStatus,
+        rec.data?.documentUrl
+      )
+      if (info.state === "expired") expired += 1
+      else if (info.state === "expiring_soon") expiringSoon += 1
+    })
+    filteredBaselineSubs.forEach((b) => {
+      const info = getSubCoiExpiryStatus(b.expires, "verified", "baseline")
+      if (info.state === "expired") expired += 1
+      else if (info.state === "expiring_soon") expiringSoon += 1
+    })
+    return { expired, expiringSoon, urgent: expired + expiringSoon }
+  }, [dedupedSubCois, filteredBaselineSubs])
 
   const endorsedEquipmentCount = React.useMemo(() => {
     return liveFleet.filter(
@@ -816,8 +886,13 @@ export function BossDashboard() {
           >
             <div className="flex items-baseline justify-center gap-0.5">
               <span className="text-sm sm:text-base font-black text-indigo-700">
-                {submissions.filter((s) => s.moduleType === "subcontractor_coi").length || 4}
+                {dedupedSubCois.length + filteredBaselineSubs.length}
               </span>
+              {subCoiAlertStats.urgent > 0 && (
+                <span className="text-[8.5px] font-black text-rose-700 bg-rose-500/20 px-1 rounded-full">
+                  {subCoiAlertStats.urgent}
+                </span>
+              )}
             </div>
             <p className="text-[9px] text-indigo-700 font-bold">Subs COI</p>
           </div>
@@ -2188,141 +2263,201 @@ export function BossDashboard() {
             <div className="min-w-0 flex-1">
               <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
                 <ShieldCheck className="size-4 text-indigo-600" />
-                Subcontractor COI Compliance Matrix
+                Subcontractor COI Vault & Tracking
               </h3>
               <p className="text-[11px] text-muted-foreground leading-snug">
-                Live gatekeeper clearance: monitor 5 coverage pillars & ACORD 25 endorsements on site
+                Office staff uploads, expiration monitoring, and certificate verification status
               </p>
             </div>
             <Button
               size="xs"
-              className="text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white gap-1 shadow-2xs h-7"
-              onClick={() => navigate("/modules/subcontractor-coi")}
+              className="text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white gap-1 shadow-2xs h-7 shrink-0"
+              onClick={() => navigate("/modules/subcontractor-coi?tab=upload")}
             >
               <Plus className="size-3" />
-              New Sub COI
+              Upload / Request COI
             </Button>
           </div>
+
+          {(subCoiAlertStats.expired > 0 || subCoiAlertStats.expiringSoon > 0) && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 flex items-start gap-2.5">
+              <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-[11px] leading-snug">
+                <p className="font-bold text-amber-800 dark:text-amber-300">
+                  COI Expiration Alert
+                </p>
+                <p className="text-amber-700/90 dark:text-amber-400">
+                  {subCoiAlertStats.expired > 0
+                    ? `${subCoiAlertStats.expired} expired COI(s)`
+                    : ""}
+                  {subCoiAlertStats.expired > 0 && subCoiAlertStats.expiringSoon > 0 ? " and " : ""}
+                  {subCoiAlertStats.expiringSoon > 0
+                    ? `${subCoiAlertStats.expiringSoon} expiring within 30 days`
+                    : ""}
+                  . Upload a renewed COI or send a request.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Subcontractor Cards List */}
           <div className="space-y-2.5">
             {/* Live Submissions from App */}
-            {submissions
-              .filter((s) => s.moduleType === "subcontractor_coi")
-              .map((sub, i) => {
-                const data = sub.data || {}
-                const isGreen = data.isGreenSignal || data.complianceStatus === "verified"
-                const isDeficient = data.complianceStatus === "deficient" || data.complianceStatus === "expired"
-                const isPending = !isGreen && !isDeficient
+            {dedupedSubCois.map((sub, i) => {
+              const data = sub.data || {}
+              const expiryInfo = getSubCoiExpiryStatus(
+                data.policyExpDate,
+                data.complianceStatus,
+                data.documentUrl
+              )
+              const cardBorder =
+                expiryInfo.badgeTone === "emerald"
+                  ? "border-emerald-500/40 bg-emerald-500/5"
+                  : expiryInfo.badgeTone === "rose"
+                  ? "border-rose-500/40 bg-rose-500/5"
+                  : "border-amber-500/40 bg-amber-500/5"
 
-                return (
-                  <div
-                    key={sub.id || i}
-                    className={`p-3.5 rounded-2xl border transition-all ${
-                      isGreen
-                        ? "border-emerald-500/40 bg-emerald-500/5"
-                        : isDeficient
-                        ? "border-rose-500/40 bg-rose-500/5"
-                        : "border-amber-500/40 bg-amber-500/5"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <Building2 className="size-3.5 text-indigo-600 shrink-0" />
-                          <h4 className="font-bold text-foreground text-xs truncate">
-                            {data.subcontractorName || sub.title}
-                          </h4>
-                        </div>
-                        <p className="text-[10.5px] text-muted-foreground mt-0.5">
-                          {data.trade || "Specialty Contractor"} • Contact: {data.contactPerson || "Lead Rep"}
-                        </p>
+              const badgeToneClass =
+                expiryInfo.badgeTone === "emerald"
+                  ? "border-emerald-500/40 text-emerald-700 bg-emerald-500/15"
+                  : expiryInfo.badgeTone === "rose"
+                  ? "border-rose-500/40 text-rose-700 bg-rose-500/15"
+                  : "border-amber-500/40 text-amber-700 bg-amber-500/15"
+
+              const isOfficeUpload = data.workflowType === "office_upload" || Boolean(data.documentUrl)
+
+              return (
+                <div
+                  key={sub.id || i}
+                  className={`p-3.5 rounded-2xl border transition-all ${cardBorder}`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <Building2 className="size-3.5 text-indigo-600 shrink-0" />
+                        <h4 className="font-bold text-foreground text-xs truncate">
+                          {data.subcontractorName || sub.title}
+                        </h4>
                       </div>
-
-                      <Badge
-                        variant="outline"
-                        className={`text-[9.5px] font-bold shrink-0 ${
-                          isGreen
-                            ? "border-emerald-500/40 text-emerald-700 bg-emerald-500/15"
-                            : isDeficient
-                            ? "border-rose-500/40 text-rose-700 bg-rose-500/15"
-                            : "border-amber-500/40 text-amber-700 bg-amber-500/15"
-                        }`}
-                      >
-                        {isGreen ? "🟢 Verified (Clear to Work)" : isDeficient ? "🔴 Deficient (Restricted)" : "🟡 Awaiting Broker"}
-                      </Badge>
+                      <p className="text-[10.5px] text-muted-foreground mt-0.5">
+                        {data.trade || "Specialty Contractor"} • Contact: {data.contactPerson || "Lead Rep"}
+                      </p>
                     </div>
 
-                    {/* 5 Coverage Pillars Badges */}
-                    <div className="flex flex-wrap gap-1 text-[9.5px] pt-1 border-t border-border/50">
-                      <span className="px-2 py-0.5 rounded bg-muted font-mono font-medium">GL: {data.requiredCoverages?.generalLiability || "$1M/$2M"}</span>
+                    <Badge variant="outline" className={`text-[9.5px] font-bold shrink-0 ${badgeToneClass}`}>
+                      {expiryInfo.label}
+                    </Badge>
+                  </div>
+
+                  {(data.carrierName || data.policyNumber || data.policyExpDate) && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-foreground/90 pb-2">
+                      {data.carrierName && (
+                        <span>
+                          <strong className="text-muted-foreground">Carrier:</strong> {data.carrierName}
+                        </span>
+                      )}
+                      {data.policyNumber && (
+                        <span className="font-mono">
+                          <strong className="text-muted-foreground font-sans">Policy #:</strong> {data.policyNumber}
+                        </span>
+                      )}
+                      {data.policyExpDate && (
+                        <span
+                          className={`font-mono font-semibold ${
+                            expiryInfo.state === "expired"
+                              ? "text-rose-600"
+                              : expiryInfo.state === "expiring_soon"
+                              ? "text-amber-600"
+                              : "text-emerald-600"
+                          }`}
+                        >
+                          Exp: {data.policyExpDate}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 5 Coverage Pillars Badges */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-border/50">
+                    <div className="flex flex-wrap gap-1 text-[9.5px]">
+                      <span className="px-2 py-0.5 rounded bg-muted font-mono font-medium">
+                        GL: {data.requiredCoverages?.generalLiability || "$1M/$2M"}
+                      </span>
                       <span className="px-2 py-0.5 rounded bg-muted font-mono font-medium">Auto: $1M</span>
                       <span className="px-2 py-0.5 rounded bg-muted font-mono font-medium">WC: Statutory</span>
-                      <span className="px-2 py-0.5 rounded bg-muted font-mono font-medium">Umbrella: {data.requiredCoverages?.umbrella || "$5M"}</span>
+                      <span className="px-2 py-0.5 rounded bg-muted font-mono font-medium">
+                        Umbrella: {data.requiredCoverages?.umbrella || "$5M"}
+                      </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-2 mt-1">
-                      <span>Submitted by Foreman: {sub.foremanName || "Field Lead"}</span>
-                      <span className="font-mono">{sub.timestamp || "Today"}</span>
-                    </div>
+                    {data.documentUrl && (
+                      <a
+                        href={String(data.documentUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 hover:underline shrink-0"
+                      >
+                        <ExternalLink className="size-3" />
+                        View COI
+                      </a>
+                    )}
                   </div>
-                )
-              })}
+
+                  <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-2 mt-1">
+                    <span>
+                      {isOfficeUpload
+                        ? `Uploaded by Office: ${sub.foremanName || "Office Staff"}`
+                        : `Requested by: ${sub.foremanName || "Field Lead"}`}
+                    </span>
+                    <span className="font-mono">{sub.timestamp || "Today"}</span>
+                  </div>
+                </div>
+              )
+            })}
 
             {/* Baseline Verified Subs from Database */}
-            {[
-              {
-                name: "Pacific Rebar Ironworks LLC",
-                trade: "Rebar Reinforcement",
-                contact: "Gary Simmons",
-                status: "approved",
-                expires: "2027-11-30",
-                limits: "GL $2M / Auto $1M / WC $1M / Umbrella $5M",
-              },
-              {
-                name: "Golden State Shoring & Scaffolding Inc",
-                trade: "Shoring & Formwork Systems",
-                contact: "Maria Morales",
-                status: "approved",
-                expires: "2027-03-01",
-                limits: "GL $2M / Auto $1M / WC $1M / Umbrella $10M",
-              },
-              {
-                name: "Apex Ready-Mix Logistics",
-                trade: "Concrete Batch Supply",
-                contact: "Sam Bennett",
-                status: "expiring",
-                expires: "2026-11-20",
-                limits: "GL $1M / Auto $1M / WC $1M",
-              },
-            ].map((sub, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 rounded-2xl border border-border/80 bg-card hover:border-primary/40 transition-all space-y-2"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h4 className="font-bold text-foreground text-xs">{sub.name}</h4>
-                    <p className="text-[10.5px] text-muted-foreground">{sub.trade} • Lead: {sub.contact}</p>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className={`text-[9.5px] font-bold ${
-                      sub.status === "approved"
-                        ? "border-emerald-500/40 text-emerald-700 bg-emerald-500/10"
-                        : "border-amber-500/40 text-amber-700 bg-amber-500/10"
-                    }`}
-                  >
-                    {sub.status === "approved" ? "🟢 Verified (Active)" : "🟠 Expiring Soon"}
-                  </Badge>
-                </div>
+            {filteredBaselineSubs.map((sub, idx) => {
+              const expiryInfo = getSubCoiExpiryStatus(sub.expires, "verified", "baseline")
+              const badgeToneClass =
+                expiryInfo.badgeTone === "emerald"
+                  ? "border-emerald-500/40 text-emerald-700 bg-emerald-500/10"
+                  : expiryInfo.badgeTone === "rose"
+                  ? "border-rose-500/40 text-rose-700 bg-rose-500/10"
+                  : "border-amber-500/40 text-amber-700 bg-amber-500/10"
 
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1 border-t border-border/50">
-                  <span className="font-mono">{sub.limits}</span>
-                  <span className="font-mono text-emerald-600 font-semibold">Exp: {sub.expires}</span>
+              const expTextColor =
+                expiryInfo.state === "expired"
+                  ? "text-rose-600"
+                  : expiryInfo.state === "expiring_soon"
+                  ? "text-amber-600"
+                  : "text-emerald-600"
+
+              return (
+                <div
+                  key={sub.name || idx}
+                  className="p-3.5 rounded-2xl border border-border/80 bg-card hover:border-primary/40 transition-all space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h4 className="font-bold text-foreground text-xs">{sub.name}</h4>
+                      <p className="text-[10.5px] text-muted-foreground">
+                        {sub.trade} • Lead: {sub.contact}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className={`text-[9.5px] font-bold ${badgeToneClass}`}>
+                      {expiryInfo.label}
+                    </Badge>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1 border-t border-border/50">
+                    <span className="font-mono">{sub.limits}</span>
+                    <span className={`font-mono font-semibold ${expTextColor}`}>
+                      Exp: {sub.expires}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}

@@ -25,30 +25,34 @@ export const coiService = {
         const { data: dbRows, error: dbError } = await query
 
         if (!dbError && Array.isArray(dbRows) && dbRows.length > 0) {
-          list = dbRows.map((row: any) => ({
-            id: row.id,
-            companyName: row.company_name,
-            jobSiteId: row.job_site_id,
-            jobSiteName: row.job_site_name,
-            jobNumber: row.job_number,
-            requestedByName: row.requested_by_name,
-            requestedByRole: row.requested_by_role,
-            holderName: row.holder_name,
-            holderAddress: row.holder_address,
-            holderContactName: row.holder_contact_name,
-            holderEmail: row.holder_email,
-            ccEmails: row.cc_emails || [],
-            coverages: row.coverages_requested || {},
-            endorsements: row.special_endorsements || {},
-            urgency: row.urgency || "normal",
-            notes: row.notes || "",
-            contractDocUrl: row.contract_doc_url,
-            status: row.status,
-            underwriterNotes: row.underwriter_notes,
-            issuedCoiUrl: row.issued_coi_url,
-            issuedByName: row.issued_by_name,
-            issuedAt: row.issued_at,
-            createdAt: row.created_at,
+          list = dbRows.map((row: Record<string, unknown>) => ({
+            id: String(row.id || ""),
+            companyName: String(row.company_name || ""),
+            jobSiteId: String(row.job_site_id || ""),
+            jobSiteName: String(row.job_site_name || ""),
+            jobNumber: row.job_number ? String(row.job_number) : undefined,
+            requestedByName: String(row.requested_by_name || ""),
+            requestedByRole: row.requested_by_role as CoiRequestRecord["requestedByRole"],
+            holderName: String(row.holder_name || ""),
+            holderAddress: String(row.holder_address || ""),
+            holderContactName: row.holder_contact_name ? String(row.holder_contact_name) : undefined,
+            holderEmail: String(row.holder_email || ""),
+            ccEmails: (row.cc_emails as string[]) || [],
+            coverages:
+              (row.coverages_requested as CoiRequestRecord["coverages"]) ||
+              ({} as CoiRequestRecord["coverages"]),
+            endorsements:
+              (row.special_endorsements as CoiRequestRecord["endorsements"]) ||
+              ({} as CoiRequestRecord["endorsements"]),
+            urgency: (row.urgency as CoiRequestRecord["urgency"]) || "normal",
+            notes: row.notes ? String(row.notes) : "",
+            contractDocUrl: row.contract_doc_url ? String(row.contract_doc_url) : undefined,
+            status: row.status as CoiRequestRecord["status"],
+            underwriterNotes: row.underwriter_notes ? String(row.underwriter_notes) : undefined,
+            issuedCoiUrl: row.issued_coi_url ? String(row.issued_coi_url) : undefined,
+            issuedByName: row.issued_by_name ? String(row.issued_by_name) : undefined,
+            issuedAt: row.issued_at ? String(row.issued_at) : undefined,
+            createdAt: String(row.created_at || ""),
           }))
         }
       } catch (err) {
@@ -223,12 +227,41 @@ export const coiService = {
     return supabase.storage.from("safety-attachments").getPublicUrl(fileName).data.publicUrl
   },
 
+  async uploadSubcontractorCoiDoc(file: File): Promise<string | null> {
+    if (!isSupabaseConfigured) return null
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_")
+    const filePath = `subcontractor-cois/${Date.now()}-${safeName}`
+
+    for (const bucket of ["coi-documents", "safety-attachments"] as const) {
+      try {
+        const { error: uploadError } = await supabase.storage
+          .from(bucket)
+          .upload(filePath, file, { cacheControl: "3600", upsert: true })
+
+        if (!uploadError) {
+          const { data } = supabase.storage.from(bucket).getPublicUrl(filePath)
+          if (data?.publicUrl) return data.publicUrl
+        }
+      } catch (err) {
+        console.warn(`[coiService] Subcontractor COI upload attempt failed on ${bucket}:`, err)
+      }
+    }
+
+    return null
+  },
+
   async fetchSavedSubs() {
     const { data, error } = await supabase
       .from("companies")
       .select("name, trade, contact_person, contact_phone, routing_email")
     if (error) throw error
-    return (data ?? []).map((c: any) => ({
+    return (data ?? []).map((c: {
+      name: string
+      trade: string
+      contact_person: string
+      contact_phone: string
+      routing_email: string
+    }) => ({
       name: c.name, trade: c.trade, contact: c.contact_person,
       phone: c.contact_phone, email: c.routing_email,
     }))

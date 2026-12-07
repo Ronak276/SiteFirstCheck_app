@@ -1,5 +1,6 @@
 import { buildCompliancePdfDoc } from "@/lib/pdfGenerator"
 import { createMeetingIcsBase64 } from "@/lib/icsGenerator"
+import type { SubCoiExpiryInfo } from "@/lib/subcontractorCoiUtils"
 import type { SubmissionRecord, ChecklistItem, JobSite } from "@/types"
 
 /**
@@ -9,6 +10,7 @@ export function generateBrandedAuditEmailHTML(
   submission: SubmissionRecord,
   jobSite?: JobSite
 ): string {
+  void jobSite
   const items: ChecklistItem[] = Array.isArray(submission.data?.items)
     ? submission.data.items
     : []
@@ -22,16 +24,6 @@ export function generateBrandedAuditEmailHTML(
     typeof submission.data?.failedCount === "number"
       ? submission.data.failedCount
       : items.filter((i) => i.status === "fail").length
-
-  const naCount =
-    typeof submission.data?.naCount === "number"
-      ? submission.data.naCount
-      : items.filter((i) => i.status === "na").length
-
-  const complianceScore =
-    items.length > 0
-      ? Math.round((passedCount / (items.length - naCount || 1)) * 100)
-      : 100
 
   const signatureUri =
     submission.signatureUri ||
@@ -464,6 +456,86 @@ export async function sendBrandedAuditEmail(
     return resData.success === true
   } catch (err) {
     console.error("[sendBrandedAuditEmail] Failed to send branded email with PDF:", err)
+    return false
+  }
+}
+
+/**
+ * Dispatches a Subcontractor COI expiration / expiring-soon email alert to office staff & broker
+ */
+export async function sendSubcontractorCoiExpiryAlert(
+  submission: SubmissionRecord,
+  expiryInfo: SubCoiExpiryInfo,
+  recipients: string[]
+): Promise<boolean> {
+  try {
+    const data = submission.data || {}
+    const subName = String(data.subcontractorName || submission.title || "Subcontractor")
+    const carrier = String(data.carrierName || "Not recorded")
+    const policyNumber = String(data.policyNumber || "Not recorded")
+    const expDate = String(data.policyExpDate || "Unknown")
+    const trade = String(data.trade || "Specialty Trade")
+    const docUrl = data.documentUrl ? String(data.documentUrl) : ""
+    const isExpired = expiryInfo.state === "expired"
+
+    const cleanRecipients = Array.from(
+      new Set(recipients.map((r) => r.trim()).filter((r) => r.includes("@")))
+    )
+    if (cleanRecipients.length === 0) return false
+
+    const subjectPrefix = isExpired ? "[COI EXPIRED]" : "[COI EXPIRING SOON]"
+    const subject = `${subjectPrefix} ${subName} (${expDate}) • ${submission.companyName}`
+
+    const html = `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+    <tr>
+      <td style="background:#0f172a;padding:22px 28px;border-bottom:3px solid ${isExpired ? "#e11d48" : "#f59e0b"};">
+        <div style="color:#ffffff;font-weight:900;font-size:16px;">SiteFirst<span style="color:#fd5802;">Check</span></div>
+        <div style="color:#94a3b8;font-size:11px;margin-top:4px;text-transform:uppercase;">Subcontractor COI Compliance Alert</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 28px;">
+        <div style="padding:12px 16px;border-radius:10px;background:${isExpired ? "#fff1f2" : "#fffbeb"};border:1px solid ${isExpired ? "#fecdd3" : "#fde68a"};color:${isExpired ? "#9f1239" : "#92400e"};font-size:13px;font-weight:700;margin-bottom:16px;">
+          ${isExpired ? `Subcontractor COI Expired (${expDate})` : `Subcontractor COI Expiring Soon — ${expiryInfo.label} (${expDate})`}
+        </div>
+        <table width="100%" cellpadding="0" cellspacing="0" style="font-size:12px;color:#0f172a;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
+          <tr><td style="padding:4px 0;color:#64748b;width:36%;">Subcontractor</td><td style="padding:4px 0;font-weight:700;">${subName}</td></tr>
+          <tr><td style="padding:4px 0;color:#64748b;">Trade</td><td style="padding:4px 0;font-weight:600;">${trade}</td></tr>
+          <tr><td style="padding:4px 0;color:#64748b;">Customer Company</td><td style="padding:4px 0;font-weight:600;">${submission.companyName}</td></tr>
+          <tr><td style="padding:4px 0;color:#64748b;">Carrier</td><td style="padding:4px 0;font-weight:600;">${carrier}</td></tr>
+          <tr><td style="padding:4px 0;color:#64748b;">Policy Number</td><td style="padding:4px 0;font-family:monospace;">${policyNumber}</td></tr>
+          <tr><td style="padding:4px 0;color:#64748b;">Expiration Date</td><td style="padding:4px 0;font-weight:700;color:${isExpired ? "#dc2626" : "#d97706"};">${expDate}</td></tr>
+        </table>
+        ${docUrl ? `<p style="margin-top:14px;font-size:12px;"><a href="${docUrl}" style="color:#ea580c;font-weight:700;">View Current COI Document on File</a></p>` : ""}
+        <p style="margin-top:16px;font-size:12px;color:#475569;">Please request or upload a renewed Certificate of Insurance in SiteFirstCheck to keep this subcontractor cleared for active jobsites.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 28px;background:#0f172a;color:#94a3b8;font-size:10px;text-align:center;">
+        SiteFirstCheck • Broker: John Grace at Reliable Risk Management
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+
+    const response = await fetch("/api/send-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        to: cleanRecipients,
+        subject,
+        html,
+      }),
+    })
+
+    const resData = await response.json()
+    return resData.success === true
+  } catch (err) {
+    console.error("[sendSubcontractorCoiExpiryAlert] Failed:", err)
     return false
   }
 }

@@ -22,7 +22,8 @@ import { TRANSLATIONS } from "@/locales/translations"
 import { ToastNotification, type ToastMessage } from "@/components/common/ToastNotification"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import { authService, submissionsService, crewService, jobsitesService, equipmentService } from "@/services"
-import { sendBrandedAuditEmail } from "@/services/brandedEmailService"
+import { sendBrandedAuditEmail, sendSubcontractorCoiExpiryAlert } from "@/services/brandedEmailService"
+import { getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
 
 interface AppContextType {
   role: UserRole
@@ -1181,6 +1182,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem("service_safety_submissions", JSON.stringify(submissions.map((s) => (s.id === id ? updated : s))))
     } catch {}
   }
+
+  // Boss-only automatic expiration alert check for Subcontractor COIs
+  const dispatchedCoiAlertsRef = React.useRef<Set<string>>(new Set())
+
+  useEffect(() => {
+    if (role !== "boss" || !isAuthenticated || !isOnline || submissions.length === 0) return
+
+    let active = true
+    const rawSubCois = submissions.filter((s) => s.moduleType === "subcontractor_coi")
+    if (rawSubCois.length === 0) return
+
+    const latestBySub = new Map<string, SubmissionRecord>()
+    rawSubCois.forEach((rec) => {
+      const key = String(rec.data?.subcontractorName || rec.title || rec.id)
+        .trim()
+        .toLowerCase()
+      if (!latestBySub.has(key)) latestBySub.set(key, rec)
+    })
+
+    const runAlerts = async () => {
+      const recipients = Array.from(new Set([bossEmail, brokerEmail].filter(Boolean)))
+      if (recipients.length === 0) return
+
+      for (const rec of latestBySub.values()) {
+        if (!active) break
+        const d = rec.data || {}
+        if (!d.policyExpDate) continue
+
+        const info = getSubCoiExpiryStatus(d.policyExpDate, d.complianceStatus, d.documentUrl)
+        if (info.state !== "expiring_soon" && info.state !== "expired") continue
+        if (d.lastExpiryAlertState === info.state) continue
+
+        const memKey = `${rec.id}:${info.state}`
+        if (dispatchedCoiAlertsRef.current.has(memKey)) continue
+        dispatchedCoiAlertsRef.current.add(memKey)
+
+        const sent = await sendSubcontractorCoiExpiryAlert(rec, info, recipients)
+        if (sent && active) {
+          await updateSubmission(rec.id, {
+            data: {
+              lastExpiryAlertState: info.state,
+              lastExpiryAlertAt: new Date().toISOString(),
+            },
+          })
+        }
+      }
+    }
+
+    void runAlerts()
+    return () => {
+      active = false
+    }
+  }, [role, isAuthenticated, isOnline, submissions, bossEmail, brokerEmail])
 
   const addEquipmentFleetItem = (
     item: Omit<EquipmentFleetItem, "id" | "dateAdded" | "insuranceStatus">
