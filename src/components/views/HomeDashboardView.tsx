@@ -1,7 +1,11 @@
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
-import { getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
+import {
+  getSubCoiExpiryStatus,
+  hasCurrentCoiOnFile,
+  isSubOnSiteForJob,
+} from "@/lib/subcontractorCoiUtils"
 import { Badge } from "@/components/ui/badge"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import {
@@ -68,8 +72,7 @@ export function HomeDashboardView() {
   } = useApp()
 
   const [isIncidentSheetOpen, setIsIncidentSheetOpen] = React.useState(false)
-  const urgentSubCoiCount = React.useMemo(() => {
-    if (role !== "boss") return 0
+  const { urgentSubCoiCount, foremanSiteCoiStats } = React.useMemo(() => {
     const raw = submissions.filter((s) => s.moduleType === "subcontractor_coi")
     const seen = new Map<string, (typeof raw)[number]>()
     raw.forEach((rec) => {
@@ -78,19 +81,33 @@ export function HomeDashboardView() {
         .toLowerCase()
       if (!seen.has(key)) seen.set(key, rec)
     })
+
     let urgent = 0
+    let onSiteCount = 0
+    let missingCoiCount = 0
+
     seen.forEach((rec) => {
       const info = getSubCoiExpiryStatus(
         rec.data?.policyExpDate,
         rec.data?.complianceStatus,
         rec.data?.documentUrl
       )
-      if (info.state === "expired" || info.state === "expiring_soon") {
+      if (role === "boss" && (info.state === "expired" || info.state === "expiring_soon")) {
         urgent += 1
       }
+      if (role === "foreman" && isSubOnSiteForJob(rec.data, activeJob?.id)) {
+        onSiteCount += 1
+        if (!hasCurrentCoiOnFile(info)) {
+          missingCoiCount += 1
+        }
+      }
     })
-    return urgent
-  }, [role, submissions])
+
+    return {
+      urgentSubCoiCount: urgent,
+      foremanSiteCoiStats: { onSiteCount, missingCoiCount },
+    }
+  }, [role, submissions, activeJob?.id])
   const toolboxTalkDay: ToolboxTalkWeekday = isToolboxTalkWeekday(toolboxPreferredDay)
     ? toolboxPreferredDay
     : getCurrentWeekday()
@@ -527,6 +544,24 @@ export function HomeDashboardView() {
                 {urgentSubCoiCount} Due
               </Badge>
             )}
+            {role === "foreman" && foremanSiteCoiStats.missingCoiCount > 0 && (
+              <Badge
+                variant="outline"
+                className="text-[9px] font-bold px-1.5 py-0 h-5 shrink-0 border-rose-500/40 bg-rose-500/15 text-rose-700"
+              >
+                {foremanSiteCoiStats.missingCoiCount} No COI
+              </Badge>
+            )}
+            {role === "foreman" &&
+              foremanSiteCoiStats.missingCoiCount === 0 &&
+              foremanSiteCoiStats.onSiteCount > 0 && (
+                <Badge
+                  variant="outline"
+                  className="text-[9px] font-bold px-1.5 py-0 h-5 shrink-0 border-emerald-500/40 bg-emerald-500/15 text-emerald-700"
+                >
+                  {foremanSiteCoiStats.onSiteCount} On Site
+                </Badge>
+              )}
           </button>
 
           <button

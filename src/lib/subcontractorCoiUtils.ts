@@ -7,6 +7,46 @@ export interface SubCoiExpiryInfo {
   badgeTone: "emerald" | "amber" | "rose" | "slate"
 }
 
+export interface OnSiteJobEntry {
+  jobSiteId: string
+  jobSiteName: string
+  markedOnSite: boolean
+  updatedBy?: string
+  updatedAt?: string
+}
+
+/**
+ * Checks whether a subcontractor submission has active On-Site status for a jobsite.
+ */
+export function isSubOnSiteForJob(
+  data: Record<string, unknown> | undefined | null,
+  jobSiteId?: string | null
+): boolean {
+  if (!data || !jobSiteId) return false
+  const map = data.onSiteJobs as Record<string, OnSiteJobEntry> | undefined
+  if (!map || typeof map !== "object") return false
+  return map[jobSiteId]?.markedOnSite === true
+}
+
+/**
+ * Returns all jobsite names where the subcontractor is currently marked On Site.
+ */
+export function getOnSiteJobNames(data: Record<string, unknown> | undefined | null): string[] {
+  if (!data) return []
+  const map = data.onSiteJobs as Record<string, OnSiteJobEntry> | undefined
+  if (!map || typeof map !== "object") return []
+  return Object.values(map)
+    .filter((entry) => entry && entry.markedOnSite && entry.jobSiteName)
+    .map((entry) => entry.jobSiteName)
+}
+
+/**
+ * Returns true if the subcontractor currently has a non-expired COI on file.
+ */
+export function hasCurrentCoiOnFile(info: SubCoiExpiryInfo): boolean {
+  return info.state === "current" || info.state === "expiring_soon"
+}
+
 /**
  * Parses a YYYY-MM-DD (or ISO) expiration date into local midnight Date.
  */

@@ -4,7 +4,14 @@ import { useApp } from "@/context/AppContext"
 import { MOCK_SAVED_SUBCONTRACTORS } from "@/data/mockData"
 import { coiService } from "@/services/coiService"
 import { submissionsService } from "@/services/submissionsService"
-import { getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
+import {
+  getSubCoiExpiryStatus,
+  getOnSiteJobNames,
+  hasCurrentCoiOnFile,
+  isSubOnSiteForJob,
+  type OnSiteJobEntry,
+  type SubCoiExpiryInfo,
+} from "@/lib/subcontractorCoiUtils"
 import { validateLegalEntityName, validatePersonName } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -27,6 +34,9 @@ import {
   CheckCircle2,
   ExternalLink,
   RefreshCw,
+  MapPin,
+  Search,
+  Plus,
 } from "lucide-react"
 
 interface SavedSubOption {
@@ -56,14 +66,30 @@ export function SubcontractorCOIModule() {
   const [searchParams] = useSearchParams()
   const isBoss = role === "boss"
   const requestedTab = searchParams.get("tab")
-  const [activeTab, setActiveTab] = React.useState<"vault" | "upload" | "request">(() => {
-    if (!isBoss) return "request"
+  const [activeTab, setActiveTab] = React.useState<"vault" | "upload" | "request" | "onsite">(() => {
+    if (!isBoss) {
+      return requestedTab === "request" ? "request" : "onsite"
+    }
     if (requestedTab === "upload" || requestedTab === "request" || requestedTab === "vault") {
       return requestedTab
     }
     return "vault"
   })
-  const effectiveTab: "vault" | "upload" | "request" = isBoss ? activeTab : "request"
+  const effectiveTab: "vault" | "upload" | "request" | "onsite" = isBoss
+    ? activeTab === "onsite"
+      ? "vault"
+      : activeTab
+    : activeTab === "request"
+      ? "request"
+      : "onsite"
+
+  // Foreman On-Site Subcontractors state
+  const [siteSearchQuery, setSiteSearchQuery] = React.useState("")
+  const [togglingSubKey, setTogglingSubKey] = React.useState<string | null>(null)
+  const [isAddWalkOnOpen, setIsAddWalkOnOpen] = React.useState(false)
+  const [walkOnName, setWalkOnName] = React.useState("")
+  const [walkOnTrade, setWalkOnTrade] = React.useState("")
+  const [walkOnEmail, setWalkOnEmail] = React.useState("")
 
   const [subName, setSubName] = React.useState("")
   const [subNameTouched, setSubNameTouched] = React.useState(false)
@@ -159,6 +185,234 @@ export function SubcontractorCOIModule() {
     return { current, expiring, expired, pending }
   }, [vaultRecords])
 
+  // Foreman merged directory: live COI vault records + saved subcontractors
+  const foremanDirectory = React.useMemo(() => {
+    interface DirectoryEntry {
+      key: string
+      name: string
+      trade: string
+      contact: string
+      email: string
+      phone: string
+      submission: (typeof vaultRecords)[number] | null
+      expiryInfo: SubCoiExpiryInfo
+      hasCurrentCoi: boolean
+      isOnSite: boolean
+    }
+
+    const byKey = new Map<string, DirectoryEntry>()
+
+    vaultRecords.forEach((rec) => {
+      const d = rec.data || {}
+      const name = String(d.subcontractorName || rec.title || "").trim()
+      if (!name) return
+      const key = name.toLowerCase()
+      const expiryInfo = getSubCoiExpiryStatus(d.policyExpDate, d.complianceStatus, d.documentUrl)
+      byKey.set(key, {
+        key,
+        name,
+        trade: String(d.trade || "Specialty Contractor"),
+        contact: String(d.contactPerson || "Project Representative"),
+        email: String(d.email || ""),
+        phone: String(d.phone || ""),
+        submission: rec,
+        expiryInfo,
+        hasCurrentCoi: hasCurrentCoiOnFile(expiryInfo),
+        isOnSite: isSubOnSiteForJob(d, activeJob.id),
+      })
+    })
+
+    subList.forEach((sub) => {
+      const name = (sub.name || "").trim()
+      if (!name) return
+      const key = name.toLowerCase()
+      if (byKey.has(key)) return
+      const expiryInfo: SubCoiExpiryInfo = {
+        state: "pending",
+        label: "No COI on File",
+        daysRemaining: null,
+        badgeTone: "slate",
+      }
+      byKey.set(key, {
+        key,
+        name,
+        trade: sub.trade || "Specialty Contractor",
+        contact: sub.contact || "Project Representative",
+        email: sub.email || "",
+        phone: sub.phone || "",
+        submission: null,
+        expiryInfo,
+        hasCurrentCoi: false,
+        isOnSite: false,
+      })
+    })
+
+    return Array.from(byKey.values()).sort((a, b) => {
+      if (a.isOnSite !== b.isOnSite) return a.isOnSite ? -1 : 1
+      return a.name.localeCompare(b.name)
+    })
+  }, [vaultRecords, subList, activeJob.id])
+
+  const filteredForemanDirectory = React.useMemo(() => {
+    const q = siteSearchQuery.trim().toLowerCase()
+    if (!q) return foremanDirectory
+    return foremanDirectory.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        item.trade.toLowerCase().includes(q)
+    )
+  }, [foremanDirectory, siteSearchQuery])
+
+  const foremanSiteStats = React.useMemo(() => {
+    let onSite = 0
+    let current = 0
+    let missing = 0
+    foremanDirectory.forEach((item) => {
+      if (!item.isOnSite) return
+      onSite += 1
+      if (item.hasCurrentCoi) current += 1
+      else missing += 1
+    })
+    return { onSite, current, missing }
+  }, [foremanDirectory])
+
+  const handleToggleOnSite = async (
+    entry: (typeof foremanDirectory)[number],
+    nextChecked: boolean
+  ) => {
+    if (!activeJob?.id) return
+    setTogglingSubKey(entry.key)
+    try {
+      const nextEntry: OnSiteJobEntry = {
+        jobSiteId: activeJob.id,
+        jobSiteName: activeJob.name,
+        markedOnSite: nextChecked,
+        updatedBy: foremanName || "Superintendent",
+        updatedAt: new Date().toISOString(),
+      }
+
+      if (entry.submission) {
+        const prevMap = (entry.submission.data?.onSiteJobs || {}) as Record<string, OnSiteJobEntry>
+        await updateSubmission(entry.submission.id, {
+          data: {
+            onSiteJobs: {
+              ...prevMap,
+              [activeJob.id]: nextEntry,
+            },
+          },
+        })
+      } else {
+        await addSubmission({
+          moduleType: "subcontractor_coi",
+          title: `Subcontractor COI: ${entry.name}`,
+          data: {
+            subcontractorName: entry.name,
+            contactPerson: entry.contact || "Project Representative",
+            email: entry.email || "",
+            phone: entry.phone || "",
+            trade: entry.trade || "General Trade",
+            projectName: activeJob.name,
+            workflowType: "site_checkin",
+            complianceStatus: "pending_broker",
+            onSiteJobs: {
+              [activeJob.id]: nextEntry,
+            },
+          },
+          recipients: [bossEmail].filter(Boolean),
+        })
+      }
+
+      showToast(
+        nextChecked ? "Marked On Site" : "Marked Off Site",
+        `${entry.name} ${nextChecked ? "is now marked on site at" : "removed from"} ${activeJob.name}.`,
+        nextChecked && !entry.hasCurrentCoi ? "warning" : "success"
+      )
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not update On-Site status."
+      showToast("Update Failed", msg, "error")
+    } finally {
+      setTogglingSubKey(null)
+    }
+  }
+
+  const handleAddWalkOnSub = async () => {
+    const nameErr = validateLegalEntityName(walkOnName, "Subcontractor Name")
+    if (nameErr) {
+      showToast("Invalid Name", nameErr, "warning")
+      return
+    }
+    const cleanName = walkOnName.trim()
+    const existing = foremanDirectory.find(
+      (item) => item.key === cleanName.toLowerCase()
+    )
+    if (existing) {
+      if (!existing.isOnSite) {
+        await handleToggleOnSite(existing, true)
+      } else {
+        showToast("Already On Site", `${cleanName} is already marked on site.`, "info")
+      }
+      setWalkOnName("")
+      setWalkOnTrade("")
+      setWalkOnEmail("")
+      setIsAddWalkOnOpen(false)
+      return
+    }
+
+    setTogglingSubKey(cleanName.toLowerCase())
+    try {
+      const nextEntry: OnSiteJobEntry = {
+        jobSiteId: activeJob.id,
+        jobSiteName: activeJob.name,
+        markedOnSite: true,
+        updatedBy: foremanName || "Superintendent",
+        updatedAt: new Date().toISOString(),
+      }
+      await addSubmission({
+        moduleType: "subcontractor_coi",
+        title: `Subcontractor COI: ${cleanName}`,
+        data: {
+          subcontractorName: cleanName,
+          contactPerson: "Site Representative",
+          email: walkOnEmail.trim(),
+          phone: "",
+          trade: walkOnTrade.trim() || "General Trade",
+          projectName: activeJob.name,
+          workflowType: "site_checkin",
+          complianceStatus: "pending_broker",
+          onSiteJobs: {
+            [activeJob.id]: nextEntry,
+          },
+        },
+        recipients: [bossEmail].filter(Boolean),
+      })
+      showToast(
+        "Subcontractor Added On Site",
+        `${cleanName} logged on site at ${activeJob.name} (No COI on file yet).`,
+        "warning"
+      )
+      setWalkOnName("")
+      setWalkOnTrade("")
+      setWalkOnEmail("")
+      setIsAddWalkOnOpen(false)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to log subcontractor on site."
+      showToast("Save Error", msg, "error")
+    } finally {
+      setTogglingSubKey(null)
+    }
+  }
+
+  const handleRequestForEntry = (entry: (typeof foremanDirectory)[number]) => {
+    setSubName(entry.name)
+    setSubNameTouched(false)
+    setSubContact(entry.contact)
+    setSubContactTouched(false)
+    setSubEmail(entry.email)
+    setSubPhone(entry.phone)
+    setTrade(entry.trade)
+    setActiveTab("request")
+  }
+
   const resetForm = () => {
     setSubName("")
     setSubNameTouched(false)
@@ -249,6 +503,18 @@ export function SubcontractorCOIModule() {
         documentUrl = uploadedUrl
       }
 
+      const normalizedName = subName.trim().toLowerCase()
+      const targetRecord = editingSubmissionId
+        ? submissions.find((s) => s.id === editingSubmissionId)
+        : vaultRecords.find(
+            (r) =>
+              String(r.data?.subcontractorName || r.title || "")
+                .trim()
+                .toLowerCase() === normalizedName
+          )
+
+      const preservedOnSiteJobs = targetRecord?.data?.onSiteJobs || undefined
+
       const payloadData = {
         subcontractorName: subName.trim(),
         contactPerson: subContact.trim() || "Project Representative",
@@ -265,6 +531,7 @@ export function SubcontractorCOIModule() {
         uploadedBy: foremanName || "Office Staff",
         uploadedAt: new Date().toISOString(),
         lastExpiryAlertState: null,
+        ...(preservedOnSiteJobs ? { onSiteJobs: preservedOnSiteJobs } : {}),
         requiredCoverages: {
           generalLiability: requireGL ? glLimit : "No",
           autoLiability: requireAuto ? "$1,000,000 CSL" : "No",
@@ -274,8 +541,8 @@ export function SubcontractorCOIModule() {
         },
       }
 
-      if (editingSubmissionId) {
-        await updateSubmission(editingSubmissionId, {
+      if (targetRecord) {
+        await updateSubmission(targetRecord.id, {
           title: `Subcontractor COI: ${subName.trim()}`,
           data: payloadData,
         })
@@ -327,28 +594,47 @@ export function SubcontractorCOIModule() {
 
     setIsSubmitting(true)
     try {
-      await addSubmission({
-        moduleType: "subcontractor_coi",
-        title: `Subcontractor COI Collection: ${subName.trim()}`,
-        data: {
-          subcontractorName: subName.trim(),
-          contactPerson: subContact.trim() || "Project Representative",
-          email: subEmail.trim(),
-          phone: subPhone.trim(),
-          trade: trade.trim() || "General Trade",
-          projectName: activeJob.name,
-          workflowType: "sub_request",
-          complianceStatus: "pending_broker",
-          requiredCoverages: {
-            generalLiability: requireGL ? glLimit : "No",
-            autoLiability: requireAuto ? "$1,000,000 CSL" : "No",
-            workersComp: requireWC ? "Statutory Limits" : "No",
-            umbrella: requireUmbrella ? umbrellaLimit : "No",
-            pollution: requirePollution ? "$2,000,000" : "No",
-          },
+      const matchingRecord = vaultRecords.find(
+        (r) =>
+          String(r.data?.subcontractorName || r.title || "")
+            .trim()
+            .toLowerCase() === subName.trim().toLowerCase()
+      )
+      const preservedOnSiteJobs = matchingRecord?.data?.onSiteJobs || undefined
+
+      const requestPayload = {
+        subcontractorName: subName.trim(),
+        contactPerson: subContact.trim() || "Project Representative",
+        email: subEmail.trim(),
+        phone: subPhone.trim(),
+        trade: trade.trim() || "General Trade",
+        projectName: activeJob.name,
+        workflowType: "sub_request",
+        complianceStatus: "pending_broker",
+        ...(preservedOnSiteJobs ? { onSiteJobs: preservedOnSiteJobs } : {}),
+        requiredCoverages: {
+          generalLiability: requireGL ? glLimit : "No",
+          autoLiability: requireAuto ? "$1,000,000 CSL" : "No",
+          workersComp: requireWC ? "Statutory Limits" : "No",
+          umbrella: requireUmbrella ? umbrellaLimit : "No",
+          pollution: requirePollution ? "$2,000,000" : "No",
         },
-        recipients: [brokerEmail, subEmail.trim()].filter(Boolean),
-      })
+      }
+
+      if (matchingRecord && !matchingRecord.data?.documentUrl) {
+        await updateSubmission(matchingRecord.id, {
+          title: `Subcontractor COI Collection: ${subName.trim()}`,
+          data: requestPayload,
+          recipients: [brokerEmail, subEmail.trim()].filter(Boolean),
+        })
+      } else {
+        await addSubmission({
+          moduleType: "subcontractor_coi",
+          title: `Subcontractor COI Collection: ${subName.trim()}`,
+          data: requestPayload,
+          recipients: [brokerEmail, subEmail.trim()].filter(Boolean),
+        })
+      }
       showToast(
         "COI Request Dispatched",
         `Insurance requirements sent to ${subName.trim()} and logged to compliance vault.`,
@@ -358,7 +644,8 @@ export function SubcontractorCOIModule() {
         resetForm()
         setActiveTab("vault")
       } else {
-        closeModule()
+        resetForm()
+        setActiveTab("onsite")
       }
     } catch (err: unknown) {
       console.error("[SubcontractorCOIModule] Submit error:", err)
@@ -382,11 +669,14 @@ export function SubcontractorCOIModule() {
           <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
 
-        {isBoss && (
-          <Badge variant="outline" className="text-[10px] font-bold border-primary/30 text-primary">
-            Office Staff Mode
-          </Badge>
-        )}
+        <Badge
+          variant="outline"
+          className={`text-[10px] font-bold ${
+            isBoss ? "border-primary/30 text-primary" : "border-indigo-500/30 text-indigo-700"
+          }`}
+        >
+          {isBoss ? "Office Staff Mode" : "Field Superintendent"}
+        </Badge>
       </div>
 
       {/* Screen Title Banner */}
@@ -408,15 +698,15 @@ export function SubcontractorCOIModule() {
               {isBoss
                 ? "Upload subcontractor COIs, track expiration dates, and receive renewal alerts."
                 : language === "es"
-                  ? "Recopile y verifique el cumplimiento del seguro de los subcontratistas antes de que inicien labores."
-                  : "Collect and verify subcontractor insurance policy limits before workers arrive on deck."}
+                  ? "Marque qué subcontratistas están en obra y verifique si tienen un COI vigente registrado."
+                  : "Mark subcontractors on site and verify whether a current COI is on file."}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Boss Role Tabs */}
-      {isBoss && (
+      {/* Role Tabs */}
+      {isBoss ? (
         <div className="grid grid-cols-3 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-bold">
           <button
             type="button"
@@ -446,6 +736,31 @@ export function SubcontractorCOIModule() {
             className={`py-2 px-2 rounded-xl text-center transition-all cursor-pointer truncate ${
               effectiveTab === "request"
                 ? "bg-card text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Request COI
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 p-1 rounded-2xl bg-muted/60 border border-border/60 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setActiveTab("onsite")}
+            className={`py-2 px-2 rounded-xl text-center transition-all cursor-pointer truncate ${
+              effectiveTab === "onsite"
+                ? "bg-card text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            On-Site Subs ({foremanSiteStats.onSite})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("request")}
+            className={`py-2 px-2 rounded-xl text-center transition-all cursor-pointer truncate ${
+              effectiveTab === "request"
+                ? "bg-card text-indigo-700 shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -513,6 +828,7 @@ export function SubcontractorCOIModule() {
               {vaultRecords.map((rec) => {
                 const d = rec.data || {}
                 const info = getSubCoiExpiryStatus(d.policyExpDate, d.complianceStatus, d.documentUrl)
+                const onSiteNames = getOnSiteJobNames(d)
                 const badgeCls =
                   info.badgeTone === "emerald"
                     ? "border-emerald-500/40 text-emerald-700 bg-emerald-500/10"
@@ -541,6 +857,21 @@ export function SubcontractorCOIModule() {
                         {info.label}
                       </Badge>
                     </div>
+
+                    {onSiteNames.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {onSiteNames.map((siteName) => (
+                          <Badge
+                            key={siteName}
+                            variant="outline"
+                            className="text-[9.5px] font-bold border-indigo-500/35 bg-indigo-500/10 text-indigo-700 gap-1"
+                          >
+                            <MapPin className="size-2.5" />
+                            <span>On Site: {siteName}</span>
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-2 gap-2 text-[10.5px] bg-muted/30 p-2.5 rounded-xl border border-border/50">
                       <div className="truncate">
@@ -588,8 +919,231 @@ export function SubcontractorCOIModule() {
         </div>
       )}
 
+      {/* ================= FOREMAN TAB 1: ON-SITE SUBS & COI CHECK ================= */}
+      {!isBoss && effectiveTab === "onsite" && (
+        <div className="space-y-3 animate-in fade-in duration-150">
+          {/* Active Jobsite Header */}
+          <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/5 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <MapPin className="size-4 text-indigo-600 shrink-0" />
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                  Active Jobsite
+                </span>
+                <p className="text-xs font-black text-foreground truncate">{activeJob.name}</p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="xs"
+              variant={isAddWalkOnOpen ? "secondary" : "outline"}
+              onClick={() => setIsAddWalkOnOpen((prev) => !prev)}
+              className="text-[11px] font-bold gap-1 shrink-0 h-7.5 cursor-pointer"
+            >
+              <Plus className="size-3" />
+              <span>Add Sub</span>
+            </Button>
+          </div>
+
+          {/* Walk-On Subcontractor Quick Form */}
+          {isAddWalkOnOpen && (
+            <div className="rounded-2xl border border-primary/30 bg-card p-3.5 space-y-2.5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-black text-foreground">Log Subcontractor On Site</p>
+                <span className="text-[10px] text-muted-foreground">Marks active for today</span>
+              </div>
+              <Input
+                value={walkOnName}
+                onChange={(e) => setWalkOnName(e.target.value)}
+                placeholder="Subcontractor Legal Name *"
+                className="text-xs h-9 rounded-xl"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  value={walkOnTrade}
+                  onChange={(e) => setWalkOnTrade(e.target.value)}
+                  placeholder="Trade (e.g. Electrical)"
+                  className="text-xs h-9 rounded-xl"
+                />
+                <Input
+                  type="email"
+                  value={walkOnEmail}
+                  onChange={(e) => setWalkOnEmail(e.target.value)}
+                  placeholder="Contact Email (optional)"
+                  className="text-xs h-9 rounded-xl"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => setIsAddWalkOnOpen(false)}
+                  className="text-xs cursor-pointer"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  onClick={handleAddWalkOnSub}
+                  disabled={!walkOnName.trim() || togglingSubKey !== null}
+                  className="text-xs font-bold cursor-pointer"
+                >
+                  Mark On Site
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* On-Site Summary Counters */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-2xl border border-border/80 bg-card p-2.5 text-center">
+              <div className="text-sm font-black text-indigo-600">{foremanSiteStats.onSite}</div>
+              <div className="text-[10px] font-semibold text-muted-foreground">On Site</div>
+            </div>
+            <div className="rounded-2xl border border-border/80 bg-card p-2.5 text-center">
+              <div className="text-sm font-black text-emerald-600">{foremanSiteStats.current}</div>
+              <div className="text-[10px] font-semibold text-muted-foreground">Current COI</div>
+            </div>
+            <div className="rounded-2xl border border-border/80 bg-card p-2.5 text-center">
+              <div className="text-sm font-black text-rose-600">{foremanSiteStats.missing}</div>
+              <div className="text-[10px] font-semibold text-muted-foreground">No / Expired COI</div>
+            </div>
+          </div>
+
+          {foremanSiteStats.missing > 0 && (
+            <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-3 flex items-start gap-2.5 text-xs">
+              <AlertTriangle className="size-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="font-black text-rose-900 dark:text-rose-200">
+                  On-Site COI Attention Needed
+                </p>
+                <p className="text-[11px] text-rose-800/90 dark:text-rose-200/90">
+                  {foremanSiteStats.missing} on-site subcontractor(s) on {activeJob.name} do not have a current COI on file. Tap Request COI or notify Office Staff.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Search Input */}
+          <div className="relative">
+            <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <Input
+              value={siteSearchQuery}
+              onChange={(e) => setSiteSearchQuery(e.target.value)}
+              placeholder="Search subcontractors by name or trade..."
+              className="pl-8 text-xs h-9.5 rounded-2xl bg-card border-border/80"
+            />
+          </div>
+
+          {/* Subcontractors On-Site Checklist */}
+          <div className="space-y-2.5">
+            {filteredForemanDirectory.map((item) => {
+              const d = item.submission?.data || {}
+              const info = item.expiryInfo
+              const badgeCls =
+                info.badgeTone === "emerald"
+                  ? "border-emerald-500/40 text-emerald-700 bg-emerald-500/10"
+                  : info.badgeTone === "amber"
+                    ? "border-amber-500/40 text-amber-700 bg-amber-500/10"
+                    : info.badgeTone === "rose"
+                      ? "border-rose-500/40 text-rose-700 bg-rose-500/10"
+                      : "border-border text-muted-foreground bg-muted"
+
+              const cardHighlight = item.isOnSite
+                ? item.hasCurrentCoi
+                  ? "border-emerald-500/45 bg-emerald-500/[0.04]"
+                  : "border-rose-500/45 bg-rose-500/[0.04]"
+                : "border-border/80 bg-card"
+
+              return (
+                <div
+                  key={item.key}
+                  className={`rounded-2xl border p-3.5 space-y-2.5 shadow-2xs transition-all ${cardHighlight}`}
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className="text-xs font-black text-foreground truncate">
+                          {item.name}
+                        </h4>
+                        {item.isOnSite && (
+                          <Badge className="text-[9px] font-bold bg-indigo-600 text-white px-1.5 py-0 h-4">
+                            On Site
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                        {item.trade}
+                        {d.policyExpDate ? ` • Exp: ${d.policyExpDate}` : ""}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold text-muted-foreground">
+                          On Site
+                        </span>
+                        <Switch
+                          checked={item.isOnSite}
+                          disabled={togglingSubKey === item.key}
+                          onCheckedChange={(checked) => void handleToggleOnSite(item, checked)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/50">
+                    <Badge variant="outline" className={`text-[9.5px] font-bold ${badgeCls}`}>
+                      {info.label}
+                    </Badge>
+
+                    <div className="flex items-center gap-2">
+                      {d.documentUrl && (
+                        <a
+                          href={String(d.documentUrl)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[10.5px] font-bold text-primary hover:underline px-2 py-1 rounded-lg bg-primary/10"
+                        >
+                          <ExternalLink className="size-3" />
+                          <span>View COI</span>
+                        </a>
+                      )}
+                      {!item.hasCurrentCoi && (
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          onClick={() => handleRequestForEntry(item)}
+                          className="text-[10.5px] font-bold gap-1 h-7 cursor-pointer"
+                        >
+                          <Send className="size-3" />
+                          <span>Request COI</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs flex items-center justify-between text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-[11px] font-medium">
+              <Shield className="size-3.5 text-indigo-600" />
+              Cloud COI Vault
+            </span>
+            <span className="text-[10px] font-mono font-bold text-foreground">
+              No location access required
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* ================= SHARED SUBCONTRACTOR PICKER & ENTITY FORM (UPLOAD OR REQUEST) ================= */}
-      {(!isBoss || effectiveTab !== "vault") && (
+      {(effectiveTab === "upload" || effectiveTab === "request") && (
         <>
           {/* Quick Pick: Saved Subcontractors */}
           <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-xs space-y-3">

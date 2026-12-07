@@ -60,7 +60,7 @@ import {
   Navigation,
 } from "lucide-react"
 import { equipmentService } from "@/services/equipmentService"
-import { getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
+import { getOnSiteJobNames, getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
 import type { EquipmentFleetItem } from "@/types"
 
 const BASELINE_SUBCONTRACTOR_COIS = [
@@ -2325,6 +2325,7 @@ export function BossDashboard() {
                   : "border-amber-500/40 text-amber-700 bg-amber-500/15"
 
               const isOfficeUpload = data.workflowType === "office_upload" || Boolean(data.documentUrl)
+              const onSiteNames = getOnSiteJobNames(data)
 
               return (
                 <div
@@ -2348,6 +2349,21 @@ export function BossDashboard() {
                       {expiryInfo.label}
                     </Badge>
                   </div>
+
+                  {onSiteNames.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pb-2">
+                      {onSiteNames.map((siteName) => (
+                        <Badge
+                          key={siteName}
+                          variant="outline"
+                          className="text-[9.5px] font-bold border-indigo-500/35 bg-indigo-500/10 text-indigo-700 gap-1"
+                        >
+                          <MapPin className="size-2.5" />
+                          <span>On Site: {siteName}</span>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
 
                   {(data.carrierName || data.policyNumber || data.policyExpDate) && (
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-foreground/90 pb-2">
