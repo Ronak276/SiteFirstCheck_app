@@ -76,6 +76,7 @@ export function BossDashboard() {
     submissions,
     crew,
     jobsites,
+    setIsJobSheetOpen,
     equipmentFleet,
     addWorkerToCrew,
     updateWorkerInCrew,
@@ -768,11 +769,22 @@ export function BossDashboard() {
             {activeTab === "feed" ? (filterType === "claims" ? "Claims Triage" : "Compliance Feed") : activeTab === "equipment" ? "Fleet Manager" : activeTab === "checklists" ? "Audits Manager" : "Active Roster"}
           </span>
         </div>
-        <div>
-          <h2 className="text-base font-black tracking-tight text-foreground leading-snug">{activeJob?.name || companyName || "Assigned Project Site"}</h2>
-          <p className="text-xs text-muted-foreground mt-0.5 font-medium leading-relaxed">
-            Manage company workers, track OSHA compliance & review foreman signed PDFs
-          </p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-base font-black tracking-tight text-foreground leading-snug">{activeJob?.name || companyName || "Assigned Project Site"}</h2>
+            <p className="text-xs text-muted-foreground mt-0.5 font-medium leading-relaxed">
+              Manage company workers, track OSHA compliance & review foreman signed PDFs
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setIsJobSheetOpen(true)}
+            className="h-8 px-2.5 rounded-xl text-[11px] font-bold shrink-0 cursor-pointer bg-background/80"
+          >
+            Jobsite &amp; Clinic Setup
+          </Button>
         </div>
 
         {/* High-Level Metrics (7 Pillars including Subcontractor COI Matrix) */}

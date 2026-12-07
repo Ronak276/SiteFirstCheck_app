@@ -49,6 +49,7 @@ interface AppContextType {
   jobsites: JobSite[]
   activeJob: JobSite
   setActiveJobId: (id: string) => void
+  saveJobsite: (site: JobSite) => Promise<boolean>
   isJobSheetOpen: boolean
   setIsJobSheetOpen: (open: boolean) => void
 
@@ -783,6 +784,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
   const activeJob = jobsites.find((j) => j.id === activeJobId) || jobsites[0] || EMPTY_JOB
 
+  const saveJobsite = async (site: JobSite): Promise<boolean> => {
+    setJobsites((prev) => {
+      const exists = prev.some((j) => j.id === site.id)
+      return exists ? prev.map((j) => (j.id === site.id ? site : j)) : [site, ...prev]
+    })
+    if (isSupabaseConfigured) {
+      const ok = await jobsitesService.insertJobsite(site)
+      if (!ok) {
+        showToast("Cloud Sync Warning", "Jobsite saved locally, but failed to sync to cloud.", "warning")
+        return false
+      }
+    }
+    return true
+  }
+
 
 
 
@@ -1308,6 +1324,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         jobsites,
         activeJob,
         setActiveJobId,
+        saveJobsite,
         isJobSheetOpen,
         setIsJobSheetOpen,
         crew,

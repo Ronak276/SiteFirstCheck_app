@@ -119,10 +119,10 @@ export function ClaimAlertModule() {
   const [injuredWorker, setInjuredWorker] = React.useState("")
   const [bodyPart, setBodyPart] = React.useState("Right Ankle / Foot")
   const [treatmentFacility, setTreatmentFacility] = React.useState(
-    activeJob.urgentCare?.name || activeJob.emergencyHospital?.name || "Designated Occupational Medical Clinic"
+    activeJob.urgentCare?.name || ""
   )
   const [facilityPhone, setFacilityPhone] = React.useState(
-    activeJob.urgentCare?.phone || activeJob.emergencyHospital?.phone || "(213) 555-2825"
+    activeJob.urgentCare?.phone || ""
   )
 
   // 2. Auto Collision fields
@@ -191,13 +191,9 @@ export function ClaimAlertModule() {
 
   React.useEffect(() => {
     setIncidentLocation(activeJob ? `${activeJob.name} - Work Zone / Gate 2` : "Main Work Zone")
-    setTreatmentFacility(
-      activeJob.urgentCare?.name || activeJob.emergencyHospital?.name || "Designated Occupational Medical Clinic"
-    )
-    setFacilityPhone(
-      activeJob.urgentCare?.phone || activeJob.emergencyHospital?.phone || "(213) 555-2825"
-    )
-  }, [activeJob?.id])
+    setTreatmentFacility(activeJob.urgentCare?.name || "")
+    setFacilityPhone(activeJob.urgentCare?.phone || "")
+  }, [activeJob?.id, activeJob?.urgentCare?.name, activeJob?.urgentCare?.phone])
 
   const handleVoiceDescription = () => {
     openVoiceModal("Claim Incident Summary", (transcript) => {
@@ -387,8 +383,15 @@ export function ClaimAlertModule() {
       return
     }
 
-    if (!isEMSConfirmed || !isGCNotified || !isDisclaimerAcknowledged) {
-      showToast("Required Affirmations", "Please acknowledge all safety certifications and the broker disclaimer.", "warning")
+    const requiresLegalAffirmations = claimType !== "wc"
+    if ((requiresLegalAffirmations && (!isEMSConfirmed || !isGCNotified)) || !isDisclaimerAcknowledged) {
+      showToast(
+        "Required Affirmations",
+        requiresLegalAffirmations
+          ? "Please acknowledge all safety certifications and the broker disclaimer."
+          : "Please acknowledge the broker disclaimer.",
+        "warning"
+      )
       return
     }
 
@@ -445,9 +448,13 @@ export function ClaimAlertModule() {
           photosCount: photos.length,
           photosList: photos.map((p) => p.name),
           mandatoryAffirmations: {
-            emsOffered: isEMSConfirmed,
-            gcNotified: isGCNotified,
-            gcContactName: activeJob.gcContact || activeJob.superintendent || "GC Superintendent",
+            ...(claimType !== "wc"
+              ? {
+                  emsOffered: isEMSConfirmed,
+                  gcNotified: isGCNotified,
+                  gcContactName: activeJob.gcContact || activeJob.superintendent || "GC Superintendent",
+                }
+              : {}),
             brokerDisclaimerAccepted: isDisclaimerAcknowledged,
           },
           dispatchedRecipients: [
@@ -600,18 +607,6 @@ export function ClaimAlertModule() {
       </div>
 
       {/* Claim-Type Specific Guidance Banner */}
-      {claimType === "wc" && (
-        <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-3.5 text-xs text-blue-950 dark:text-blue-200 space-y-1">
-          <div className="flex items-center gap-2 font-bold text-blue-900 dark:text-blue-300">
-            <ShieldAlert className="size-4 shrink-0 text-blue-600" />
-            <span>Workers' Compensation Protocol & Clinic Routing</span>
-          </div>
-          <p className="text-[11px] leading-relaxed text-blue-900 dark:text-blue-200">
-            Immediately route injured worker to the project-approved occupational clinic below. Document supervisor notification time and witnessed circumstances.
-          </p>
-        </div>
-      )}
-
       {claimType === "auto" && (
         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-950 dark:text-amber-200 space-y-1">
           <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-300">
@@ -1172,62 +1167,64 @@ export function ClaimAlertModule() {
       </div>
 
       {/* 4. Mandatory Safety & Legal Affirmations */}
-      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3.5 sm:p-4 shadow-xs space-y-3">
-        <div className="flex items-center gap-2">
-          <Gavel className="size-4 text-amber-700 dark:text-amber-400" />
-          <h3 className="text-xs font-black uppercase tracking-wider text-amber-950 dark:text-amber-200">
-            4. Mandatory Legal Affirmations
-          </h3>
-        </div>
+      {claimType !== "wc" && (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3.5 sm:p-4 shadow-xs space-y-3">
+          <div className="flex items-center gap-2">
+            <Gavel className="size-4 text-amber-700 dark:text-amber-400" />
+            <h3 className="text-xs font-black uppercase tracking-wider text-amber-950 dark:text-amber-200">
+              4. Mandatory Legal Affirmations
+            </h3>
+          </div>
 
-        {/* Affirmation 1: EMS Offered */}
-        <div
-          onClick={() => setIsEMSConfirmed(!isEMSConfirmed)}
-          className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 shadow-2xs ${
-            isEMSConfirmed
-              ? "bg-card border-amber-500/40 ring-1 ring-amber-500/20"
-              : "bg-muted/30 border-border/70 opacity-70"
-          }`}
-        >
-          {isEMSConfirmed ? (
-            <CheckSquare className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          ) : (
-            <Square className="size-5 text-muted-foreground shrink-0 mt-0.5" />
-          )}
-          <div className="text-xs space-y-0.5">
-            <p className="font-bold text-foreground leading-snug">
-              I certify that Emergency Medical Services (EMS) / clinic triage was offered or dispatched.
-            </p>
-            <p className="text-[10.5px] text-muted-foreground">
-              Mandatory Cal/OSHA first aid & occupational health standard protocol affirmation.
-            </p>
+          {/* Affirmation 1: EMS Offered */}
+          <div
+            onClick={() => setIsEMSConfirmed(!isEMSConfirmed)}
+            className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 shadow-2xs ${
+              isEMSConfirmed
+                ? "bg-card border-amber-500/40 ring-1 ring-amber-500/20"
+                : "bg-muted/30 border-border/70 opacity-70"
+            }`}
+          >
+            {isEMSConfirmed ? (
+              <CheckSquare className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            ) : (
+              <Square className="size-5 text-muted-foreground shrink-0 mt-0.5" />
+            )}
+            <div className="text-xs space-y-0.5">
+              <p className="font-bold text-foreground leading-snug">
+                I certify that Emergency Medical Services (EMS) / clinic triage was offered or dispatched.
+              </p>
+              <p className="text-[10.5px] text-muted-foreground">
+                Mandatory Cal/OSHA first aid & occupational health standard protocol affirmation.
+              </p>
+            </div>
+          </div>
+
+          {/* Affirmation 2: GC Notified */}
+          <div
+            onClick={() => setIsGCNotified(!isGCNotified)}
+            className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 shadow-2xs ${
+              isGCNotified
+                ? "bg-card border-amber-500/40 ring-1 ring-amber-500/20"
+                : "bg-muted/30 border-border/70 opacity-70"
+            }`}
+          >
+            {isGCNotified ? (
+              <CheckSquare className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            ) : (
+              <Square className="size-5 text-muted-foreground shrink-0 mt-0.5" />
+            )}
+            <div className="text-xs space-y-0.5">
+              <p className="font-bold text-foreground leading-snug">
+                I have formally notified General Contractor Project Supervision ({activeJob.gcContact || "GC Lead Superintendent"}).
+              </p>
+              <p className="text-[10.5px] text-muted-foreground">
+                Verbal notification registered for {activeJob.name}.
+              </p>
+            </div>
           </div>
         </div>
-
-        {/* Affirmation 2: GC Notified */}
-        <div
-          onClick={() => setIsGCNotified(!isGCNotified)}
-          className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 shadow-2xs ${
-            isGCNotified
-              ? "bg-card border-amber-500/40 ring-1 ring-amber-500/20"
-              : "bg-muted/30 border-border/70 opacity-70"
-          }`}
-        >
-          {isGCNotified ? (
-            <CheckSquare className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          ) : (
-            <Square className="size-5 text-muted-foreground shrink-0 mt-0.5" />
-          )}
-          <div className="text-xs space-y-0.5">
-            <p className="font-bold text-foreground leading-snug">
-              I have formally notified General Contractor Project Supervision ({activeJob.gcContact || "GC Lead Superintendent"}).
-            </p>
-            <p className="text-[10.5px] text-muted-foreground">
-              Verbal notification registered for {activeJob.name}.
-            </p>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* 5. MANDATORY BROKER / ADMIN ADVISORY DISCLAIMER (Required in V1 Brief) */}
       <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3.5 space-y-2 shadow-2xs">
@@ -1260,7 +1257,7 @@ export function ClaimAlertModule() {
         <Button
           type="button"
           onClick={handleSubmitClaim}
-          disabled={isSubmitting || !isEMSConfirmed || !isGCNotified || !isDisclaimerAcknowledged}
+          disabled={isSubmitting || (claimType !== "wc" && (!isEMSConfirmed || !isGCNotified)) || !isDisclaimerAcknowledged}
           className="w-full h-12 text-sm font-black bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
         >
           {isSubmitting ? (
