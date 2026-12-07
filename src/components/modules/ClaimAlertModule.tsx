@@ -152,8 +152,12 @@ export function ClaimAlertModule() {
   // Mandatory Affirmations
   const [isEMSConfirmed, setIsEMSConfirmed] = React.useState(true)
   const [isGCNotified, setIsGCNotified] = React.useState(true)
-  const [isDisclaimerAcknowledged, setIsDisclaimerAcknowledged] = React.useState(true)
+  const [isDisclaimerAcknowledged, setIsDisclaimerAcknowledged] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [sendResult, setSendResult] = React.useState<{
+    status: "synced" | "pending" | "failed"
+    message: string
+  } | null>(null)
   const [submitAttempted, setSubmitAttempted] = React.useState(false)
   const [touchedFields, setTouchedFields] = React.useState<Record<string, boolean>>({})
 
@@ -434,7 +438,8 @@ export function ClaimAlertModule() {
     }
 
     try {
-      await addSubmission({
+      setSendResult(null)
+      const submitted = await addSubmission({
         moduleType: "claim_alert",
         title: `Notify Broker of a Possible Claim: ${claimType.toUpperCase()} - ${activeJob.name}`,
         data: {
@@ -470,16 +475,25 @@ export function ClaimAlertModule() {
         ],
       })
 
-      showToast(
-        "Claim Alert Transmitted",
-        `Emergency notice dispatched to Company Boss and Admin Triage Queue for ${activeJob.name}`,
-        "success"
-      )
-
-      closeModule()
+      if (submitted.syncStatus === "synced") {
+        const msg = "Your incident details were sent to John Grace, your insurance broker."
+        setSendResult({ status: "synced", message: msg })
+        showToast("Sent to Broker", msg, "success")
+      } else if (submitted.syncStatus === "pending") {
+        const msg =
+          "Queued offline: your incident notification is saved locally and has not been sent to John Grace yet. It will send when you are back online."
+        setSendResult({ status: "pending", message: msg })
+        showToast("Queued Offline", msg, "warning")
+      } else {
+        const msg = "Failed to send your incident details to John Grace. Please try again."
+        setSendResult({ status: "failed", message: msg })
+        showToast("Send Failed", msg, "error")
+      }
     } catch (err: any) {
       console.error("[ClaimAlertModule] Submission error:", err)
-      showToast("Submission Error", err?.message || "Failed to transmit claim alert", "error")
+      const msg = err?.message || "Failed to send your incident details to John Grace. Please try again."
+      setSendResult({ status: "failed", message: msg })
+      showToast("Send Failed", msg, "error")
     } finally {
       setIsSubmitting(false)
     }
@@ -1226,33 +1240,59 @@ export function ClaimAlertModule() {
         </div>
       )}
 
-      {/* 5. MANDATORY BROKER / ADMIN ADVISORY DISCLAIMER (Required in V1 Brief) */}
-      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3.5 space-y-2 shadow-2xs">
+      {/* 5. What Happens When You Notify Your Broker */}
+      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3.5 space-y-2.5 shadow-2xs">
         <div className="flex items-center gap-2">
           <Shield className="size-4 text-primary shrink-0" />
           <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">
-            Notice of Claim Advisory &amp; Broker Disclaimer
+            What Happens When You Notify Your Broker
           </h4>
         </div>
         <p className="text-[11px] text-muted-foreground leading-relaxed">
-          Submission of this alert through the SiteFirstCheck platform serves as an <strong>immediate advisory notification</strong> to company management and your broker, <strong>John Grace at Reliable Risk Management</strong>. 
-          It preserves critical time-stamped evidence and triggers emergency triage; however, it <strong>does not constitute formal carrier policy binding or claim settlement</strong> until officially adjudicated with the underwriting insurance carrier.
+          This form sends your incident notes and photos to <strong>John Grace</strong>, your insurance broker at Reliable Risk Management. Submitting this form <strong>does not file a claim, notify the insurance carrier, or fulfill any reporting requirements</strong>. Follow all company procedures without waiting on the broker.
         </p>
 
-        <label className="flex items-center gap-2 pt-1 cursor-pointer">
+        <label className="flex items-start gap-2 pt-1 cursor-pointer">
           <input
             type="checkbox"
             checked={isDisclaimerAcknowledged}
             onChange={(e) => setIsDisclaimerAcknowledged(e.target.checked)}
-            className="rounded size-4 text-primary accent-primary cursor-pointer shrink-0"
+            className="rounded size-4 text-primary accent-primary cursor-pointer shrink-0 mt-0.5"
           />
-          <span className="text-[11px] font-bold text-foreground">
-            I understand and accept this initial reporting disclaimer.
+          <span className="text-[11px] font-bold text-foreground leading-snug">
+            I understand that this form sends an incident notification to my broker only.
           </span>
         </label>
       </div>
 
-      {/* Action Button: Transmit Claim Alert */}
+      {/* Confirmation / Real Delivery Status */}
+      {sendResult && (
+        <div
+          role="status"
+          className={`rounded-2xl border p-3.5 text-xs space-y-2 ${
+            sendResult.status === "synced"
+              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-950 dark:text-emerald-200"
+              : sendResult.status === "pending"
+              ? "border-amber-500/40 bg-amber-500/10 text-amber-950 dark:text-amber-200"
+              : "border-destructive/40 bg-destructive/10 text-destructive"
+          }`}
+        >
+          <p className="font-bold leading-snug">{sendResult.message}</p>
+          {sendResult.status !== "failed" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={closeModule}
+              className="h-8 rounded-xl text-[11px] font-bold cursor-pointer bg-background"
+            >
+              Done
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Action Button: Send to Broker */}
       <div className="space-y-3 pt-1">
         <Button
           type="button"
@@ -1261,11 +1301,11 @@ export function ClaimAlertModule() {
           className="w-full h-12 text-sm font-black bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
         >
           {isSubmitting ? (
-            <span>Transmitting Claim Notice to Triage...</span>
+            <span>Sending to Broker...</span>
           ) : (
             <>
               <Send className="size-4" />
-              <span>Notify Broker of a Possible Claim</span>
+              <span>Send to Broker</span>
             </>
           )}
         </Button>
