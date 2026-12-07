@@ -52,7 +52,7 @@ export const TRANSLATIONS = {
     
     modHazard: "Near-Miss / Hazard",
     modHazardSub: "Photo, AI Category & Immediate Fix",
-    modClaim: "Notice of Claim Alert",
+    modClaim: "Notify Broker of a Possible Claim",
     modClaimSub: "Emergency Incident & High-Priority SMS",
     modVehicleInspect: "Equipment / Vehicle Inspection",
     modVehicleInspectSub: "Daily Pre-Trip Inspection & Defects",
@@ -140,7 +140,7 @@ export const TRANSLATIONS = {
 
     modHazard: "Cuasi-Accidente / Peligro",
     modHazardSub: "Foto, Categoría IA y Corrección",
-    modClaim: "Aviso de Reclamo / Siniestro",
+    modClaim: "Notificar al Corredor de un Posible Reclamo",
     modClaimSub: "Incidente Grave y Alerta SMS Prioritaria",
     modVehicleInspect: "Inspección de Maquinaria/Vehículo",
     modVehicleInspectSub: "Inspección Diaria Previa al Trabajo",

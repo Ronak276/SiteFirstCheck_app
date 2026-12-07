@@ -433,7 +433,7 @@ export function ClaimAlertModule() {
     try {
       await addSubmission({
         moduleType: "claim_alert",
-        title: `NOTICE OF CLAIM ALERT: ${claimType.toUpperCase()} - ${activeJob.name}`,
+        title: `Notify Broker of a Possible Claim: ${claimType.toUpperCase()} - ${activeJob.name}`,
         data: {
           claimType,
           incidentDate,
@@ -512,7 +512,7 @@ export function ClaimAlertModule() {
                 </span>
               </div>
               <h2 className="text-base font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Aviso de Reclamo / Siniestro" : "Notice of Claim Alert"}
+                {language === "es" ? "Notificar al Corredor de un Posible Reclamo" : "Notify Broker of a Possible Claim"}
               </h2>
               <p className="text-xs text-muted-foreground font-medium leading-relaxed line-clamp-2">
                 Immediate incident reporting & evidence broadcast to Management and Admin Claims Triage.
@@ -1268,7 +1268,7 @@ export function ClaimAlertModule() {
           ) : (
             <>
               <Send className="size-4" />
-              <span>Transmit Claim Alert &amp; Notify Management</span>
+              <span>Notify Broker of a Possible Claim</span>
             </>
           )}
         </Button>
@@ -1277,7 +1277,7 @@ export function ClaimAlertModule() {
         <div className="p-3 rounded-2xl bg-card border border-border/80 text-xs flex items-center justify-between text-muted-foreground">
           <span className="flex items-center gap-1.5 text-[11px] font-medium">
             <FileCheck2 className="size-3.5 text-rose-600 shrink-0" />
-            Priority Broadcast: Boss Email, Broker Desk &amp; Underwriter Queue
+            Priority Broadcast: Boss Email &amp; Broker Desk
           </span>
           <span className="text-[10px] font-mono font-bold text-foreground shrink-0">INSTANT DISPATCH</span>
         </div>

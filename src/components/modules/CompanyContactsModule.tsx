@@ -195,10 +195,10 @@ export function CompanyContactsModule() {
             variant="outline"
             size="sm"
             onClick={() => openModule("claim_alert")}
-            className="h-9 rounded-xl text-[11px] font-bold gap-1.5 border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+            className="min-h-9 h-auto py-1.5 rounded-xl text-[11px] font-bold gap-1.5 border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer whitespace-normal text-center leading-tight"
           >
-            <ShieldAlert className="size-3.5" />
-            <span>Notify Broker</span>
+            <ShieldAlert className="size-3.5 shrink-0" />
+            <span>{language === "es" ? "Notificar al Corredor de un Posible Reclamo" : "Notify Broker of a Possible Claim"}</span>
           </Button>
         </div>
       </div>

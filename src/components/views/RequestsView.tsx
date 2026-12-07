@@ -357,7 +357,7 @@ export function RequestsView() {
             <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 ml-1.5" />
           </div>
 
-          {/* Notice of Claim Alert */}
+          {/* Notify Broker of a Possible Claim */}
           <div
             onClick={() => openModule("claim_alert")}
             className="group flex items-center justify-between p-4 rounded-3xl border border-rose-500/30 bg-rose-500/5 hover:border-rose-500 transition-all cursor-pointer shadow-xs active:scale-99"
@@ -367,8 +367,8 @@ export function RequestsView() {
                 <AlertTriangle className="size-5" />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-bold text-rose-700 truncate">Notice of Claim Alert</h4>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="text-xs font-bold text-rose-700">Notify Broker of a Possible Claim</h4>
                   <Badge className="bg-rose-500/20 text-rose-800 border border-rose-500/30 text-[9.5px] h-4.5 px-1.5 shrink-0 font-bold">
                     PRIORITY RED
                   </Badge>
