@@ -80,7 +80,9 @@ export function RequestsView() {
           </div>
           <div>
             <h4 className="text-xs font-bold leading-tight">BROKER DISPATCH DESK</h4>
-            <p className="text-[10.5px] text-muted-foreground">Fast-track active • SLA &lt; 8 mins</p>
+            <p className="text-[10.5px] text-muted-foreground">
+              {language === "es" ? "Las solicitudes prioritarias se revisan por el equipo." : "Priority requests are reviewed by the team."}
+            </p>
           </div>
         </div>
         <Badge className="bg-emerald-500/15 text-emerald-800 border border-emerald-500/30 text-[10px] font-bold px-2.5 py-0.5">
@@ -101,7 +103,9 @@ export function RequestsView() {
           Need Insurance Certificate (COI) Right Now?
         </h3>
         <p className="text-xs text-muted-foreground leading-relaxed font-medium">
-          Arrived at the job site? Submit this request and our back-office insurance desk will generate and deliver your COI to the General Contractor.
+          {language === "es"
+            ? "Esta es una solicitud para revisión. El equipo dará seguimiento sobre la emisión y entrega del certificado."
+            : "This is a request for review. The team will follow up about certificate issuance and delivery."}
         </p>
       </div>
 
@@ -257,7 +261,9 @@ export function RequestsView() {
 
         <p className="text-center text-[10.5px] text-muted-foreground flex items-center justify-center gap-1.5 font-medium">
           <CheckCircle2 className="size-3.5 text-emerald-600" />
-          Signed certificate will be CC'd to Dave Miller (foreman)
+          {language === "es"
+            ? "La emisión y entrega del certificado están sujetas a revisión."
+            : "Certificate issuance and delivery are subject to review."}
         </p>
       </div>
 
@@ -287,11 +293,13 @@ export function RequestsView() {
                 <div className="flex items-center gap-2">
                   <h4 className="text-xs font-bold text-foreground truncate">Customer Outgoing COI</h4>
                   <Badge variant="outline" className="text-[9.5px] h-4.5 px-1.5 text-amber-700 border-amber-500/30 shrink-0 font-bold bg-amber-500/5">
-                    AUTO-DISPATCH
+                    {language === "es" ? "SOLO SOLICITUD" : "REQUEST ONLY"}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1 leading-normal">
-                  Generate instant client certificate with custom project endorsements and email PDF.
+                  {language === "es"
+                    ? "Esta es una solicitud. Nuestro equipo la revisará y dará seguimiento sobre la emisión y entrega del certificado."
+                    : "This is a request. Our team will review it and follow up about certificate issuance and delivery."}
                 </p>
                 <p className="text-xs font-bold text-amber-600 mt-1">Full Template Editor</p>
               </div>

@@ -73,6 +73,7 @@ export function CustomerCOIModule() {
     "Include Primary & Non-Contributory wording and Waiver of Subrogation in favor of General Contractor."
   )
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [showRequestConfirmation, setShowRequestConfirmation] = React.useState(false)
 
   // History State
   const [history, setHistory] = React.useState<CoiRequestRecord[]>([])
@@ -168,11 +169,14 @@ export function CustomerCOIModule() {
       })
 
       showToast(
-        "COI Request Transmitted",
-        `Sent to Underwriter Queue for ${holderName}. ACORD 25 certificate will be generated and delivered.`,
+        "COI Request Submitted",
+        language === "es"
+          ? "Esta es una solicitud. Nuestro equipo la revisará y dará seguimiento sobre la emisión y entrega del certificado."
+          : "This is a request. Our team will review it and follow up about certificate issuance and delivery.",
         "success"
       )
 
+      setShowRequestConfirmation(true)
       await loadHistory()
       setActiveTab("history")
     } catch (err: any) {
@@ -217,8 +221,8 @@ export function CustomerCOIModule() {
             </h2>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5 line-clamp-2">
               {language === "es"
-                ? "Emita certificado de seguro para el contratista general"
-                : "Issue proof of insurance certificate for GC & Project Client"}
+                ? "Esta es una solicitud. Nuestro equipo la revisará y dará seguimiento sobre la emisión y entrega del certificado."
+                : "This is a request. Our team will review it and follow up about certificate issuance and delivery."}
             </p>
           </div>
           <Badge variant="outline" className="text-[10px] font-bold bg-background/80 shrink-0 border-primary/30 mt-0.5">
@@ -243,7 +247,10 @@ export function CustomerCOIModule() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab("new")}
+            onClick={() => {
+              setShowRequestConfirmation(false)
+              setActiveTab("new")
+            }}
             className={`py-2 px-2 rounded-lg text-center transition-all truncate ${
               activeTab === "new"
                 ? "bg-background text-foreground shadow-xs font-bold"
@@ -257,7 +264,10 @@ export function CustomerCOIModule() {
         <div className="grid grid-cols-2 p-1 rounded-xl bg-muted/60 border border-border/60 text-xs font-semibold gap-1">
           <button
             type="button"
-            onClick={() => setActiveTab("new")}
+            onClick={() => {
+              setShowRequestConfirmation(false)
+              setActiveTab("new")
+            }}
             className={`py-2 px-2 rounded-lg text-center transition-all truncate leading-tight ${
               activeTab === "new"
                 ? "bg-background text-foreground shadow-xs font-bold"
@@ -277,6 +287,16 @@ export function CustomerCOIModule() {
           >
             Site Status ({history.length})
           </button>
+        </div>
+      )}
+
+      {showRequestConfirmation && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300"
+        >
+          <CheckCircle2 className="size-4 shrink-0" />
+          <span>Request sent. Nothing has been sent to the certificate holder.</span>
         </div>
       )}
 
@@ -353,8 +373,10 @@ export function CustomerCOIModule() {
               >
                 <Clock className="size-4 text-primary shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <div className="leading-snug">Standard Issuance</div>
-                  <div className="text-[10px] font-normal opacity-70 mt-0.5">24-48h Broker Queue</div>
+                  <div className="leading-snug">Standard Request</div>
+                  <div className="text-[10px] font-normal opacity-70 mt-0.5">
+                    {language === "es" ? "Plazo objetivo: dentro de 24 horas" : "Target turnaround within 24 hours"}
+                  </div>
                 </div>
               </div>
 
@@ -369,7 +391,7 @@ export function CustomerCOIModule() {
                 <AlertTriangle className="size-4 text-red-600 shrink-0 mt-0.5" />
                 <div className="min-w-0">
                   <div className="leading-snug">Crew Stopped on Site</div>
-                  <div className="text-[10px] font-normal opacity-70 mt-0.5">Urgent 2h Expedited</div>
+                  <div className="text-[10px] font-normal opacity-70 mt-0.5">Priority review requested</div>
                 </div>
               </div>
             </div>
@@ -451,7 +473,7 @@ export function CustomerCOIModule() {
             {/* CC List */}
             <div className="space-y-1.5 pt-1">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                <Users className="size-3 text-muted-foreground shrink-0" /> CC Recipients (Will also receive certificate PDF)
+                <Users className="size-3 text-muted-foreground shrink-0" /> CC Recipients
               </label>
               <div className="flex gap-2">
                 <Input
@@ -627,7 +649,7 @@ export function CustomerCOIModule() {
               ) : (
                 <>
                   <Send className="size-4" />
-                  <span>Submit to Underwriter Queue</span>
+                  <span>Send COI Request</span>
                 </>
               )}
             </Button>
@@ -635,9 +657,13 @@ export function CustomerCOIModule() {
             <div className="p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs flex items-center justify-between text-muted-foreground gap-2">
               <span className="flex items-center gap-1.5 text-[11px] font-medium leading-snug">
                 <Zap className="size-3.5 text-primary shrink-0" />
-                Underwriter SLA: Auto-generates ACORD 25 &amp; emails Certificate Holder
+                {language === "es"
+                  ? "Esta es una solicitud para revisión. El equipo dará seguimiento sobre la emisión y entrega."
+                  : "This is a request for review. The team will follow up about certificate issuance and delivery."}
               </span>
-              <span className="text-[10px] font-mono font-bold text-foreground shrink-0 whitespace-nowrap">SLA GUARANTEED</span>
+              <span className="text-[10px] font-mono font-bold text-foreground shrink-0 whitespace-nowrap">
+                {language === "es" ? "SOLO SOLICITUD" : "REQUEST ONLY"}
+              </span>
             </div>
           </div>
         </div>
