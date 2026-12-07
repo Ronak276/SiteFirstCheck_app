@@ -8,6 +8,7 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'active',
   ADD COLUMN IF NOT EXISTS language_preference TEXT DEFAULT 'en',
   ADD COLUMN IF NOT EXISTS assigned_jobsites JSONB DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS toolbox_preferred_day TEXT,
   ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
 
 -- 2. Jobsites extra columns
@@ -64,13 +65,24 @@ CREATE TABLE IF NOT EXISTS public.faqs (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- 7. Toolbox Topics Table
+-- 7. Toolbox Topics Table (aligned with RRM_Dashboard schema)
 CREATE TABLE IF NOT EXISTS public.toolbox_topics (
   id TEXT PRIMARY KEY,
-  title TEXT NOT NULL,
-  category TEXT,
-  content JSONB,
-  created_at TIMESTAMPTZ DEFAULT now()
+  number INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'active',
+  title_en TEXT NOT NULL DEFAULT '',
+  title_es TEXT DEFAULT '',
+  trade TEXT NOT NULL DEFAULT 'General Contractor',
+  osha_standard TEXT DEFAULT '',
+  duration_minutes INTEGER NOT NULL DEFAULT 15,
+  key_hazards JSONB NOT NULL DEFAULT '[]'::jsonb,
+  discussion_points JSONB NOT NULL DEFAULT '[]'::jsonb,
+  recommended_action_items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  sections JSONB NOT NULL DEFAULT '[]'::jsonb,
+  assigned_companies JSONB NOT NULL DEFAULT '[]'::jsonb,
+  last_covered TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
 );
 
 -- 8. COI Records Table

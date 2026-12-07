@@ -6,10 +6,12 @@ export interface UserProfile {
   email: string
   fullName: string
   companyName: string
+  companyId?: string | null
   role: UserRole
   phone?: string
   status?: string
   assignedJobsites?: string[]
+  toolboxPreferredDay?: string | null
 }
 
 export const authService = {
@@ -44,10 +46,12 @@ export const authService = {
         email: data.email,
         fullName: data.full_name || "",
         companyName: data.company_name || "",
+        companyId: data.company_id || null,
         role: (data.role as UserRole) || "foreman",
         phone: data.phone || "",
         status: (data.status || "active"),
         assignedJobsites: data.assigned_jobsites || [],
+        toolboxPreferredDay: data.toolbox_preferred_day || null,
       }
     } catch (err) {
       console.error("[authService] Error fetching profile:", err)
@@ -128,13 +132,17 @@ if (profileError) {
     return res
   },
 
-  async updateProfile(userId: string, data: { fullName?: string; companyName?: string; phone?: string }): Promise<boolean> {
+  async updateProfile(
+    userId: string,
+    data: { fullName?: string; companyName?: string; phone?: string; toolboxPreferredDay?: string }
+  ): Promise<boolean> {
     if (!isSupabaseConfigured) return false
     try {
       const updateData: any = { updated_at: new Date().toISOString() }
       if (data.fullName !== undefined) updateData.full_name = data.fullName
       if (data.companyName !== undefined) updateData.company_name = data.companyName
       if (data.phone !== undefined) updateData.phone = data.phone
+      if (data.toolboxPreferredDay !== undefined) updateData.toolbox_preferred_day = data.toolboxPreferredDay
 
       const { error } = await supabase
         .from("profiles")

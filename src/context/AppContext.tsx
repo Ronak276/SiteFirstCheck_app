@@ -34,10 +34,13 @@ interface AppContextType {
   // Company and User Context
   companyName: string
   setCompanyName: (name: string) => void
+  companyId: string | null
   foremanName: string
   setForemanName: (name: string) => void
   foremanEmail: string
   setForemanEmail: (email: string) => void
+  toolboxPreferredDay: string
+  setToolboxPreferredDay: (day: string) => Promise<void>
   updateProfile: (data: { foremanName?: string; companyName?: string; foremanEmail?: string }) => void
   bossEmail: string
   brokerName: string
@@ -169,8 +172,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguage] = useState<Language>("en")
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
   const [companyName, setCompanyNameState] = useState<string>(() => savedSession?.companyName || "Titan Concrete & Masonry Contractors LLC")
+  const [companyId, setCompanyId] = useState<string | null>(null)
   const [foremanName, setForemanNameState] = useState<string>(() => savedSession?.foremanName || "Carlos Vance")
   const [foremanEmail, setForemanEmailState] = useState<string>(() => savedSession?.foremanEmail || "carlos.foreman@titanconcrete-ca.com")
+  const [toolboxPreferredDay, setToolboxPreferredDayState] = useState<string>(() => {
+    try {
+      const key = `service-safety:toolbox-talk-day:${(savedSession?.foremanEmail || savedSession?.foremanName || "default").trim().toLowerCase()}`
+      const savedDay = localStorage.getItem(key)
+      if (savedDay) return savedDay
+    } catch {}
+    return new Date().toLocaleDateString("en-US", { weekday: "long" }) || "Monday"
+  })
 
   const setCompanyName = (name: string) => {
     setCompanyNameState(name)
@@ -203,6 +215,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     showToast("Profile Updated", "Name and company details saved to database", "success")
+  }
+
+  const setToolboxPreferredDay = async (day: string) => {
+    setToolboxPreferredDayState(day)
+    try {
+      const key = `service-safety:toolbox-talk-day:${(foremanEmail || foremanName || "default").trim().toLowerCase()}`
+      localStorage.setItem(key, day)
+    } catch {}
+
+    let savedRemote = false
+    try {
+      const session = await authService.getCurrentSession()
+      if (session?.user) {
+        savedRemote = await authService.updateProfile(session.user.id, {
+          toolboxPreferredDay: day,
+        })
+      }
+    } catch (err) {
+      console.warn("[AppContext] toolboxPreferredDay cloud update:", err)
+    }
+
+    if (savedRemote) {
+      showToast(
+        language === "es" ? "Día Guardado" : "Toolbox Day Saved",
+        language === "es"
+          ? `La charla semanal aparecerá en Tareas de Hoy cada ${day}.`
+          : `Toolbox Talk will appear in Today’s Tasks on ${day}.`,
+        "success"
+      )
+    } else {
+      showToast(
+        language === "es" ? "Preferencia Local Guardada" : "Saved Locally",
+        language === "es"
+          ? `Día seleccionado (${day}). Se sincronizará cuando haya conexión.`
+          : `Selected ${day} saved locally.`,
+        "info"
+      )
+    }
   }
   const [bossEmail] = useState("mvance.boss@titanconcrete-ca.com")
   const brokerName = "John Grace"
@@ -313,7 +363,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setRoleState(profile.role)
           setForemanName(profile.fullName || user.email?.split("@")[0] || "Foreman")
           setForemanEmail(profile.email || user.email || "")
+          setCompanyId(profile.companyId || null)
           if (profile.companyName) setCompanyName(profile.companyName)
+          if (profile.toolboxPreferredDay) {
+            setToolboxPreferredDayState(profile.toolboxPreferredDay)
+            try {
+              const key = `service-safety:toolbox-talk-day:${(profile.email || user.email || profile.fullName || "default").trim().toLowerCase()}`
+              localStorage.setItem(key, profile.toolboxPreferredDay)
+            } catch {}
+          }
           if (profile.assignedJobsites && profile.assignedJobsites.length > 0) {
             setActiveJobId(profile.assignedJobsites[0])
           }
@@ -1311,10 +1369,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         t,
         companyName,
         setCompanyName,
+        companyId,
         foremanName,
         setForemanName,
         foremanEmail,
         setForemanEmail,
+        toolboxPreferredDay,
+        setToolboxPreferredDay,
         updateProfile,
         bossEmail,
         brokerName,

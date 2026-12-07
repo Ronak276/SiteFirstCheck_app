@@ -1,6 +1,35 @@
 import { jsPDF } from "jspdf"
-import type { SubmissionRecord, JobSite, ChecklistItem } from "@/types"
+import type { SubmissionRecord, JobSite, ChecklistItem, ToolboxTopicSection } from "@/types"
 import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+}
+
+function extractToolboxSections(rawSections: unknown): ToolboxTopicSection[] {
+  if (!Array.isArray(rawSections)) return []
+  return rawSections
+    .map((entry, idx): ToolboxTopicSection | null => {
+      if (typeof entry === "string" && entry.trim()) {
+        return { heading: `Section ${idx + 1}`, bullets: [entry.trim()] }
+      }
+      if (!entry || typeof entry !== "object") return null
+      const sec = entry as Record<string, unknown>
+      const heading = String(sec.heading || sec.title || `Section ${idx + 1}`).trim()
+      const summary = sec.summary ? String(sec.summary).trim() : undefined
+      const bullets = Array.isArray(sec.bullets)
+        ? sec.bullets.map((b) => String(b ?? "").trim()).filter(Boolean)
+        : []
+      if (!heading && !summary && bullets.length === 0) return null
+      return { heading, summary, bullets }
+    })
+    .filter((s): s is ToolboxTopicSection => Boolean(s))
+}
 
 /**
  * Builds a clean, professional, executive-standard Cal/OSHA compliance PDF document
@@ -27,6 +56,7 @@ export function buildCompliancePdfDoc(
   const attendees: string[] = Array.isArray(submission.data?.attendees)
     ? submission.data.attendees
     : submission.data?.attendeeNames || ["Testworker"]
+  const toolboxSections = extractToolboxSections(submission.data?.sections)
 
   const passedCount =
     typeof submission.data?.passedCount === "number"
@@ -577,6 +607,59 @@ export function buildCompliancePdfDoc(
     })
 
     y2 += 16
+  } else if (isToolbox && toolboxSections.length > 0) {
+    doc.setFontSize(8.5)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(15, 23, 42)
+    doc.text("TOOLBOX TALK BRIEFING SECTIONS COVERED", 32, y2)
+    y2 += 12
+
+    toolboxSections.forEach((sec, sIdx) => {
+      if (y2 > pageHeight - 95) {
+        doc.addPage()
+        y2 = 40
+      }
+
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(8)
+      doc.setTextColor(234, 88, 12)
+      doc.text(`${sIdx + 1}. ${sec.heading}`, 36, y2)
+      y2 += 11
+
+      if (sec.summary) {
+        doc.setFont("helvetica", "normal")
+        doc.setFontSize(7.5)
+        doc.setTextColor(71, 85, 105)
+        const summaryLines = doc.splitTextToSize(sec.summary, pageWidth - 80)
+        summaryLines.forEach((line: string) => {
+          if (y2 > pageHeight - 60) {
+            doc.addPage()
+            y2 = 40
+          }
+          doc.text(line, 44, y2)
+          y2 += 10
+        })
+      }
+
+      doc.setFont("helvetica", "normal")
+      doc.setFontSize(7.5)
+      doc.setTextColor(15, 23, 42)
+      sec.bullets.forEach((bullet) => {
+        const bulletLines = doc.splitTextToSize(`• ${bullet}`, pageWidth - 88)
+        bulletLines.forEach((line: string) => {
+          if (y2 > pageHeight - 60) {
+            doc.addPage()
+            y2 = 40
+          }
+          doc.text(line, 44, y2)
+          y2 += 10
+        })
+      })
+
+      y2 += 6
+    })
+
+    y2 += 8
   }
 
   // Field Evidence Photos Section
@@ -723,6 +806,7 @@ export function generateComplianceReportHTML(
   const data = submission.data || {};
   const attendees = Array.isArray(data.attendees) ? data.attendees : [];
   const items = Array.isArray(data.items) ? data.items : [];
+  const toolboxSections = extractToolboxSections(data.sections);
   const isToolbox = submission.moduleType === 'toolbox_talk' || Boolean(data.topicTitle);
   const topicTitle = data.topicTitle || submission.title;
   const topicNumber = data.topicNumber || 1;
@@ -1019,6 +1103,35 @@ export function generateComplianceReportHTML(
         }
       </tbody>
     </table>
+
+    ${
+      toolboxSections.length > 0
+        ? `
+      <div class="section-title" style="margin-top: 16px;">Safety Briefing Content Covered</div>
+      <div style="display: grid; gap: 10px; margin-bottom: 14px;">
+        ${toolboxSections
+          .map(
+            (sec, idx) => `
+          <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; background: #f8fafc;">
+            <div style="font-size: 10.5px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">
+              ${idx + 1}. ${escapeHtml(sec.heading)}
+            </div>
+            ${sec.summary ? `<div style="font-size: 10px; color: #475569; margin-bottom: 4px;">${escapeHtml(sec.summary)}</div>` : ""}
+            ${
+              sec.bullets.length > 0
+                ? `<ul style="margin: 4px 0 0 16px; padding: 0; font-size: 10px; color: #1e293b;">
+                    ${sec.bullets.map((b) => `<li style="margin-bottom: 2px;">${escapeHtml(b)}</li>`).join("")}
+                   </ul>`
+                : ""
+            }
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+    `
+        : ""
+    }
   `
       : `
     <div class="section-title">Field Inspection Checkpoints</div>

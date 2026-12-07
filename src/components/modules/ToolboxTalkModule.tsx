@@ -2,6 +2,7 @@ import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { toolboxService } from "@/services"
+import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import type { ToolboxTopic } from "@/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
@@ -29,7 +30,6 @@ import {
   Loader2,
   Check,
   UserPlus,
-  Lock,
   CalendarCheck2,
   FileText,
   ExternalLink,
@@ -40,6 +40,8 @@ export function ToolboxTalkModule() {
   const {
     closeModule,
     activeJob,
+    companyName,
+    companyId,
     crew,
     activeCrewIds,
     toggleWorkerActive,
@@ -69,81 +71,104 @@ export function ToolboxTalkModule() {
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [customNotes, setCustomNotes] = React.useState("")
   const [activeTab, setActiveTab] = React.useState<"details" | "attendance" | "sign">("details")
-  // Weekly Site Lock State
-  const [scheduleConfig, setScheduleConfig] = React.useState<{
-    oneTalkPerWeek: boolean
-  }>({
-    oneTalkPerWeek: true,
-  })
+  // Weekly Site Completion Status (Advisory — never locks attendance)
   const [siteWeeklyRecord, setSiteWeeklyRecord] = React.useState<{
     isCompletedThisWeek: boolean
-    latestSubmission?: any
+    latestSubmission?: Record<string, unknown>
   }>({ isCompletedThisWeek: false })
-  const [isLoadingLockStatus, setIsLoadingLockStatus] = React.useState(true)
 
+  const loadTopics = React.useCallback(async () => {
+    setIsLoadingTopics(true)
+    const data = await toolboxService.fetchTopics({ companyName, companyId })
+    setTopics(data)
+    setIsLoadingTopics(false)
+  }, [companyName, companyId])
 
-  // 1. Fetch live topics from Supabase
+  // 1. Fetch live company-scoped topics from Supabase + Realtime sync with Admin Portal
   React.useEffect(() => {
     let mounted = true
-    async function loadTopics() {
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+    async function initTopics() {
       setIsLoadingTopics(true)
-      const data = await toolboxService.fetchTopics()
+      const data = await toolboxService.fetchTopics({ companyName, companyId })
       if (mounted) {
         setTopics(data)
         setIsLoadingTopics(false)
       }
     }
-    loadTopics()
+    void initTopics()
+
+    if (!isSupabaseConfigured) {
+      return () => {
+        mounted = false
+      }
+    }
+
+    const chName = "toolbox_topics_live_sync"
+    try {
+      supabase.removeChannel(supabase.channel(chName))
+      supabase
+        .channel(chName)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "toolbox_topics" },
+          () => {
+            if (debounceTimer) clearTimeout(debounceTimer)
+            debounceTimer = setTimeout(() => {
+              if (mounted) void loadTopics()
+            }, 600)
+          }
+        )
+        .subscribe()
+    } catch (err) {
+      console.warn("[ToolboxTalkModule] Realtime topics sync warning:", err)
+    }
+
     return () => {
       mounted = false
+      if (debounceTimer) clearTimeout(debounceTimer)
+      try {
+        supabase.removeChannel(supabase.channel(chName))
+      } catch {}
     }
-  }, [])
-  // 1b. Fetch Weekly Lock Settings & Verify Site Submission Status
+  }, [companyName, companyId, loadTopics])
+
+  // 1b. Verify Weekly Site Submission Status (Advisory only)
   React.useEffect(() => {
     let mounted = true
-    async function verifyWeeklyLock() {
-      setIsLoadingLockStatus(true)
+    async function verifyWeeklyStatus() {
       try {
-        const [config, checkResult] = await Promise.all([
-          toolboxService.fetchWeeklyLockConfig(),
-          toolboxService.checkSiteWeeklySubmission(activeJob.id),
-        ])
+        const checkResult = await toolboxService.checkSiteWeeklySubmission(activeJob.id)
         if (mounted) {
-          setScheduleConfig({ oneTalkPerWeek: config.oneTalkPerWeek })
           setSiteWeeklyRecord(checkResult)
         }
       } catch (err) {
-        console.warn("[ToolboxTalkModule] Error checking weekly lock:", err)
-      } finally {
-        if (mounted) setIsLoadingLockStatus(false)
+        console.warn("[ToolboxTalkModule] Error checking weekly status:", err)
       }
     }
-    verifyWeeklyLock()
+    void verifyWeeklyStatus()
     return () => {
       mounted = false
     }
   }, [activeJob.id])
 
-
-
-  const isLockedForSite = Boolean(
-    scheduleConfig.oneTalkPerWeek && siteWeeklyRecord.isCompletedThisWeek
-  )
-
+  const hasCompletedWeeklyTalk = Boolean(siteWeeklyRecord.isCompletedThisWeek)
 
   // Helper to check if a specific topic was the one completed this week
   const isTopicCompletedThisWeek = React.useCallback(
     (topic: ToolboxTopic) => {
-      if (!isLockedForSite || !siteWeeklyRecord.latestSubmission) return false
-      const subData = siteWeeklyRecord.latestSubmission.data || {}
+      if (!hasCompletedWeeklyTalk || !siteWeeklyRecord.latestSubmission) return false
+      const sub = siteWeeklyRecord.latestSubmission as { data?: Record<string, unknown>; title?: string }
+      const subData = sub.data || {}
       return (
         subData.topicId === topic.id ||
         subData.topicNumber === topic.number ||
-        siteWeeklyRecord.latestSubmission.title?.includes(topic.titleEn) ||
-        siteWeeklyRecord.latestSubmission.title?.includes(topic.titleEs)
+        sub.title?.includes(topic.titleEn) ||
+        sub.title?.includes(topic.titleEs)
       )
     },
-    [isLockedForSite, siteWeeklyRecord.latestSubmission]
+    [hasCompletedWeeklyTalk, siteWeeklyRecord.latestSubmission]
   )
 
   // Check if topic was covered today
@@ -262,6 +287,7 @@ export function ToolboxTalkModule() {
           topicNumber: selectedTopic.number,
           topicTitle: language === "es" ? selectedTopic.titleEs : selectedTopic.titleEn,
           oshaStandard: selectedTopic.oshaStandard,
+          sections: selectedTopic.sections,
           attendees: attendingCrew.map((c) => c.name),
           attendeesCount: attendingCrew.length,
           durationMinutes: selectedTopic.durationMinutes || 15,
@@ -343,10 +369,10 @@ export function ToolboxTalkModule() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-1">
               <span className="inline-flex items-center font-mono font-bold text-[10px] bg-primary text-white px-2 py-0.5 rounded-full shadow-2xs">
-                1 of {topics.length || 26}
+                {topics.length} {language === "es" ? "Temas" : "Topics"}
               </span>
-              <span className="text-[11px] text-muted-foreground font-semibold">
-                Weekly Series
+              <span className="text-[11px] text-muted-foreground font-semibold truncate">
+                {companyName || (language === "es" ? "Serie Semanal" : "Weekly Series")}
               </span>
             </div>
             <h2 className="text-sm font-black text-foreground tracking-tight leading-snug truncate">
@@ -366,24 +392,26 @@ export function ToolboxTalkModule() {
 
       {/* Main Content Area */}
       <div className="space-y-4">
-        {/* TOP STATUS ALERT BANNER (If locked for the site, show banner above topics) */}
-        {isLockedForSite && (
+        {/* TOP STATUS ALERT BANNER (Non-blocking weekly completion indicator) */}
+        {hasCompletedWeeklyTalk && (
           <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3 shadow-2xs">
             <div className="flex items-start gap-3">
               <div className="size-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <CalendarCheck2 className="size-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 mb-0.5">
+                <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
                   <span className="font-mono text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full">
-                    Completed for this Week
+                    {language === "es" ? "Completada Esta Semana" : "Completed This Week"}
                   </span>
-                  <span className="text-[10.5px] font-semibold text-muted-foreground">
-                    1-Per-Week Lock
+                  <span className="text-[10.5px] font-semibold text-emerald-800/80 dark:text-emerald-300/80">
+                    {language === "es" ? "Asistencia Abierta" : "Attendance Open Any Day"}
                   </span>
                 </div>
                 <p className="text-xs font-bold text-foreground">
-                  Toolbox Talk completed for this site. Topics are locked in view-only mode until next week.
+                  {language === "es"
+                    ? "Ya se registró una charla esta semana en esta obra. Puedes abrir cualquier tema o registrar otra asistencia cuando quieras."
+                    : "A Toolbox Talk has been logged this week for this jobsite. You can still open any topic and record additional attendance anytime."}
                 </p>
               </div>
             </div>
@@ -393,7 +421,7 @@ export function ToolboxTalkModule() {
                 <Button
                   size="sm"
                   onClick={() => {
-                    const sub = siteWeeklyRecord.latestSubmission;
+                    const sub = siteWeeklyRecord.latestSubmission as any;
                     const normalized = {
                       ...sub,
                       foremanName: sub.foreman_name || sub.foremanName || foremanName || "Rohan",
@@ -405,7 +433,7 @@ export function ToolboxTalkModule() {
                   className="h-8 rounded-xl bg-primary text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer flex-1"
                 >
                   <FileText className="size-3.5" />
-                  View Signed PDF
+                  {language === "es" ? "Ver PDF Firmado" : "View Last Signed PDF"}
                 </Button>
               </div>
             )}
@@ -451,7 +479,7 @@ export function ToolboxTalkModule() {
                       : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
-                  {language === "es" ? `Todos (${topics.length})` : `All (${topics.length || 26})`}
+                  {language === "es" ? `Todos (${topics.length})` : `All (${topics.length})`}
                 </button>
                 <button
                   type="button"
@@ -494,33 +522,10 @@ export function ToolboxTalkModule() {
                   return (
                     <div
                       key={topic.id}
-                      onClick={() => {
-                        const isCompleted = isTopicCompletedThisWeek(topic);
-                        const isLocked = isLockedForSite;
-
-                        // Agar completed topic hai -> Details & Signed PDF open karne do
-                        if (isCompleted) {
-                          setSelectedTopic(topic);
-                          return;
-                        }
-
-                        // Agar locked hai (dusra topic) -> Open mat hone do, toast alert dikhao
-                        if (isLocked) {
-                          showToast(
-                            "Topic Locked",
-                            "A safety talk has already been completed for this jobsite this week.",
-                            "warning"
-                          );
-                          return;
-                        }
-
-                        setSelectedTopic(topic);
-                      }}
-                      className={`group rounded-2xl border p-3 transition-all active:scale-[0.99] shadow-2xs flex items-center justify-between gap-3 ${isTopicCompletedThisWeek(topic)
-                          ? "border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-500/60 cursor-pointer"
-                          : isLockedForSite
-                            ? "border-border/60 bg-muted/20 opacity-70 cursor-not-allowed"
-                            : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/15 cursor-pointer"
+                      onClick={() => setSelectedTopic(topic)}
+                      className={`group rounded-2xl border p-3 transition-all active:scale-[0.99] shadow-2xs flex items-center justify-between gap-3 cursor-pointer ${isTopicCompletedThisWeek(topic)
+                          ? "border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-500/60"
+                          : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/15"
                         }`}
                     >
                       {/* Left: Number Tag & Content */}
@@ -553,11 +558,6 @@ export function ToolboxTalkModule() {
                             <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
                             Completed
                           </span>
-                        ) : isLockedForSite ? (
-                          <span className="text-[10px] font-semibold text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap">
-                            <Lock className="size-2.5 text-muted-foreground" />
-                            Locked
-                          </span>
                         ) : isCoveredToday(topic.lastCovered) ? (
                           <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md font-mono whitespace-nowrap">
                             Covered
@@ -587,7 +587,7 @@ export function ToolboxTalkModule() {
                       Topic #{selectedTopic.number}
                     </span>
                     <span className="text-[10px] font-mono text-muted-foreground font-semibold px-2 py-0.5 rounded-md bg-background/80 border border-border/60">
-                      1 of {topics.length || 26}
+                      #{selectedTopic.number} • {selectedTopic.wordCount ? `~${selectedTopic.wordCount} ${language === "es" ? "palabras" : "words"}` : `${topics.length} ${language === "es" ? "temas" : "topics"}`}
                     </span>
                     {selectedTopic.oshaStandard && (
                       <span className="text-[10.5px] font-mono text-muted-foreground font-medium truncate">
@@ -622,8 +622,8 @@ export function ToolboxTalkModule() {
               </div>
             </div>
 
-            {/* If Locked, show clear Read-Only Banner */}
-            {isLockedForSite && (
+            {/* Advisory Weekly Notice (Non-blocking — attendance remains open) */}
+            {isTopicCompletedThisWeek(selectedTopic) && siteWeeklyRecord.latestSubmission && (
               <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                 <div className="flex items-start gap-2.5 min-w-0 flex-1">
                   <div className="size-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
@@ -631,25 +631,23 @@ export function ToolboxTalkModule() {
                   </div>
                   <div className="min-w-0 space-y-0.5">
                     <div className="text-xs font-bold text-foreground">
-                      {isTopicCompletedThisWeek(selectedTopic)
-                        ? "Certified Topic for this Week"
-                        : "Weekly Briefing Completed (Read-Only Mode)"}
+                      {language === "es" ? "Tema Completado Esta Semana" : "Covered Earlier This Week"}
                     </div>
                     <div className="text-[11px] text-muted-foreground leading-relaxed">
-                      Attendance is locked to prevent duplicate submissions. You can read talking points or view PDF.
+                      {language === "es"
+                        ? "Puedes ver el PDF anterior o registrar una nueva lista de asistencia para hoy."
+                        : "You can view the previous signed PDF or record a new attendance session anytime."}
                     </div>
                   </div>
                 </div>
-                {siteWeeklyRecord.latestSubmission && (
-                  <Button
-                    size="sm"
-                    onClick={() => openReportPrintPreview(siteWeeklyRecord.latestSubmission, activeJob)}
-                    className="h-8.5 px-3 rounded-xl bg-primary text-white text-xs font-bold gap-1.5 shrink-0 cursor-pointer shadow-xs self-start sm:self-auto"
-                  >
-                    <FileText className="size-3.5" />
-                    <span>View Signed PDF</span>
-                  </Button>
-                )}
+                <Button
+                  size="sm"
+                  onClick={() => openReportPrintPreview(siteWeeklyRecord.latestSubmission as any, activeJob)}
+                  className="h-8.5 px-3 rounded-xl bg-primary text-white text-xs font-bold gap-1.5 shrink-0 cursor-pointer shadow-xs self-start sm:self-auto"
+                >
+                  <FileText className="size-3.5" />
+                  <span>{language === "es" ? "Ver PDF" : "View Last PDF"}</span>
+                </Button>
               </div>
             )}
 
@@ -683,7 +681,7 @@ export function ToolboxTalkModule() {
                     : "text-muted-foreground hover:text-foreground"
                   }`}
               >
-                {isLockedForSite ? "3. Certified PDF" : "3. Sign & Dispatch"}
+                3. Sign &amp; Dispatch
               </button>
             </div>
 
@@ -702,7 +700,62 @@ export function ToolboxTalkModule() {
                         : "Read and discuss the following points with the entire crew:"}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-3 pt-0">
+                  <CardContent className="space-y-3.5 pt-0">
+                    {(language === "es" ? selectedTopic.overviewEs || selectedTopic.overviewEn : selectedTopic.overviewEn) && (
+                      <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs leading-relaxed text-foreground">
+                        {language === "es" ? selectedTopic.overviewEs || selectedTopic.overviewEn : selectedTopic.overviewEn}
+                      </div>
+                    )}
+
+                    {selectedTopic.sections && selectedTopic.sections.length > 0 && (
+                      <div className="space-y-2.5">
+                        {selectedTopic.sections.map((section, secIdx) => {
+                          const secHeading = language === "es" ? section.headingEs || section.heading : section.heading
+                          const secSummary = language === "es" ? section.summaryEs || section.summary : section.summary
+                          const secBullets =
+                            language === "es" && section.bulletsEs && section.bulletsEs.length > 0
+                              ? section.bulletsEs
+                              : section.bullets
+
+                          return (
+                            <div
+                              key={secIdx}
+                              className="rounded-xl border border-border/70 bg-muted/25 p-3 space-y-2"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="size-5 rounded-md bg-primary/15 text-primary font-mono font-bold text-[10px] flex items-center justify-center shrink-0">
+                                  {secIdx + 1}
+                                </span>
+                                <h5 className="text-xs font-extrabold text-foreground leading-snug">
+                                  {secHeading}
+                                </h5>
+                              </div>
+
+                              {secSummary && (
+                                <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+                                  {secSummary}
+                                </p>
+                              )}
+
+                              {secBullets.length > 0 && (
+                                <ul className="space-y-1.5 pl-1">
+                                  {secBullets.map((bullet, bIdx) => (
+                                    <li
+                                      key={bIdx}
+                                      className="flex items-start gap-2 text-xs leading-relaxed text-foreground"
+                                    >
+                                      <span className="mt-1.5 size-1.5 rounded-full bg-primary shrink-0" />
+                                      <span>{bullet}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+
                     {selectedTopic.keyHazards && selectedTopic.keyHazards.length > 0 && (
                       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-950 dark:text-amber-200 space-y-1.5">
                         <span className="font-bold flex items-center gap-1 text-amber-700 dark:text-amber-400">
@@ -717,21 +770,32 @@ export function ToolboxTalkModule() {
                       </div>
                     )}
 
-                    <div className="space-y-2 pt-1">
-                      <h5 className="text-xs font-bold text-foreground">Discussion Points:</h5>
-                      {selectedTopic.discussionPoints && selectedTopic.discussionPoints.length > 0 ? (
-                        selectedTopic.discussionPoints.map((point, index) => (
-                          <div
-                            key={index}
-                            className="p-2.5 rounded-xl border border-border/60 bg-muted/30 text-xs leading-relaxed text-foreground"
-                          >
-                            {point}
-                          </div>
-                        ))
-                      ) : (
-                        <p className="text-xs text-muted-foreground">General site hazard mitigation and equipment safety review.</p>
-                      )}
-                    </div>
+                    {(!selectedTopic.sections || selectedTopic.sections.length === 0 || selectedTopic.discussionPoints.length > 0) && (
+                      <div className="space-y-2 pt-1">
+                        <h5 className="text-xs font-bold text-foreground">
+                          {language === "es" ? "Puntos de Discusión:" : "Discussion Points:"}
+                        </h5>
+                        {selectedTopic.discussionPoints && selectedTopic.discussionPoints.length > 0 ? (
+                          selectedTopic.discussionPoints.map((point, index) => (
+                            <div
+                              key={index}
+                              className="p-2.5 rounded-xl border border-border/60 bg-muted/30 text-xs leading-relaxed text-foreground flex items-start gap-2"
+                            >
+                              <span className="mt-1.5 size-1.5 rounded-full bg-primary shrink-0" />
+                              <span>{point}</span>
+                            </div>
+                          ))
+                        ) : (
+                          !selectedTopic.sections?.length && (
+                            <p className="text-xs text-muted-foreground">
+                              {language === "es"
+                                ? "Revisión general de mitigación de riesgos y seguridad en obra."
+                                : "General site hazard mitigation and equipment safety review."}
+                            </p>
+                          )
+                        )}
+                      </div>
+                    )}
 
                     {selectedTopic.recommendedActionItems && selectedTopic.recommendedActionItems.length > 0 && (
                       <div className="pt-1">
@@ -776,7 +840,7 @@ export function ToolboxTalkModule() {
                         </CardTitle>
                       </div>
 
-                      {!isLockedForSite && jobsiteCrew.length > 0 && (
+                      {jobsiteCrew.length > 0 && (
                         <Button
                           variant="outline"
                           size="xs"
@@ -825,7 +889,7 @@ export function ToolboxTalkModule() {
                           return (
                             <div
                               key={worker.id}
-                              onClick={() => { if (!isLockedForSite) toggleWorkerActive(worker.id); }}
+                              onClick={() => toggleWorkerActive(worker.id)}
                               className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer ${isAttending
                                   ? "border-primary bg-primary/5 shadow-xs"
                                   : "border-border/60 bg-muted/20 opacity-60 hover:opacity-100"
@@ -858,53 +922,40 @@ export function ToolboxTalkModule() {
                       </div>
                     )}
 
-                    {!isLockedForSite ? (
-                      <>
-                        <div className="flex items-center gap-2 pt-2 border-t border-border/50">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setShowAddWorkerModal(true)}
-                            className="flex-1 text-xs h-8.5 rounded-xl gap-1.5 font-semibold"
-                          >
-                            <UserPlus className="size-3.5" />
-                            + {t.addWorker}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleVoiceAddAttendees}
-                            className="flex-1 text-xs h-8.5 rounded-xl gap-1.5 text-primary border-primary/30 font-semibold bg-primary/5 hover:bg-primary/10"
-                          >
-                            <Mic className="size-3.5" />
-                            {language === "es" ? "Dictar por Voz" : "Voice Attendee"}
-                          </Button>
-                        </div>
+                    <div className="flex items-center gap-2 pt-2 border-t border-border/50">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowAddWorkerModal(true)}
+                        className="flex-1 text-xs h-8.5 rounded-xl gap-1.5 font-semibold"
+                      >
+                        <UserPlus className="size-3.5" />
+                        + {t.addWorker}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleVoiceAddAttendees}
+                        className="flex-1 text-xs h-8.5 rounded-xl gap-1.5 text-primary border-primary/30 font-semibold bg-primary/5 hover:bg-primary/10"
+                      >
+                        <Mic className="size-3.5" />
+                        {language === "es" ? "Dictar por Voz" : "Voice Attendee"}
+                      </Button>
+                    </div>
 
-                        <div className="pt-2">
-                          <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
-                            Meeting Discussion Notes / Questions Raised:
-                          </label>
-                          <Input
-                            placeholder="e.g., Crew discussed correct 4:1 ladder lean ratio and tying off tops."
-                            value={customNotes}
-                            onChange={(e) => setCustomNotes(e.target.value)}
-                            className="text-xs h-9 rounded-xl"
-                          />
-                        </div>
-                      </>
-                    ) : (
-                      <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs flex items-center justify-between">
-                        <span className="text-emerald-700 dark:text-emerald-300 font-medium">
-                          ✓ Attendance verified & submitted for Cal/OSHA log
-                        </span>
-                        <Badge variant="outline" className="border-emerald-500 text-emerald-600 text-[10px]">
-                          Locked
-                        </Badge>
-                      </div>
-                    )}
+                    <div className="pt-2">
+                      <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                        Meeting Discussion Notes / Questions Raised:
+                      </label>
+                      <Input
+                        placeholder="e.g., Crew discussed correct 4:1 ladder lean ratio and tying off tops."
+                        value={customNotes}
+                        onChange={(e) => setCustomNotes(e.target.value)}
+                        className="text-xs h-9 rounded-xl"
+                      />
+                    </div>
                   </CardContent>
                 </Card>
 
@@ -921,7 +972,7 @@ export function ToolboxTalkModule() {
                     disabled={jobsiteCrew.length > 0 && attendingCrew.length === 0}
                     className="flex-1 text-[11px] font-bold gap-1.5 h-9 rounded-xl"
                   >
-                    <span>{isLockedForSite ? "View Certificate" : "Proceed to Sign"}</span>
+                    <span>Proceed to Sign</span>
                     <ChevronRight className="size-3" />
                   </Button>
                 </div>
@@ -931,45 +982,7 @@ export function ToolboxTalkModule() {
             {/* TAB 3: Sign, Record Timestamp & Dispatch to Boss */}
             {activeTab === "sign" && (
               <div className="space-y-3">
-                {isLockedForSite ? (
-                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-center space-y-4">
-                    <div className="size-12 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
-                      <Check className="size-6" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-foreground">
-                        Toolbox Talk Completed & Certified
-                      </h4>
-                      <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-                        Attendance for {activeJob.name} is securely locked. The official signature and crew log have been certified under Cal/OSHA standards.
-                      </p>
-                    </div>
-
-                    {siteWeeklyRecord.latestSubmission && (
-                      <div className="pt-2">
-                        <Button
-                          size="lg"
-                          onClick={() => {
-                            const sub = siteWeeklyRecord.latestSubmission;
-                            const normalized = {
-                              ...sub,
-                              foremanName: sub.foreman_name || sub.foremanName || foremanName || "Rohan",
-                              timestamp: sub.created_at ? new Date(sub.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }) : sub.timestamp,
-                              signatureUri: sub.signature_uri || sub.signatureUri || sub.data?.signatureUri || sub.data?.signature,
-                            };
-                            openReportPrintPreview(normalized, activeJob);
-                          }}
-                          className="w-full h-11 rounded-2xl bg-primary text-white font-bold text-sm gap-2 shadow-md cursor-pointer"
-                        >
-                          <FileText className="size-4" />
-                          View / Print Signed Compliance PDF
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    <Card>
+                <Card>
                       <CardContent className="p-4 space-y-3">
                         <div className="flex items-center justify-between">
                           <div>
@@ -1040,8 +1053,6 @@ export function ToolboxTalkModule() {
                         )}
                       </Button>
                     </div>
-                  </>
-                )}
               </div>
             )}
           </div>

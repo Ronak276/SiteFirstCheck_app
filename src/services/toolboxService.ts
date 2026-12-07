@@ -1,11 +1,149 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
-import type { ToolboxTopic } from "@/types"
+import type { ToolboxTopic, ToolboxTopicSection } from "@/types"
+
+function parseStringArray(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (typeof item === "string") return item.trim()
+        if (item && typeof item === "object") {
+          const obj = item as Record<string, unknown>
+          return String(obj.name || obj.companyName || obj.company_name || obj.id || obj.text || "").trim()
+        }
+        return String(item ?? "").trim()
+      })
+      .filter(Boolean)
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim()
+    if (!trimmed) return []
+    try {
+      const parsed = JSON.parse(trimmed)
+      if (Array.isArray(parsed)) return parseStringArray(parsed)
+    } catch {
+      // Fallback to comma-separated parsing below
+    }
+    return trimmed.split(",").map((s) => s.trim()).filter(Boolean)
+  }
+  return []
+}
+
+function parseJsonObject(raw: unknown): Record<string, unknown> | null {
+  if (!raw) return null
+  if (typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>
+      }
+    } catch {
+      return null
+    }
+  }
+  return null
+}
+
+function normalizeSections(row: Record<string, unknown>): {
+  overviewEn?: string
+  overviewEs?: string
+  sections: ToolboxTopicSection[]
+  discussionStrings: string[]
+  wordCount?: number
+} {
+  const contentObj = parseJsonObject(row.content)
+  const rawDiscussionPoints = Array.isArray(row.discussion_points) ? row.discussion_points : []
+
+  const rawSectionsCandidate =
+    (Array.isArray(row.sections) && row.sections) ||
+    (Array.isArray(row.structured_sections) && row.structured_sections) ||
+    (Array.isArray(contentObj?.sections) && contentObj.sections) ||
+    (Array.isArray(row.content) && row.content) ||
+    (rawDiscussionPoints.some((item) => item && typeof item === "object") ? rawDiscussionPoints : [])
+
+  const sections: ToolboxTopicSection[] = (rawSectionsCandidate || [])
+    .map((secItem: unknown, idx: number): ToolboxTopicSection | null => {
+      if (typeof secItem === "string") {
+        const cleanText = secItem.trim()
+        return cleanText
+          ? { heading: `Section ${idx + 1}`, bullets: [cleanText] }
+          : null
+      }
+      if (!secItem || typeof secItem !== "object") return null
+      const sec = secItem as Record<string, unknown>
+      const heading = String(
+        sec.heading || sec.title || sec.section_title || sec.heading_en || sec.title_en || `Section ${idx + 1}`
+      ).trim()
+      const headingEs = sec.headingEs || sec.heading_es || sec.titleEs || sec.title_es
+      const summary = sec.summary || sec.body || sec.description || sec.intro || sec.text || sec.summary_en
+      const summaryEs = sec.summaryEs || sec.summary_es || sec.body_es || sec.description_es
+      const bullets = parseStringArray(
+        sec.bullets || sec.points || sec.items || sec.bullet_points || sec.bullets_en || sec.list
+      )
+      const bulletsEs = parseStringArray(sec.bulletsEs || sec.bullets_es || sec.points_es || sec.items_es)
+
+      if (!heading && !summary && bullets.length === 0) return null
+      return {
+        heading,
+        headingEs: headingEs ? String(headingEs).trim() : undefined,
+        summary: summary ? String(summary).trim() : undefined,
+        summaryEs: summaryEs ? String(summaryEs).trim() : undefined,
+        bullets,
+        bulletsEs: bulletsEs.length > 0 ? bulletsEs : undefined,
+      }
+    })
+    .filter((s: ToolboxTopicSection | null): s is ToolboxTopicSection => Boolean(s))
+
+  const discussionStrings = rawDiscussionPoints
+    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    .map((item) => item.trim())
+
+  const overviewEnRaw =
+    row.overview_en || row.overview || row.intro_en || contentObj?.overview || contentObj?.intro || row.summary
+  const overviewEsRaw =
+    row.overview_es || row.intro_es || contentObj?.overview_es || contentObj?.intro_es || row.summary_es
+
+  const combinedText = [
+    overviewEnRaw ? String(overviewEnRaw) : "",
+    ...sections.map((s) => `${s.heading} ${s.summary || ""} ${s.bullets.join(" ")}`),
+    ...discussionStrings,
+  ]
+    .join(" ")
+    .trim()
+
+  const calculatedWords = combinedText ? combinedText.split(/\s+/).filter(Boolean).length : 0
+
+  return {
+    overviewEn: overviewEnRaw ? String(overviewEnRaw).trim() : undefined,
+    overviewEs: overviewEsRaw ? String(overviewEsRaw).trim() : undefined,
+    sections,
+    discussionStrings,
+    wordCount: typeof row.word_count === "number" ? row.word_count : calculatedWords || undefined,
+  }
+}
+
+export function matchesAssignedCompanies(
+  assignedCompanies: string[] | undefined,
+  companyName?: string,
+  companyId?: string | null
+): boolean {
+  if (!assignedCompanies || assignedCompanies.length === 0) return true
+  const normalizedList = assignedCompanies.map((c) => c.trim().toLowerCase()).filter(Boolean)
+  if (normalizedList.length === 0) return true
+  if (normalizedList.some((c) => c === "all" || c === "all companies" || c === "*")) return true
+
+  const targetName = (companyName || "").trim().toLowerCase()
+  const targetId = (companyId || "").trim().toLowerCase()
+  if (!targetName && !targetId) return true
+
+  return normalizedList.some((entry) => (targetName && entry === targetName) || (targetId && entry === targetId))
+}
 
 export const toolboxService = {
   /**
-   * Fetch all toolbox safety topics from Supabase
+   * Fetch all toolbox safety topics from Supabase, optionally scoped to company
    */
-  async fetchTopics(): Promise<ToolboxTopic[]> {
+  async fetchTopics(companyFilter?: { companyName?: string; companyId?: string | null }): Promise<ToolboxTopic[]> {
     if (!isSupabaseConfigured) {
       console.warn("[toolboxService] Supabase is not configured.")
       return []
@@ -22,20 +160,48 @@ export const toolboxService = {
         return []
       }
 
-      return (data || []).map((row: any) => ({
-        id: row.id,
-        number: row.number,
-        titleEn: row.title_en,
-        titleEs: row.title_es,
-        trade: row.trade || "Concrete & Masonry",
-        oshaStandard: row.osha_standard,
-        durationMinutes: row.duration_minutes || 15,
-        keyHazards: Array.isArray(row.key_hazards) ? row.key_hazards : [],
-        discussionPoints: Array.isArray(row.discussion_points) ? row.discussion_points : [],
-        recommendedActionItems: Array.isArray(row.recommended_action_items) ? row.recommended_action_items : [],
-        lastCovered: row.last_covered || undefined,
-        status: (row.status?.toLowerCase() === "inactive" || row.status === "no") ? "inactive" : "active",
-      }))
+      const mapped = (data || []).map((rawRow): ToolboxTopic => {
+        const row = rawRow as Record<string, unknown>
+        const assignedCompanies = parseStringArray(row.assigned_companies)
+        const normalized = normalizeSections(row)
+        const contentObj = parseJsonObject(row.content)
+        const rawStatus = String(row.status || "").toLowerCase()
+
+        return {
+          id: String(row.id || ""),
+          number: Number(row.number || 0),
+          titleEn: String(row.title_en || row.title || "Safety Topic"),
+          titleEs: String(row.title_es || row.title_en || row.title || "Tema de Seguridad"),
+          trade: String(row.trade || row.category || "Concrete & Masonry"),
+          oshaStandard: String(row.osha_standard || "OSHA Standard"),
+          durationMinutes: Number(row.duration_minutes || 15),
+          assignedCompanies,
+          overviewEn: normalized.overviewEn,
+          overviewEs: normalized.overviewEs,
+          sections: normalized.sections,
+          wordCount: normalized.wordCount,
+          keyHazards: Array.isArray(row.key_hazards)
+            ? (row.key_hazards as string[])
+            : parseStringArray(contentObj?.key_hazards || contentObj?.keyHazards),
+          discussionPoints:
+            normalized.discussionStrings.length > 0
+              ? normalized.discussionStrings
+              : parseStringArray(contentObj?.discussion_points || contentObj?.discussionPoints),
+          recommendedActionItems: Array.isArray(row.recommended_action_items)
+            ? (row.recommended_action_items as string[])
+            : parseStringArray(contentObj?.recommended_action_items || contentObj?.recommendedActionItems),
+          lastCovered: row.last_covered ? String(row.last_covered) : undefined,
+          status: (rawStatus === "inactive" || rawStatus === "no") ? "inactive" : "active",
+        }
+      })
+
+      if (!companyFilter?.companyName && !companyFilter?.companyId) {
+        return mapped
+      }
+
+      return mapped.filter((topic) =>
+        matchesAssignedCompanies(topic.assignedCompanies, companyFilter.companyName, companyFilter.companyId)
+      )
     } catch (err) {
       console.error("[toolboxService] Unexpected error:", err)
       return []
@@ -100,7 +266,7 @@ export const toolboxService = {
         .getPublicUrl(data.path)
 
       return publicUrlData.publicUrl || null
-    } catch (err) {
+    } catch {
       return null
     }
   },
@@ -109,7 +275,7 @@ export const toolboxService = {
    * Fetch company-wide weekly Toolbox Talk lock settings
    */
   async fetchWeeklyLockConfig(): Promise<{ oneTalkPerWeek: boolean }> {
-    const fallback = { oneTalkPerWeek: true }
+    const fallback = { oneTalkPerWeek: false }
 
     if (!isSupabaseConfigured) return fallback
 
@@ -126,7 +292,7 @@ export const toolboxService = {
 
       const conf = data.emergency_hospital
       return {
-        oneTalkPerWeek: conf.oneTalkPerWeek !== false,
+        oneTalkPerWeek: conf.oneTalkPerWeek === true,
       }
     } catch (err) {
       console.error("[toolboxService] Error fetching weekly lock config:", err)
@@ -139,7 +305,7 @@ export const toolboxService = {
    */
   async checkSiteWeeklySubmission(jobSiteId: string): Promise<{
     isCompletedThisWeek: boolean
-    latestSubmission?: any
+    latestSubmission?: Record<string, unknown>
   }> {
     if (!isSupabaseConfigured || !jobSiteId) {
       return { isCompletedThisWeek: false }

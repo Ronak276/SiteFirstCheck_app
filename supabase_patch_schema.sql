@@ -8,7 +8,22 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'active',
   ADD COLUMN IF NOT EXISTS language_preference TEXT DEFAULT 'en',
   ADD COLUMN IF NOT EXISTS assigned_jobsites JSONB DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS toolbox_preferred_day TEXT,
   ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+
+-- 2b. Toolbox topics extra columns (aligned with RRM_Dashboard schema)
+ALTER TABLE public.toolbox_topics
+  ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active',
+  ADD COLUMN IF NOT EXISTS trade TEXT NOT NULL DEFAULT 'General Contractor',
+  ADD COLUMN IF NOT EXISTS osha_standard TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS duration_minutes INTEGER NOT NULL DEFAULT 15,
+  ADD COLUMN IF NOT EXISTS key_hazards JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS discussion_points JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS recommended_action_items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS assigned_companies JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS sections JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS last_covered TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
 
 -- 2. Jobsites extra columns
 ALTER TABLE public.jobsites 

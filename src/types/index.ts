@@ -61,6 +61,15 @@ export interface Worker {
   }[]
 }
 
+export interface ToolboxTopicSection {
+  heading: string
+  headingEs?: string
+  summary?: string
+  summaryEs?: string
+  bullets: string[]
+  bulletsEs?: string[]
+}
+
 export interface ToolboxTopic {
   id: string
   number: number
@@ -70,6 +79,11 @@ export interface ToolboxTopic {
   durationMinutes: number
   lastCovered?: string
   status?: string
+  assignedCompanies?: string[]
+  overviewEn?: string
+  overviewEs?: string
+  sections?: ToolboxTopicSection[]
+  wordCount?: number
   keyHazards: string[]
   discussionPoints: string[]
   oshaStandard: string

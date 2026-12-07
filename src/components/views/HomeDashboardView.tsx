@@ -16,7 +16,6 @@ import {
   ChevronRight,
   RefreshCw,
   PhoneCall,
-  HardHat,
   Calendar,
   Shield,
   Building2,
@@ -63,20 +62,14 @@ export function HomeDashboardView() {
     language,
     role,
     brokerDisplay,
-    foremanEmail,
-    foremanName,
+    toolboxPreferredDay,
+    setToolboxPreferredDay,
   } = useApp()
 
   const [isIncidentSheetOpen, setIsIncidentSheetOpen] = React.useState(false)
-  const toolboxTalkDayPreferenceKey = `service-safety:toolbox-talk-day:${(foremanEmail || foremanName || "default").trim().toLowerCase()}`
-  const [toolboxTalkDay, setToolboxTalkDay] = React.useState<ToolboxTalkWeekday>(() => {
-    const savedDay = window.localStorage.getItem(toolboxTalkDayPreferenceKey)
-    return isToolboxTalkWeekday(savedDay) ? savedDay : getCurrentWeekday()
-  })
-
-  React.useEffect(() => {
-    window.localStorage.setItem(toolboxTalkDayPreferenceKey, toolboxTalkDay)
-  }, [toolboxTalkDayPreferenceKey, toolboxTalkDay])
+  const toolboxTalkDay: ToolboxTalkWeekday = isToolboxTalkWeekday(toolboxPreferredDay)
+    ? toolboxPreferredDay
+    : getCurrentWeekday()
 
   const isSameDay = (dateStr?: string) => {
     if (!dateStr) return false
@@ -235,7 +228,7 @@ export function HomeDashboardView() {
             value={toolboxTalkDay}
             onChange={(event) => {
               if (isToolboxTalkWeekday(event.target.value)) {
-                setToolboxTalkDay(event.target.value)
+                void setToolboxPreferredDay(event.target.value)
               }
             }}
             className="h-8 max-w-32 rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
