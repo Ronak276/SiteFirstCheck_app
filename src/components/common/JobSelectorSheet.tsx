@@ -1,5 +1,6 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
+import { V4_CHECKLIST_TRADES, parseAssignedTrades } from "@/data/checklistV4Constants"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,14 +19,6 @@ import {
 } from "lucide-react"
 
 export function JobSelectorSheet() {
-  let appState: any = null
-  try {
-    appState = useApp()
-  } catch {
-    return null
-  }
-  if (!appState) return null
-
   const {
     jobsites,
     activeJob,
@@ -38,7 +31,7 @@ export function JobSelectorSheet() {
     role,
     foremanName,
     companyName,
-  } = appState
+  } = useApp()
 
   const [editingJob, setEditingJob] = React.useState<JobSite | null>(null)
   const [isCreatingNew, setIsCreatingNew] = React.useState(false)
@@ -51,6 +44,7 @@ export function JobSelectorSheet() {
   const [jobCityStateZip, setJobCityStateZip] = React.useState("")
   const [superintendent, setSuperintendent] = React.useState("")
   const [superPhone, setSuperPhone] = React.useState("")
+  const [assignedTrades, setAssignedTrades] = React.useState<string[]>(["General Contractor"])
   const [clinicName, setClinicName] = React.useState("")
   const [clinicAddress, setClinicAddress] = React.useState("")
   const [clinicPhone, setClinicPhone] = React.useState("")
@@ -72,6 +66,7 @@ export function JobSelectorSheet() {
     setJobCityStateZip(job.cityStateZip || "")
     setSuperintendent(job.superintendent || "")
     setSuperPhone(job.superPhone || "")
+    setAssignedTrades(parseAssignedTrades(job.assignedTrades, job.trade))
     setClinicName(job.urgentCare?.name || "")
     setClinicAddress(job.urgentCare?.address || "")
     setClinicPhone(job.urgentCare?.phone || "")
@@ -86,6 +81,7 @@ export function JobSelectorSheet() {
     setJobCityStateZip("")
     setSuperintendent(foremanName || "")
     setSuperPhone("")
+    setAssignedTrades(["General Contractor"])
     setClinicName("")
     setClinicAddress("")
     setClinicPhone("")
@@ -96,12 +92,22 @@ export function JobSelectorSheet() {
     setIsCreatingNew(false)
   }
 
+  const handleToggleTradeSelection = (tradeName: string) => {
+    setAssignedTrades((prev) =>
+      prev.includes(tradeName)
+        ? prev.filter((t) => t !== tradeName)
+        : [...prev, tradeName]
+    )
+  }
+
   const handleSaveJobsite = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!jobName.trim()) {
       showToast("Jobsite Name Required", "Please enter a jobsite name.", "warning")
       return
     }
+    const finalTrades =
+      assignedTrades.length > 0 ? assignedTrades : ["General Contractor"]
     setIsSaving(true)
     try {
       const targetId = editingJob?.id || `job-${Date.now()}`
@@ -114,6 +120,8 @@ export function JobSelectorSheet() {
             cityStateZip: jobCityStateZip.trim(),
             superintendent: superintendent.trim(),
             superPhone: superPhone.trim(),
+            trade: finalTrades.join(", "),
+            assignedTrades: finalTrades,
             urgentCare: {
               name: clinicName.trim(),
               address: clinicAddress.trim(),
@@ -132,7 +140,8 @@ export function JobSelectorSheet() {
             gcContact: "",
             gcPhone: "",
             gcEmail: "",
-            trade: "General Construction",
+            trade: finalTrades.join(", "),
+            assignedTrades: finalTrades,
             status: "active",
             emergencyHospital: { name: "", address: "", phone: "", distanceMiles: 0 },
             urgentCare: {
@@ -165,7 +174,7 @@ export function JobSelectorSheet() {
   }
 
   const handleSelectJob = (id: string) => {
-    const target = jobsites.find((j: any) => j.id === id)
+    const target = jobsites.find((j: JobSite) => j.id === id)
     setActiveJobId(id)
     setIsJobSheetOpen(false)
     if (target) {
@@ -306,6 +315,39 @@ export function JobSelectorSheet() {
                 />
               </div>
             </div>
+
+            <div className="space-y-1.5 pt-1 border-t border-border/50">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-foreground">
+                  Assigned Trades (V4 Checklists)
+                </label>
+                <span className="text-[10px] font-bold text-primary">
+                  {assignedTrades.length} selected
+                </span>
+              </div>
+              <p className="text-[10.5px] text-muted-foreground">
+                One-Time Setup &amp; Daily Checks auto-load in Foreman&apos;s Today&apos;s Tasks for selected trades.
+              </p>
+              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pt-1 pr-1">
+                {V4_CHECKLIST_TRADES.map((tr) => {
+                  const selected = assignedTrades.includes(tr)
+                  return (
+                    <button
+                      key={tr}
+                      type="button"
+                      onClick={() => handleToggleTradeSelection(tr)}
+                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${
+                        selected
+                          ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                          : "bg-muted/40 text-muted-foreground border-border hover:text-foreground"
+                      }`}
+                    >
+                      {tr}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           </div>
 
           <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3.5 space-y-2.5">
@@ -394,11 +436,21 @@ export function JobSelectorSheet() {
                       <span className="font-mono text-[10px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
                         #{job.jobNumber}
                       </span>
-                      {job.trade && (
-                        <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
-                          {job.trade}
-                        </span>
-                      )}
+                      {(() => {
+                        const siteTrades = parseAssignedTrades(job.assignedTrades, job.trade)
+                        return (
+                          <>
+                            <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+                              {siteTrades[0]}
+                            </span>
+                            {siteTrades.length > 1 && (
+                              <span className="text-[10px] font-bold text-indigo-700 bg-indigo-500/10 px-2 py-0.5 rounded-md">
+                                +{siteTrades.length - 1} trades
+                              </span>
+                            )}
+                          </>
+                        )
+                      })()}
                       {isSelected && (
                         <span className="text-[10px] font-bold text-primary flex items-center gap-1 bg-primary/10 px-2 py-0.5 rounded-md">
                           <Sparkles className="size-2.5" />

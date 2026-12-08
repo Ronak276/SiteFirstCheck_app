@@ -1,6 +1,15 @@
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
+import { useAppDispatch, useAppSelector } from "@/store"
+import { setTradeAssignmentsState } from "@/store/checklistSlice"
+import {
+  V4_OPERATION_TRIGGER_OPTIONS,
+  filterDailyChecklistItemsForToday,
+  normalizeTradeToV4,
+  parseAssignedTrades,
+} from "@/data/checklistV4Constants"
+import { checklistV4Service } from "@/services/checklistV4Service"
 import {
   getSubCoiExpiryStatus,
   hasCurrentCoiOnFile,
@@ -32,6 +41,8 @@ import {
   CheckCircle2,
   Play,
   RotateCw,
+  HardHat,
+  SlidersHorizontal,
 } from "lucide-react"
 
 type TaskStatus = "Start" | "Resume" | "Complete"
@@ -58,6 +69,9 @@ const getCurrentWeekday = (): ToolboxTalkWeekday => {
 
 export function HomeDashboardView() {
   const navigate = useNavigate()
+  const dispatch = useAppDispatch()
+  const { allSiteTemplates, tradeAssignments, setupStates, isV4Site } =
+    useAppSelector((state) => state.checklist)
   const {
     activeJob,
     openModule,
@@ -69,9 +83,12 @@ export function HomeDashboardView() {
     brokerDisplay,
     toolboxPreferredDay,
     setToolboxPreferredDay,
+    showToast,
   } = useApp()
 
   const [isIncidentSheetOpen, setIsIncidentSheetOpen] = React.useState(false)
+  const [showOpsPicker, setShowOpsPicker] = React.useState(false)
+  const [togglingTrade, setTogglingTrade] = React.useState<string | null>(null)
   const { urgentSubCoiCount, foremanSiteCoiStats } = React.useMemo(() => {
     const raw = submissions.filter((s) => s.moduleType === "subcontractor_coi")
     const seen = new Map<string, (typeof raw)[number]>()
@@ -160,14 +177,174 @@ export function HomeDashboardView() {
     return hasCompleted ? "Complete" : "Start"
   }
 
+  const v4SetupStats = React.useMemo(() => {
+    const setupTemplates = allSiteTemplates.filter(
+      (item) =>
+        item.checklistPhase === "one_time_setup" ||
+        item.triggerType === "scheduled_renewal"
+    )
+    const stateMap = new Map(setupStates.map((st) => [st.templateItemId, st]))
+    let completed = 0
+    let pending = 0
+    let reopened = 0
+    let renewalDue = 0
+    const pendingByTrade = new Map<string, number>()
+
+    setupTemplates.forEach((tpl) => {
+      const tr = normalizeTradeToV4(tpl.tradeSpecific || "General Contractor")
+      const st = stateMap.get(tpl.id)
+      const status = st ? st.status : "pending"
+      if (status === "completed") {
+        completed += 1
+      } else {
+        if (status === "reopened") reopened += 1
+        else if (status === "renewal_due") renewalDue += 1
+        else pending += 1
+        pendingByTrade.set(tr, (pendingByTrade.get(tr) || 0) + 1)
+      }
+    })
+
+    return {
+      total: setupTemplates.length,
+      completed,
+      pending,
+      reopened,
+      renewalDue,
+      outstanding: pending + reopened + renewalDue,
+      pendingByTrade,
+    }
+  }, [allSiteTemplates, setupStates])
+
+  const v4DailySummary = React.useMemo(
+    () =>
+      filterDailyChecklistItemsForToday(
+        allSiteTemplates,
+        tradeAssignments,
+        setupStates
+      ),
+    [allSiteTemplates, tradeAssignments, setupStates]
+  )
+
+  const displayTrades = React.useMemo(() => {
+    if (tradeAssignments.length > 0) return tradeAssignments
+    return parseAssignedTrades(activeJob?.assignedTrades, activeJob?.trade).map(
+      (trade) => ({
+        id: `jt-${activeJob?.id || "site"}-${trade}`,
+        jobsiteId: activeJob?.id || "",
+        trade,
+        workStatus: "pending_setup" as const,
+        isActiveToday: true,
+        activeOperations: [] as string[],
+      })
+    )
+  }, [tradeAssignments, activeJob?.id, activeJob?.assignedTrades, activeJob?.trade])
+
+  const activeOpsSet = React.useMemo(
+    () => new Set(v4DailySummary.activeOperations),
+    [v4DailySummary.activeOperations]
+  )
+
+  const handleToggleTradeToday = async (trade: string, currentActive: boolean) => {
+    if (!activeJob?.id) return
+    setTogglingTrade(trade)
+    try {
+      const nextActive = !currentActive
+      const res = await checklistV4Service.updateTradeActivity(
+        activeJob.id,
+        trade,
+        { isActiveToday: nextActive }
+      )
+      if (res.ok) {
+        const nextList = displayTrades.map((ta) =>
+          normalizeTradeToV4(ta.trade) === normalizeTradeToV4(trade)
+            ? { ...ta, isActiveToday: nextActive }
+            : ta
+        )
+        dispatch(setTradeAssignmentsState(nextList))
+      } else {
+        showToast("Sync Warning", res.error || "Could not update trade status.", "warning")
+      }
+    } finally {
+      setTogglingTrade(null)
+    }
+  }
+
+  const handleToggleOperationToday = async (opKey: string) => {
+    if (!activeJob?.id) return
+    const nextEnabled = !activeOpsSet.has(opKey)
+    const activeTradeRows = displayTrades.filter((t) => t.isActiveToday)
+    const targetTrades = activeTradeRows.length > 0 ? activeTradeRows : displayTrades
+
+    const updatedList = displayTrades.map((ta) => {
+      if (!targetTrades.some((t) => t.trade === ta.trade)) return ta
+      const prevOps = ta.activeOperations || []
+      const nextOps = nextEnabled
+        ? Array.from(new Set([...prevOps, opKey]))
+        : prevOps.filter((o) => o !== opKey)
+      return { ...ta, activeOperations: nextOps }
+    })
+
+    dispatch(setTradeAssignmentsState(updatedList))
+    await Promise.all(
+      updatedList
+        .filter((ta) => targetTrades.some((t) => t.trade === ta.trade))
+        .map((ta) =>
+          checklistV4Service.updateTradeActivity(activeJob.id, ta.trade, {
+            activeOperations: ta.activeOperations,
+          })
+        )
+    )
+  }
+
   const tasks = [
+    ...(role === "foreman" && isV4Site && v4SetupStats.total > 0
+      ? [
+          {
+            id: "jobsite_setup" as const,
+            title:
+              language === "es"
+                ? "Configuración Inicial de Obra"
+                : "One-Time Trade Setup & Renewals",
+            subtitle:
+              v4SetupStats.outstanding > 0
+                ? v4SetupStats.renewalDue > 0
+                  ? `Renewal Due (${v4SetupStats.renewalDue}) • ${v4SetupStats.outstanding} total due before work`
+                  : v4SetupStats.reopened > 0
+                    ? `Revisited (${v4SetupStats.reopened}) • ${v4SetupStats.outstanding} item(s) need verification`
+                    : `Pre-Work Setup • ${v4SetupStats.outstanding} Due before trade starts`
+                : `Setup Complete (${v4SetupStats.completed}/${v4SetupStats.total}) • Tap to Revisit on Change`,
+            status: (v4SetupStats.outstanding === 0
+              ? "Complete"
+              : v4SetupStats.completed > 0
+                ? "Resume"
+                : "Start") as TaskStatus,
+            icon: HardHat,
+            iconBg:
+              v4SetupStats.renewalDue > 0
+                ? "bg-rose-500/15 text-rose-600"
+                : v4SetupStats.reopened > 0
+                  ? "bg-violet-500/15 text-violet-600"
+                  : v4SetupStats.outstanding > 0
+                    ? "bg-amber-500/15 text-amber-600"
+                    : "bg-emerald-500/15 text-emerald-600",
+          },
+        ]
+      : []),
     {
       id: "daily_checklist" as const,
       title: language === "es" ? "Checklist Diario de Seguridad" : "Jobsite Safety Checklist",
       subtitle:
-        language === "es"
-          ? "Inspección diaria de seguridad en obra"
-          : "2-page digital jobsite inspection",
+        v4DailySummary.isV4Site
+          ? v4DailySummary.activeTrades.length === 0
+            ? "Select active trades working today to load Daily Checks"
+            : `${v4DailySummary.items.length} Daily Checks across ${v4DailySummary.activeTrades.length} Active Trade${v4DailySummary.activeTrades.length === 1 ? "" : "s"}${
+                v4DailySummary.activeOperations.length > 0
+                  ? ` • ${v4DailySummary.activeOperations.length} Op Trigger`
+                  : ""
+              }`
+          : language === "es"
+            ? "Inspección diaria de seguridad en obra"
+            : "2-page digital jobsite inspection",
       status: getTaskStatus("daily_checklist"),
       icon: ClipboardCheck,
       iconBg: "bg-primary/10 text-primary",
@@ -281,6 +458,93 @@ export function HomeDashboardView() {
             ))}
           </select>
         </div>
+
+        {/* Morning Strip: Active Trades & Operations Today (Foreman V4) */}
+        {role === "foreman" && (isV4Site || displayTrades.length > 0) && (
+          <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.04] p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <HardHat className="size-3.5 text-indigo-600 shrink-0" />
+                <span className="text-[11px] font-black text-foreground truncate">
+                  Active Trades Today
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOpsPicker((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-500/10 hover:bg-indigo-500/20 px-2 py-1 rounded-full cursor-pointer shrink-0"
+              >
+                <SlidersHorizontal className="size-3" />
+                <span>
+                  + Ops / Events
+                  {v4DailySummary.activeOperations.length > 0
+                    ? ` (${v4DailySummary.activeOperations.length})`
+                    : ""}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {displayTrades.map((ta) => {
+                const pendingCountForTrade = v4SetupStats.pendingByTrade.get(ta.trade) || 0
+                return (
+                  <button
+                    key={ta.trade}
+                    type="button"
+                    disabled={togglingTrade === ta.trade}
+                    onClick={() => void handleToggleTradeToday(ta.trade, ta.isActiveToday)}
+                    className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-all flex items-center gap-1 cursor-pointer ${
+                      ta.isActiveToday
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                        : "bg-card text-muted-foreground border-border hover:text-foreground"
+                    }`}
+                  >
+                    <span>{ta.trade}</span>
+                    {pendingCountForTrade > 0 && (
+                      <span
+                        className={`text-[9px] px-1 rounded-full font-black ${
+                          ta.isActiveToday
+                            ? "bg-amber-400 text-slate-950"
+                            : "bg-amber-500/20 text-amber-700"
+                        }`}
+                        title="Pre-work setup incomplete"
+                      >
+                        {pendingCountForTrade} Setup
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            {showOpsPicker && (
+              <div className="pt-1.5 border-t border-indigo-500/20 space-y-1.5">
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                  Operations &amp; Events Happening Today
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {V4_OPERATION_TRIGGER_OPTIONS.map((op) => {
+                    const active = activeOpsSet.has(op.key)
+                    return (
+                      <button
+                        key={op.key}
+                        type="button"
+                        onClick={() => void handleToggleOperationToday(op.key)}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer ${
+                          active
+                            ? "bg-amber-500 text-white border-amber-500 shadow-2xs"
+                            : "bg-background text-muted-foreground border-border/80 hover:text-foreground"
+                        }`}
+                      >
+                        {language === "es" ? op.labelEs : op.labelEn}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="space-y-2">
           {orderedTasks.map((task) => {

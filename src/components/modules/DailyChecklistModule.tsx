@@ -10,7 +10,8 @@ import { submissionsService } from "@/services/submissionsService"
 import { downloadComplianceReportPDF, openReportPrintPreview } from "@/lib/pdfGenerator"
 import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
 import { GsapPageTransition } from "@/components/layout/GsapPageTransition"
-import type { ChecklistItem, SubmissionRecord } from "@/types"
+import { CHECKLIST_TRIGGER_LABELS } from "@/data/checklistV4Constants"
+import type { ChecklistItem } from "@/types"
 import {
   Dialog,
   DialogHeader,
@@ -72,6 +73,8 @@ export function DailyChecklistModule() {
     inspectingArea,
     signatureData,
     realtimeConnected,
+    tradeAssignments,
+    isV4Site,
   } = useAppSelector((state) => state.checklist)
 
   const {
@@ -86,10 +89,10 @@ export function DailyChecklistModule() {
     foremanName,
   } = useApp()
 
-  // 1. Check if the foreman already submitted today's checklist for this jobsite
-  const todaySubmission = React.useMemo(() => {
+  // 1. Check all daily_checklist submissions completed today for this jobsite
+  const todaySubmissions = React.useMemo(() => {
     const now = new Date()
-    return submissions.find((s) => {
+    return submissions.filter((s) => {
       if (s.moduleType !== "daily_checklist") return false
       if (s.syncStatus === "draft") return false
       if (activeJob?.id && s.jobSiteId && s.jobSiteId !== activeJob.id) return false
@@ -104,8 +107,11 @@ export function DailyChecklistModule() {
     })
   }, [submissions, activeJob?.id])
 
+  const todaySubmission = todaySubmissions[0]
+
   // Revision state: allows foreman to revise ONLY if admin requested revisions
   const [isRevising, setIsRevising] = React.useState(false)
+  const [isAdditionalCheck, setIsAdditionalCheck] = React.useState(false)
 
   // Filter for view-only submitted items
   const [viewFilter, setViewFilter] = React.useState<"all" | "fail" | "pass" | "na">("all")
@@ -443,6 +449,31 @@ export function DailyChecklistModule() {
       }
     })
 
+    const activeTrades = tradeAssignments
+      .filter((t) => t.isActiveToday)
+      .map((t) => t.trade)
+    const activeOperations = Array.from(
+      new Set(
+        tradeAssignments.flatMap((t) =>
+          t.isActiveToday && Array.isArray(t.activeOperations) ? t.activeOperations : []
+        )
+      )
+    )
+    const triggeredTypes = Array.from(
+      new Set(
+        items
+          .map((i) => i.triggerType)
+          .filter(
+            (tt): tt is NonNullable<ChecklistItem["triggerType"]> =>
+              Boolean(tt) &&
+              tt !== "daily_active" &&
+              tt !== "pre_work"
+          )
+      )
+    )
+    const checklistPhasePayload =
+      isAdditionalCheck && triggeredTypes.length > 0 ? "operation_event" : "daily_check"
+
     await addSubmission(
       {
         ...(subId ? { id: subId } : {}),
@@ -450,7 +481,11 @@ export function DailyChecklistModule() {
         title: `Daily Safety Inspection Checklist (${items.length} Items Verified) - ${activeJob.name}`,
         data: {
           inspectingArea: inspectingArea || "Main Structural Pour & Staging Zone",
-          trade: activeJob.trade,
+          trade: activeTrades.length > 0 ? activeTrades.join(", ") : activeJob.trade,
+          checklistPhase: checklistPhasePayload,
+          activeTrades,
+          activeOperations,
+          ...(triggeredTypes.length > 0 ? { triggerType: triggeredTypes.join(", ") } : {}),
           passedCount,
           failedCount,
           naCount,
@@ -483,6 +518,10 @@ export function DailyChecklistModule() {
     if (isRevising) {
       setIsRevising(false)
       showToast("Revision Submitted", "Your updated checklist was submitted for admin re-evaluation.", "success")
+    } else if (isAdditionalCheck) {
+      setIsAdditionalCheck(false)
+      showToast("Supplemental Audit Submitted", "Active-trade / event check saved to cloud.", "success")
+      closeModule()
     } else {
       closeModule()
     }
@@ -491,10 +530,43 @@ export function DailyChecklistModule() {
   // =========================================================================
   // VIEW-ONLY COMPLETED CHECKLIST SCREEN (When already submitted today)
   // =========================================================================
-  if (todaySubmission && !isRevising) {
+  if (todaySubmission && !isRevising && !isAdditionalCheck) {
     const submittedItems: ChecklistItem[] = Array.isArray(todaySubmission.data?.items)
       ? todaySubmission.data.items
       : items
+    const submittedItemIds = new Set<string>()
+    todaySubmissions.forEach((sub) => {
+      const subItems = sub.data?.items
+      if (Array.isArray(subItems)) {
+        subItems.forEach((si: ChecklistItem) => {
+          if (si?.id) submittedItemIds.add(si.id)
+        })
+      }
+    })
+    const uncoveredV4Items = isV4Site
+      ? items.filter((it) => !submittedItemIds.has(it.id))
+      : []
+
+    const handleStartAdditionalCheck = () => {
+      dispatch(
+        setItems(
+          uncoveredV4Items.map((it) => ({
+            ...it,
+            status: "unanswered",
+            notes: undefined,
+            photoUri: undefined,
+          }))
+        )
+      )
+      dispatch(setActivePage(1))
+      dispatch(setSignatureData(""))
+      setIsAdditionalCheck(true)
+      showToast(
+        "Supplemental Check Ready",
+        `Loaded ${uncoveredV4Items.length} additional active-trade / event check(s).`,
+        "info"
+      )
+    }
 
     const subPassedCount = typeof todaySubmission.data?.passedCount === "number"
       ? todaySubmission.data.passedCount
@@ -577,6 +649,31 @@ export function DailyChecklistModule() {
             Inspection finished and archived. Only one checklist submission is permitted per workday shift.
           </p>
         </div>
+
+        {uncoveredV4Items.length > 0 && (
+          <div className="rounded-3xl border border-indigo-500/40 bg-indigo-500/10 p-4 space-y-2.5 shadow-2xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <h4 className="text-xs font-black text-indigo-950 dark:text-indigo-100">
+                  Additional Active-Trade / Event Checks Due
+                </h4>
+                <p className="text-[11px] text-indigo-800/90 dark:text-indigo-200/90">
+                  {uncoveredV4Items.length} new trade or operation-triggered item(s) became active today after your earlier submission.
+                </p>
+              </div>
+              <Badge className="bg-indigo-600 text-white text-[9.5px] font-bold shrink-0">
+                {uncoveredV4Items.length} New
+              </Badge>
+            </div>
+            <Button
+              type="button"
+              onClick={handleStartAdditionalCheck}
+              className="w-full h-9 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+            >
+              Run Additional Trade / Post-Event Check ({uncoveredV4Items.length})
+            </Button>
+          </div>
+        )}
 
         {/* =========================================================================
             ADMIN FEEDBACK & REVIEW STATUS CARD (PROMINENT HERO COMPONENT)
@@ -1171,10 +1268,33 @@ export function DailyChecklistModule() {
       )}
 
       {/* Inspection Items List */}
+      {isV4Site && items.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-border p-6 text-center space-y-2.5 bg-card">
+          <AlertTriangle className="size-7 text-amber-500 mx-auto" />
+          <p className="text-xs font-bold text-foreground">
+            No Active Trades Selected for Today
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Return to Home and mark at least one trade Active Today under Today&apos;s Tasks to load Daily Jobsite Checks.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            onClick={closeModule}
+            className="text-xs font-bold rounded-xl cursor-pointer"
+          >
+            Select Active Trades on Home
+          </Button>
+        </div>
+      ) : (
+      <>
       <GsapPageTransition transitionKey={String(safeActivePage)} className="space-y-3">
         {currentItems.map((item, idx) => {
           const itemIndex = (safeActivePage - 1) * PAGE_SIZE + idx + 1
           const isFailed = item.status === "fail"
+          const triggerBadgeLabel = item.triggerType
+            ? CHECKLIST_TRIGGER_LABELS[item.triggerType]?.shortLabel
+            : null
 
           return (
             <Card
@@ -1189,10 +1309,20 @@ export function DailyChecklistModule() {
               <CardContent className="p-3.5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-[10px] font-mono font-bold text-muted-foreground">
                         #{itemIndex}
                       </span>
+                      {item.tradeSpecific && (
+                        <Badge variant="outline" className="text-[8.5px] py-0 px-1.5 font-bold border-indigo-500/30 text-indigo-700 bg-indigo-500/10">
+                          {item.tradeSpecific}
+                        </Badge>
+                      )}
+                      {triggerBadgeLabel && (
+                        <Badge variant="outline" className="text-[8.5px] py-0 px-1.5 font-semibold border-amber-500/30 text-amber-700 bg-amber-500/10">
+                          {item.sectionTitle || triggerBadgeLabel}
+                        </Badge>
+                      )}
                       {item.oshaRef && (
                         <Badge variant="outline" className="text-[8.5px] py-0 px-1 font-mono text-muted-foreground">
                           OSHA {item.oshaRef}
@@ -1404,6 +1534,8 @@ export function DailyChecklistModule() {
             </Button>
           </div>
         </div>
+      )}
+      </>
       )}
 
       {/* Lightbox Dialog for Full Image Preview */}

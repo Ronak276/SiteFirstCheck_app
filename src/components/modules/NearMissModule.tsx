@@ -6,6 +6,9 @@ import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import type { SubmissionRecord } from "@/types"
 import { submissionsService } from "@/services/submissionsService"
+import { checklistV4Service } from "@/services/checklistV4Service"
+import { store } from "@/store"
+import { fetchSiteV4State } from "@/store/checklistSlice"
 import {
   ArrowLeft,
   CheckCircle2,
@@ -300,6 +303,25 @@ export function NearMissModule() {
         },
         recipients: [bossEmail, "safety@titanconcrete-ca.com"].filter(Boolean),
       })
+
+      if (activeJob?.id) {
+        const triggered = await checklistV4Service.triggerOperationFlag(
+          activeJob.id,
+          "incident_or_defect",
+          true,
+          activeJob.assignedTrades,
+          activeJob.trade
+        )
+        if (triggered) {
+          void store.dispatch(
+            fetchSiteV4State({
+              jobsiteId: activeJob.id,
+              assignedTrades: activeJob.assignedTrades,
+              legacyTrade: activeJob.trade,
+            })
+          )
+        }
+      }
 
       showToast(
         resolvedInField ? "Near-Miss Logged & Remediation Synced" : "Hazard Escalated to Boss",

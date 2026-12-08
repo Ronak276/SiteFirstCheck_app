@@ -58,10 +58,25 @@ import {
   ChevronDown,
   MapPin,
   Navigation,
+  SlidersHorizontal,
+  RotateCcw,
+  History,
+  CalendarClock,
 } from "lucide-react"
 import { equipmentService } from "@/services/equipmentService"
+import { checklistV4Service } from "@/services/checklistV4Service"
+import {
+  CHECKLIST_TRIGGER_LABELS,
+  SETUP_REOPEN_REASONS,
+  V4_CHECKLIST_TRADES,
+  V4_OPERATION_TRIGGER_OPTIONS,
+  normalizeTradeToV4,
+  parseAssignedTrades,
+} from "@/data/checklistV4Constants"
+import { useAppDispatch, useAppSelector } from "@/store"
+import { fetchSiteV4State, setTradeAssignmentsState } from "@/store/checklistSlice"
 import { getOnSiteJobNames, getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
-import type { EquipmentFleetItem } from "@/types"
+import type { EquipmentFleetItem, SetupReopenReason } from "@/types"
 
 const BASELINE_SUBCONTRACTOR_COIS = [
   {
@@ -109,8 +124,14 @@ export function BossDashboard() {
     toggleWorkerActiveStatus,
     bulkAddWorkersToCrew,
     reviewCertificationRecord,
+    updateSubmission,
+    foremanName,
     showToast,
   } = useApp()
+
+  const dispatch = useAppDispatch()
+  const { allSiteTemplates, tradeAssignments, setupStates, isV4Site } =
+    useAppSelector((state) => state.checklist)
 
   // Boss portal active tab state
   const [activeTab, setActiveTab] = React.useState<"feed" | "crew" | "equipment" | "certifications" | "checklists" | "toolbox" | "subcontractors">(
@@ -258,6 +279,17 @@ export function BossDashboard() {
 
   const [filterType, setFilterType] = React.useState<"all" | "checklist" | "toolbox" | "claims">("all")
   const [checklistFeedFilter, setChecklistFeedFilter] = React.useState<"all" | "flagged" | "compliant">("all")
+  const [checklistPhaseFilter, setChecklistPhaseFilter] = React.useState<"all" | "daily_check" | "one_time_setup" | "operation_event">("all")
+  const [checklistTradeFilter, setChecklistTradeFilter] = React.useState<string>("all")
+
+  // Boss V4 Setup & Trade Oversight Sheet state
+  const [isBossSetupSheetOpen, setIsBossSetupSheetOpen] = React.useState(false)
+  const [bossSetupTradeTab, setBossSetupTradeTab] = React.useState<string>("")
+  const [bossReopenReason, setBossReopenReason] = React.useState<SetupReopenReason>("site_conditions")
+  const [bossReopenNotes, setBossReopenNotes] = React.useState("")
+  const [reopeningBossItemId, setReopeningBossItemId] = React.useState<string | null>(null)
+  const [bossAuditNote, setBossAuditNote] = React.useState("")
+  const [isUpdatingAuditApproval, setIsUpdatingAuditApproval] = React.useState(false)
 
   // Checklist inspection detail sheet & lightbox state
   const [selectedChecklistSub, setSelectedChecklistSub] = React.useState<any | null>(null)
@@ -270,26 +302,31 @@ export function BossDashboard() {
   // Boss Certifications Tab Filter
   const [bossCertFilter, setBossCertFilter] = React.useState<"all" | "action_required" | "valid">("all")
 
-  // Dynamic Trades List state loaded from Supabase
-  const [availableTrades, setAvailableTrades] = React.useState<string[]>([
-    "Journeyman Carpenter",
-    "Concrete Finisher",
-    "Foreman / Lead",
-    "Ironworker / Rigger",
-    "Scaffold Erector",
-    "Crane / Heavy Operator",
-    "Apprentice Laborer",
-    "Electrician",
-    "Welder / Fabricator",
-    "Mason / Bricklayer",
-  ])
+  // Dynamic Trades List state loaded from Supabase + canonical V4 20 trades
+  const [availableTrades, setAvailableTrades] = React.useState<string[]>(() =>
+    Array.from(
+      new Set([
+        ...V4_CHECKLIST_TRADES,
+        "Journeyman Carpenter",
+        "Concrete Finisher",
+        "Foreman / Lead",
+        "Ironworker / Rigger",
+        "Scaffold Erector",
+        "Crane / Heavy Operator",
+        "Apprentice Laborer",
+        "Electrician",
+        "Welder / Fabricator",
+        "Mason / Bricklayer",
+      ])
+    )
+  )
 
-  // Load trades dynamically from Supabase on mount
+  // Load trades dynamically from Supabase on mount and merge with V4 canonical trades
   React.useEffect(() => {
     async function loadTrades() {
       const trades = await crewService.fetchCompanyTrades(companyName)
       if (trades && trades.length > 0) {
-        setAvailableTrades(trades)
+        setAvailableTrades(Array.from(new Set([...V4_CHECKLIST_TRADES, ...trades])))
       }
     }
     loadTrades()
@@ -724,11 +761,261 @@ export function BossDashboard() {
         if (sDate !== selectedChecklistDate) return false
       }
       const failed = s.data?.failedCount ?? 0
-      if (checklistFeedFilter === "flagged") return failed > 0
-      if (checklistFeedFilter === "compliant") return failed === 0
+      if (checklistFeedFilter === "flagged" && failed === 0) return false
+      if (checklistFeedFilter === "compliant" && failed > 0) return false
+
+      if (checklistPhaseFilter !== "all") {
+        const subPhase = String(s.data?.checklistPhase || "daily_check")
+        const hasOpTrigger = Boolean(s.data?.triggerType) || subPhase === "operation_event"
+        if (checklistPhaseFilter === "operation_event" && !hasOpTrigger) return false
+        if (checklistPhaseFilter === "one_time_setup" && subPhase !== "one_time_setup") return false
+        if (
+          checklistPhaseFilter === "daily_check" &&
+          (subPhase === "one_time_setup" || subPhase === "operation_event")
+        ) {
+          return false
+        }
+      }
+
+      if (checklistTradeFilter !== "all") {
+        const activeTradesArr = Array.isArray(s.data?.activeTrades)
+          ? (s.data.activeTrades as string[])
+          : []
+        const normalizedTarget = normalizeTradeToV4(checklistTradeFilter)
+        const matchesActive = activeTradesArr.some(
+          (t) => normalizeTradeToV4(t) === normalizedTarget
+        )
+        const matchesLegacy = String(s.data?.trade || "")
+          .toLowerCase()
+          .includes(normalizedTarget.toLowerCase())
+        const matchesItems = Array.isArray(s.data?.items)
+          ? (s.data.items as { tradeSpecific?: string }[]).some(
+              (it) =>
+                it.tradeSpecific &&
+                normalizeTradeToV4(it.tradeSpecific) === normalizedTarget
+            )
+          : false
+        if (!matchesActive && !matchesLegacy && !matchesItems) return false
+      }
+
       return true
     })
-  }, [checklistSubmissions, showAllChecklistDates, selectedChecklistDate, checklistFeedFilter, todayDateStr])
+  }, [
+    checklistSubmissions,
+    showAllChecklistDates,
+    selectedChecklistDate,
+    checklistFeedFilter,
+    checklistPhaseFilter,
+    checklistTradeFilter,
+  ])
+
+  const bossV4Oversight = React.useMemo(() => {
+    const setupTemplates = allSiteTemplates.filter(
+      (i) => i.checklistPhase === "one_time_setup" || i.triggerType === "scheduled_renewal"
+    )
+    const stateMap = new Map(setupStates.map((st) => [st.templateItemId, st]))
+
+    const tradesList =
+      tradeAssignments.length > 0
+        ? tradeAssignments
+        : parseAssignedTrades(activeJob?.assignedTrades, activeJob?.trade).map((trade) => ({
+            id: `jt-${activeJob?.id || "site"}-${trade}`,
+            jobsiteId: activeJob?.id || "",
+            trade,
+            workStatus: "pending_setup" as const,
+            isActiveToday: true,
+            activeOperations: [] as string[],
+          }))
+
+    let setupCompletedCount = 0
+    let setupPendingCount = 0
+    let setupReopenedCount = 0
+    let renewalDueCount = 0
+
+    setupTemplates.forEach((tpl) => {
+      const st = stateMap.get(tpl.id)
+      const status = st ? st.status : "pending"
+      if (status === "completed") setupCompletedCount += 1
+      else if (status === "reopened") setupReopenedCount += 1
+      else if (status === "renewal_due") renewalDueCount += 1
+      else setupPendingCount += 1
+    })
+
+    const activeOpsSet = new Set<string>()
+    tradesList.forEach((ta) => {
+      if (ta.isActiveToday && Array.isArray(ta.activeOperations)) {
+        ta.activeOperations.forEach((op) => {
+          if (op) activeOpsSet.add(op)
+        })
+      }
+    })
+
+    return {
+      tradesList,
+      setupTemplates,
+      stateMap,
+      activeTradesCount: tradesList.filter((t) => t.isActiveToday).length,
+      totalAssignedTrades: tradesList.length,
+      setupTotalCount: setupTemplates.length,
+      setupCompletedCount,
+      setupPendingCount,
+      setupReopenedCount,
+      renewalDueCount,
+      outstandingCount: setupPendingCount + setupReopenedCount + renewalDueCount,
+      activeOpsSet,
+    }
+  }, [allSiteTemplates, setupStates, tradeAssignments, activeJob?.id, activeJob?.assignedTrades, activeJob?.trade])
+
+  const getAuditPhaseMeta = (sub: { data?: Record<string, unknown> }) => {
+    const subPhase = String(sub.data?.checklistPhase || "daily_check")
+    if (subPhase === "one_time_setup") {
+      return { label: "One-Time Setup", cls: "bg-amber-500/15 text-amber-700 border-amber-500/30" }
+    }
+    if (subPhase === "operation_event" || sub.data?.triggerType) {
+      return { label: "Operation / Event", cls: "bg-indigo-500/15 text-indigo-700 border-indigo-500/30" }
+    }
+    return { label: "Daily Check", cls: "bg-primary/10 text-primary border-primary/20" }
+  }
+
+  const handleBossToggleTradeToday = async (trade: string, currentActive: boolean) => {
+    if (!activeJob?.id) return
+    const nextActive = !currentActive
+    const res = await checklistV4Service.updateTradeActivity(activeJob.id, trade, {
+      isActiveToday: nextActive,
+    })
+    if (res.ok) {
+      const nextList = bossV4Oversight.tradesList.map((ta) =>
+        normalizeTradeToV4(ta.trade) === normalizeTradeToV4(trade)
+          ? { ...ta, isActiveToday: nextActive }
+          : ta
+      )
+      dispatch(setTradeAssignmentsState(nextList))
+      showToast(
+        nextActive ? `${trade} Active Today` : `${trade} Placed on Standby`,
+        "Synced live to field superintendent devices.",
+        "info"
+      )
+    }
+  }
+
+  const handleBossToggleOperation = async (opKey: string) => {
+    if (!activeJob?.id) return
+    const nextEnabled = !bossV4Oversight.activeOpsSet.has(opKey)
+    const activeRows = bossV4Oversight.tradesList.filter((t) => t.isActiveToday)
+    const targetRows = activeRows.length > 0 ? activeRows : bossV4Oversight.tradesList
+
+    const nextList = bossV4Oversight.tradesList.map((ta) => {
+      if (!targetRows.some((t) => t.trade === ta.trade)) return ta
+      const prevOps = ta.activeOperations || []
+      const nextOps = nextEnabled
+        ? Array.from(new Set([...prevOps, opKey]))
+        : prevOps.filter((o) => o !== opKey)
+      return { ...ta, activeOperations: nextOps }
+    })
+    dispatch(setTradeAssignmentsState(nextList))
+
+    await Promise.all(
+      nextList
+        .filter((ta) => targetRows.some((t) => t.trade === ta.trade))
+        .map((ta) =>
+          checklistV4Service.updateTradeActivity(activeJob.id, ta.trade, {
+            activeOperations: ta.activeOperations,
+          })
+        )
+    )
+  }
+
+  const handleBossFlagRevisit = async (templateItem: (typeof allSiteTemplates)[number]) => {
+    if (!activeJob?.id) return
+    setReopeningBossItemId(templateItem.id)
+    try {
+      const existingState = bossV4Oversight.stateMap.get(templateItem.id) || null
+      const res = await checklistV4Service.reopenSetupItems({
+        jobsiteId: activeJob.id,
+        items: [{ templateItem, existingState }],
+        reason: bossReopenReason,
+        notes: bossReopenNotes || "Flagged by Boss Office for re-verification.",
+        reopenedBy: foremanName || "Office Management (Boss)",
+      })
+      if (res.ok) {
+        await dispatch(
+          fetchSiteV4State({
+            jobsiteId: activeJob.id,
+            assignedTrades: activeJob.assignedTrades,
+            legacyTrade: activeJob.trade,
+          })
+        )
+        showToast(
+          "Flagged for Revisit",
+          "Setup item reopened and pushed to Foreman's Today's Tasks.",
+          "warning"
+        )
+      } else {
+        showToast("Revisit Failed", res.error || "Could not reopen item.", "error")
+      }
+    } finally {
+      setReopeningBossItemId(null)
+    }
+  }
+
+  const handleBossChecklistReview = async (
+    sub: { id: string; data?: Record<string, unknown> },
+    decision: "approved" | "revision_requested",
+    notes?: string
+  ) => {
+    setIsUpdatingAuditApproval(true)
+    try {
+      const actor = foremanName || "Office Management (Boss)"
+      const nowIso = new Date().toISOString()
+      const cleanNotes =
+        (notes ?? bossAuditNote).trim() ||
+        (decision === "approved"
+          ? "Verified and approved by Office Management."
+          : "Please review flagged deficiencies and resubmit.")
+
+      await updateSubmission(sub.id, {
+        approvalStatus: decision,
+        approvedBy: actor,
+        approvedAt: nowIso,
+        approvalNotes: cleanNotes,
+        data: {
+          approvalStatus: decision,
+          approvedBy: actor,
+          approvedAt: nowIso,
+          approvalNotes: cleanNotes,
+        },
+      })
+
+      setSelectedChecklistSub((prev: Record<string, unknown> | null) =>
+        prev && prev.id === sub.id
+          ? {
+              ...prev,
+              approvalStatus: decision,
+              approvedBy: actor,
+              approvedAt: nowIso,
+              approvalNotes: cleanNotes,
+              data: {
+                ...((prev.data as Record<string, unknown>) || {}),
+                approvalStatus: decision,
+                approvedBy: actor,
+                approvedAt: nowIso,
+                approvalNotes: cleanNotes,
+              },
+            }
+          : prev
+      )
+      setBossAuditNote("")
+      showToast(
+        decision === "approved" ? "Audit Approved" : "Revision Requested",
+        decision === "approved"
+          ? "Inspection certified and synced."
+          : "Checklist unlocked for Foreman revision.",
+        decision === "approved" ? "success" : "warning"
+      )
+    } finally {
+      setIsUpdatingAuditApproval(false)
+    }
+  }
 
   const filteredCrew = React.useMemo(() => {
     return crew.filter((worker) => {
@@ -1434,7 +1721,7 @@ export function BossDashboard() {
       {/* TAB: DAILY SAFETY CHECKLIST AUDITS (CLIENT MANAGEMENT / BOSS VIEW) */}
       {activeTab === "checklists" && (
         <div className="space-y-3 animate-in fade-in duration-200 min-h-[360px]">
-          {/* Row 1: Clean Section Title */}
+          {/* Row 1: Clean Section Title + V4 Readiness Action */}
           <div className="flex items-center justify-between gap-2 pt-0.5">
             <div className="flex items-center gap-2">
               <ClipboardList className="size-4 text-primary shrink-0" />
@@ -1443,7 +1730,78 @@ export function BossDashboard() {
                 {checklistSubmissions.length}
               </span>
             </div>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                setBossSetupTradeTab(bossV4Oversight.tradesList[0]?.trade || "General Contractor")
+                setIsBossSetupSheetOpen(true)
+              }}
+              className="text-[11px] font-bold gap-1 h-7.5 border-indigo-500/35 text-indigo-700 hover:bg-indigo-500/10 cursor-pointer"
+            >
+              <SlidersHorizontal className="size-3" />
+              <span>Manage Site Trades &amp; Setup</span>
+            </Button>
           </div>
+
+          {/* V4 Trade & Setup Readiness Summary Bar */}
+          {(isV4Site || bossV4Oversight.tradesList.length > 0) && (
+            <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.04] p-3 space-y-2 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <HardHat className="size-3.5 text-indigo-600 shrink-0" />
+                  <span className="text-xs font-black text-foreground truncate">
+                    Setup Readiness ({activeJob.name})
+                  </span>
+                </div>
+                {bossV4Oversight.setupTotalCount > 0 ? (
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] font-bold shrink-0 ${
+                      bossV4Oversight.outstandingCount === 0
+                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700"
+                        : bossV4Oversight.renewalDueCount > 0
+                          ? "border-rose-500/40 bg-rose-500/15 text-rose-700"
+                          : "border-amber-500/40 bg-amber-500/15 text-amber-700"
+                    }`}
+                  >
+                    Setup: {bossV4Oversight.setupCompletedCount}/{bossV4Oversight.setupTotalCount} Complete
+                    {bossV4Oversight.outstandingCount === 0
+                      ? " • Pre-Work Cleared"
+                      : bossV4Oversight.renewalDueCount > 0
+                        ? ` • ${bossV4Oversight.renewalDueCount} Renewal Due`
+                        : ` • ${bossV4Oversight.outstandingCount} Pending`}
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-[10px] font-semibold">
+                    {bossV4Oversight.activeTradesCount}/{bossV4Oversight.totalAssignedTrades} Active Today
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {bossV4Oversight.tradesList.map((ta) => (
+                  <span
+                    key={ta.trade}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                      ta.isActiveToday
+                        ? "bg-emerald-500/10 border-emerald-500/35 text-emerald-700"
+                        : "bg-card border-border/80 text-muted-foreground"
+                    }`}
+                  >
+                    <span
+                      className={`size-1.5 rounded-full ${
+                        ta.isActiveToday ? "bg-emerald-600" : "bg-muted-foreground/40"
+                      }`}
+                    />
+                    <span>{ta.trade}</span>
+                    {!ta.isActiveToday && <span className="text-[9px] opacity-75">(Standby)</span>}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Row 2: Date Stepper & Custom Filter Icon Button */}
           <div className="flex items-center justify-between gap-2">
@@ -1486,22 +1844,22 @@ export function BossDashboard() {
                 type="button"
                 onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
                 className={`size-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer shadow-2xs relative ${
-                  checklistFeedFilter !== "all"
+                  checklistFeedFilter !== "all" || checklistPhaseFilter !== "all" || checklistTradeFilter !== "all"
                     ? "bg-primary text-primary-foreground border-primary shadow-xs"
                     : "bg-card hover:bg-muted/80 text-muted-foreground hover:text-foreground border-border/80"
                 }`}
                 title="Filter Audits"
               >
                 <Filter className="size-4" />
-                {checklistFeedFilter !== "all" && (
+                {(checklistFeedFilter !== "all" || checklistPhaseFilter !== "all" || checklistTradeFilter !== "all") && (
                   <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-background" />
                 )}
               </button>
 
               {/* Custom Popover Dropdown */}
               {isFilterDropdownOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-48 rounded-2xl bg-card border border-border/80 shadow-xl p-1.5 z-50 space-y-0.5 animate-in fade-in zoom-in-95 duration-150">
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2.5 py-1">
+                <div className="absolute right-0 top-full mt-1.5 w-60 rounded-2xl bg-card border border-border/80 shadow-xl p-2 z-50 space-y-1.5 animate-in fade-in zoom-in-95 duration-150">
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2 pt-0.5">
                     Audit Status
                   </p>
                   <button
@@ -1558,7 +1916,43 @@ export function BossDashboard() {
                     {checklistFeedFilter === "compliant" && <Check className="size-3.5 text-emerald-600" />}
                   </button>
 
+                  <div className="border-t border-border/60 pt-1.5 space-y-1">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2">
+                      Audit Phase / Type
+                    </p>
+                    <select
+                      value={checklistPhaseFilter}
+                      onChange={(e) =>
+                        setChecklistPhaseFilter(
+                          e.target.value as "all" | "daily_check" | "one_time_setup" | "operation_event"
+                        )
+                      }
+                      className="w-full h-8 rounded-xl border border-border bg-background px-2 text-xs font-medium text-foreground"
+                    >
+                      <option value="all">All Types</option>
+                      <option value="daily_check">Daily Jobsite Checks</option>
+                      <option value="one_time_setup">One-Time Setup Audits</option>
+                      <option value="operation_event">Operation / Event Triggered</option>
+                    </select>
+                  </div>
 
+                  <div className="space-y-1 pt-0.5">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2">
+                      Trade Filter
+                    </p>
+                    <select
+                      value={checklistTradeFilter}
+                      onChange={(e) => setChecklistTradeFilter(e.target.value)}
+                      className="w-full h-8 rounded-xl border border-border bg-background px-2 text-xs font-medium text-foreground"
+                    >
+                      <option value="all">All Trades</option>
+                      {V4_CHECKLIST_TRADES.map((tr) => (
+                        <option key={tr} value={tr}>
+                          {tr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               )}
             </div>
@@ -1575,7 +1969,7 @@ export function BossDashboard() {
                 </h4>
                 <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
                   {showAllChecklistDates
-                    ? "When site foremen submit 20-item daily checklists, they will appear here in real-time."
+                    ? "When site foremen submit V4 trade-specific & daily safety checklists, they will appear here in real-time."
                     : `No safety checklist was submitted for ${selectedChecklistDate}. Use the date arrows or click All to browse past audits.`}
                 </p>
               </div>
@@ -1615,6 +2009,14 @@ export function BossDashboard() {
                   return true
                 })
 
+                const phaseMeta = getAuditPhaseMeta(sub)
+                const subActiveTrades = Array.isArray(sub.data?.activeTrades)
+                  ? (sub.data.activeTrades as string[])
+                  : []
+                const subActiveOps = Array.isArray(sub.data?.activeOperations)
+                  ? (sub.data.activeOperations as string[])
+                  : []
+
                 return (
                   <div
                     key={sub.id}
@@ -1624,8 +2026,10 @@ export function BossDashboard() {
                     <div className="flex items-start justify-between gap-3 pb-3 border-b border-border/50">
                       <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-primary bg-primary/10 px-2 py-0.5 rounded-md">
-                            Shift Audit
+                          <span
+                            className={`text-[10px] uppercase font-mono font-bold tracking-wider px-2 py-0.5 rounded-md border ${phaseMeta.cls}`}
+                          >
+                            {phaseMeta.label}
                           </span>
                           <span className="text-[11px] text-muted-foreground font-mono">
                             {sub.timestamp}
@@ -1646,10 +2050,42 @@ export function BossDashboard() {
                             {area}
                           </span>
                         </div>
+
+                        {(subActiveTrades.length > 0 || subActiveOps.length > 0) && (
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {subActiveTrades.map((tr) => (
+                              <Badge
+                                key={tr}
+                                variant="outline"
+                                className="text-[9.5px] font-bold border-indigo-500/30 bg-indigo-500/10 text-indigo-700"
+                              >
+                                {tr}
+                              </Badge>
+                            ))}
+                            {subActiveOps.map((op) => (
+                              <Badge
+                                key={op}
+                                variant="outline"
+                                className="text-[9px] font-mono border-amber-500/30 bg-amber-500/10 text-amber-700"
+                              >
+                                {V4_OPERATION_TRIGGER_OPTIONS.find((o) => o.key === op)?.labelEn || op}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
-                      {/* Header Actions: Print & PDF */}
+                      {/* Header Actions: Review, Print & PDF */}
                       <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() => setSelectedChecklistSub(sub)}
+                          className="h-8 px-2.5 text-[11px] font-bold rounded-xl cursor-pointer gap-1"
+                        >
+                          <Eye className="size-3 text-primary" />
+                          <span>Review</span>
+                        </Button>
                         <button
                           type="button"
                           onClick={() => openReportPrintPreview(sub, job, sub.signatureUri || sub.data?.signatureUri)}
@@ -1806,10 +2242,25 @@ export function BossDashboard() {
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="space-y-1.5 min-w-0 flex-1">
-                                    <div className="flex items-center gap-2 flex-wrap">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
                                       <span className="text-[11px] font-mono font-bold text-muted-foreground">
                                         #{idx + 1}
                                       </span>
+                                      {item.tradeSpecific && (
+                                        <Badge variant="outline" className="text-[9px] py-0 px-1.5 font-bold border-indigo-500/30 text-indigo-700 bg-indigo-500/10">
+                                          {item.tradeSpecific}
+                                        </Badge>
+                                      )}
+                                      {item.checklistPhase && (
+                                        <Badge variant="outline" className="text-[9px] py-0 px-1.5 font-semibold border-amber-500/30 text-amber-700 bg-amber-500/10">
+                                          {item.checklistPhase === "one_time_setup" ? "One-Time Setup" : "Daily Check"}
+                                        </Badge>
+                                      )}
+                                      {item.triggerType && (
+                                        <Badge variant="outline" className="text-[9px] py-0 px-1.5 font-medium text-muted-foreground">
+                                          {CHECKLIST_TRIGGER_LABELS[item.triggerType as keyof typeof CHECKLIST_TRIGGER_LABELS]?.shortLabel || item.triggerType}
+                                        </Badge>
+                                      )}
                                       {item.oshaRef && (
                                         <Badge variant="outline" className="text-[9px] py-0 px-1.5 font-mono text-muted-foreground border-border/80">
                                           OSHA {item.oshaRef}
@@ -2112,7 +2563,7 @@ export function BossDashboard() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="flex items-center gap-2 mb-0.5">
+                        <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                           <Badge
                             variant={
                               sub.moduleType === "claim_alert"
@@ -2125,6 +2576,19 @@ export function BossDashboard() {
                           >
                             {sub.moduleType.replace("_", " ").toUpperCase()}
                           </Badge>
+                          {isChecklist && (() => {
+                            const pm = getAuditPhaseMeta(sub)
+                            return (
+                              <Badge variant="outline" className={`text-[9px] h-4 font-bold ${pm.cls}`}>
+                                {pm.label}
+                              </Badge>
+                            )
+                          })()}
+                          {isChecklist && Array.isArray(sub.data?.activeTrades) && sub.data.activeTrades.length > 0 && (
+                            <Badge variant="outline" className="text-[9px] h-4 font-semibold border-indigo-500/30 text-indigo-700 bg-indigo-500/10">
+                              {(sub.data.activeTrades as string[]).join(", ")}
+                            </Badge>
+                          )}
                           {isChecklist && failedCount > 0 && (
                             <Badge className="bg-rose-500/15 text-rose-700 text-[9px] h-4 font-bold border-rose-500/30">
                               {failedCount} DEFICIENCY
@@ -3659,9 +4123,9 @@ export function BossDashboard() {
         {selectedChecklistSub && (
           <div className="space-y-4 pb-6 max-h-[85vh] flex flex-col">
             <SheetHeader className="mb-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Badge className="bg-primary text-white text-[10px] font-bold">
-                  DAILY SAFETY AUDIT INSPECTION
+                  {getAuditPhaseMeta(selectedChecklistSub).label.toUpperCase()} AUDIT
                 </Badge>
                 <Badge variant="outline" className="text-[10px] font-mono">
                   ID: #{String(selectedChecklistSub.id).slice(-8)}
@@ -3693,6 +4157,29 @@ export function BossDashboard() {
                     </p>
                   </div>
                 </div>
+                {(Array.isArray(selectedChecklistSub.data?.activeTrades) && selectedChecklistSub.data.activeTrades.length > 0) ||
+                 (Array.isArray(selectedChecklistSub.data?.activeOperations) && selectedChecklistSub.data.activeOperations.length > 0) ? (
+                  <div className="pt-1.5 border-t border-border/50 flex flex-wrap gap-1">
+                    {(selectedChecklistSub.data?.activeTrades as string[] | undefined)?.map((tr) => (
+                      <Badge
+                        key={tr}
+                        variant="outline"
+                        className="text-[9.5px] font-bold border-indigo-500/30 bg-indigo-500/10 text-indigo-700"
+                      >
+                        {tr}
+                      </Badge>
+                    ))}
+                    {(selectedChecklistSub.data?.activeOperations as string[] | undefined)?.map((op) => (
+                      <Badge
+                        key={op}
+                        variant="outline"
+                        className="text-[9px] font-mono border-amber-500/30 bg-amber-500/10 text-amber-700"
+                      >
+                        {V4_OPERATION_TRIGGER_OPTIONS.find((o) => o.key === op)?.labelEn || op}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
               </div>
 
               {/* 4-Box Scorecard */}
@@ -3810,10 +4297,25 @@ export function BossDashboard() {
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="space-y-0.5">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-[10px] font-mono font-bold text-muted-foreground">
                                   #{index + 1}
                                 </span>
+                                {item.tradeSpecific && (
+                                  <Badge variant="outline" className="text-[9px] font-bold py-0 h-4 border-indigo-500/30 text-indigo-700 bg-indigo-500/10">
+                                    {item.tradeSpecific}
+                                  </Badge>
+                                )}
+                                {item.checklistPhase && (
+                                  <Badge variant="outline" className="text-[9px] font-semibold py-0 h-4 border-amber-500/30 text-amber-700 bg-amber-500/10">
+                                    {item.checklistPhase === "one_time_setup" ? "One-Time Setup" : "Daily Check"}
+                                  </Badge>
+                                )}
+                                {item.triggerType && (
+                                  <Badge variant="outline" className="text-[9px] font-medium py-0 h-4 text-muted-foreground">
+                                    {CHECKLIST_TRIGGER_LABELS[item.triggerType as keyof typeof CHECKLIST_TRIGGER_LABELS]?.shortLabel || item.triggerType}
+                                  </Badge>
+                                )}
                                 <Badge variant="outline" className="text-[9px] uppercase font-bold py-0 h-4">
                                   {item.category?.replace("_", " ")}
                                 </Badge>
@@ -3907,6 +4409,51 @@ export function BossDashboard() {
                   Signed by <strong className="text-foreground">{selectedChecklistSub.foremanName}</strong> • Legally binding Cal/OSHA field attestation
                 </p>
               </div>
+
+              {/* Boss Executive Review & Revision Actions */}
+              <div className="p-3 rounded-2xl border border-primary/25 bg-primary/[0.04] space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-foreground">
+                    Boss / Office Review Decision
+                  </span>
+                  <Badge variant="outline" className="text-[9.5px] font-bold">
+                    {selectedChecklistSub.approvalStatus === "approved"
+                      ? "Approved"
+                      : selectedChecklistSub.approvalStatus === "revision_requested"
+                        ? "Revision Requested"
+                        : "Pending Review"}
+                  </Badge>
+                </div>
+                <Input
+                  value={bossAuditNote}
+                  onChange={(e) => setBossAuditNote(e.target.value)}
+                  placeholder="Optional approval or revision note for Foreman..."
+                  className="h-9 text-xs rounded-xl bg-background"
+                />
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="xs"
+                    disabled={isUpdatingAuditApproval}
+                    onClick={() => void handleBossChecklistReview(selectedChecklistSub, "approved")}
+                    className="flex-1 h-8.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer gap-1"
+                  >
+                    <CheckCircle2 className="size-3.5" />
+                    <span>Approve &amp; Certify</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={isUpdatingAuditApproval}
+                    onClick={() => void handleBossChecklistReview(selectedChecklistSub, "revision_requested")}
+                    className="flex-1 h-8.5 rounded-xl text-xs font-bold border-amber-500/40 text-amber-700 hover:bg-amber-500/10 cursor-pointer gap-1"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    <span>Request Revision</span>
+                  </Button>
+                </div>
+              </div>
             </div>
 
             {/* Modal Actions */}
@@ -3941,6 +4488,254 @@ export function BossDashboard() {
             </div>
           </div>
         )}
+      </Sheet>
+
+      {/* V4 SITE SETUP & TRADE OVERSIGHT SHEET (BOSS CONSOLE) */}
+      <Sheet open={isBossSetupSheetOpen} onOpenChange={setIsBossSetupSheetOpen} side="bottom">
+        <div className="space-y-4 pb-6 max-h-[85vh] overflow-y-auto pr-1">
+          <SheetHeader className="space-y-1 pb-2 border-b border-border/60">
+            <SheetTitle className="text-base font-black text-foreground flex items-center gap-2">
+              <HardHat className="size-4 text-indigo-600" />
+              <span>Site Trade Activity &amp; Setup Oversight</span>
+            </SheetTitle>
+            <SheetDescription className="text-xs text-muted-foreground">
+              {activeJob.name} • Two-way sync with Foreman devices. Toggle Active Today trades, operations, or flag completed items for field revisit.
+            </SheetDescription>
+          </SheetHeader>
+
+          {/* 1. Active Trades & Operations Toggles */}
+          <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.04] p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black text-foreground">
+                Assigned Trades (Tap to Toggle Active Today)
+              </span>
+              <span className="text-[10.5px] font-bold text-indigo-700">
+                {bossV4Oversight.activeTradesCount}/{bossV4Oversight.totalAssignedTrades} Active
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {bossV4Oversight.tradesList.map((ta) => (
+                <button
+                  key={ta.trade}
+                  type="button"
+                  onClick={() => void handleBossToggleTradeToday(ta.trade, ta.isActiveToday)}
+                  className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                    ta.isActiveToday
+                      ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                      : "bg-card text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  {ta.trade} {ta.isActiveToday ? "• Active" : "• Standby"}
+                </button>
+              ))}
+            </div>
+
+            <div className="pt-2 border-t border-indigo-500/20 space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                Active Operations &amp; Event Triggers
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {V4_OPERATION_TRIGGER_OPTIONS.map((op) => {
+                  const active = bossV4Oversight.activeOpsSet.has(op.key)
+                  return (
+                    <button
+                      key={op.key}
+                      type="button"
+                      onClick={() => void handleBossToggleOperation(op.key)}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer ${
+                        active
+                          ? "bg-amber-500 text-white border-amber-500 shadow-2xs"
+                          : "bg-background text-muted-foreground border-border/80 hover:text-foreground"
+                      }`}
+                    >
+                      {op.labelEn}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Flag for Revisit Controls */}
+          <div className="rounded-2xl border border-violet-500/30 bg-violet-500/[0.04] p-3.5 space-y-2">
+            <span className="text-xs font-black text-foreground flex items-center gap-1.5">
+              <RotateCcw className="size-3.5 text-violet-600" />
+              <span>Revisit Reason &amp; Office Note (For Reopened Setup Items)</span>
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select
+                value={bossReopenReason}
+                onChange={(e) => setBossReopenReason(e.target.value as SetupReopenReason)}
+                className="h-9 rounded-xl border border-input bg-background px-2.5 text-xs font-medium text-foreground"
+              >
+                {SETUP_REOPEN_REASONS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.labelEn}
+                  </option>
+                ))}
+              </select>
+              <Input
+                value={bossReopenNotes}
+                onChange={(e) => setBossReopenNotes(e.target.value)}
+                placeholder="Reason / note shown to Foreman..."
+                className="h-9 text-xs rounded-xl bg-background"
+              />
+            </div>
+          </div>
+
+          {/* 3. Per-Trade Setup Items & Audit History */}
+          {(() => {
+            const tradeNames = bossV4Oversight.tradesList.map((t) => normalizeTradeToV4(t.trade))
+            const selectedTab =
+              bossSetupTradeTab && tradeNames.includes(bossSetupTradeTab)
+                ? bossSetupTradeTab
+                : tradeNames[0] || "General Contractor"
+
+            const tradeItems = bossV4Oversight.setupTemplates.filter(
+              (tpl) => normalizeTradeToV4(tpl.tradeSpecific || "General Contractor") === selectedTab
+            )
+
+            return (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  {tradeNames.map((tr) => {
+                    const trItems = bossV4Oversight.setupTemplates.filter(
+                      (tpl) => normalizeTradeToV4(tpl.tradeSpecific || "General Contractor") === tr
+                    )
+                    const trDone = trItems.filter(
+                      (tpl) => bossV4Oversight.stateMap.get(tpl.id)?.status === "completed"
+                    ).length
+                    const isCurrent = tr === selectedTab
+                    return (
+                      <button
+                        key={tr}
+                        type="button"
+                        onClick={() => setBossSetupTradeTab(tr)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border cursor-pointer ${
+                          isCurrent
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-card text-foreground border-border"
+                        }`}
+                      >
+                        {tr} ({trDone}/{trItems.length})
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {tradeItems.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
+                    No One-Time Setup or Renewal items assigned for {selectedTab}.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {tradeItems.map((tpl) => {
+                      const st = bossV4Oversight.stateMap.get(tpl.id) || null
+                      const status = st ? st.status : "pending"
+                      const isDone = status === "completed"
+                      return (
+                        <div
+                          key={tpl.id}
+                          className="rounded-2xl border border-border/80 bg-card p-3 space-y-2 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {tpl.sectionTitle && (
+                                  <Badge variant="outline" className="text-[9px] font-bold">
+                                    {tpl.sectionTitle}
+                                  </Badge>
+                                )}
+                                {tpl.renewalIntervalDays && (
+                                  <Badge variant="outline" className="text-[9px] font-mono border-sky-500/30 text-sky-700 bg-sky-500/10 gap-1">
+                                    <CalendarClock className="size-2.5" />
+                                    Every {tpl.renewalIntervalDays}d
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="font-bold text-foreground leading-snug">{tpl.labelEn}</p>
+                            </div>
+                            <Badge
+                              variant="outline"
+                              className={`text-[9.5px] font-bold shrink-0 ${
+                                isDone
+                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700"
+                                  : status === "renewal_due"
+                                    ? "border-rose-500/40 bg-rose-500/15 text-rose-700"
+                                    : status === "reopened"
+                                      ? "border-violet-500/40 bg-violet-500/15 text-violet-700"
+                                      : "border-amber-500/40 bg-amber-500/15 text-amber-700"
+                              }`}
+                            >
+                              {isDone
+                                ? "Verified"
+                                : status === "renewal_due"
+                                  ? "Renewal Due"
+                                  : status === "reopened"
+                                    ? "Revisited"
+                                    : "Pending"}
+                            </Badge>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-muted-foreground pt-1 border-t border-border/50">
+                            <div className="flex items-center gap-2">
+                              {st?.completedBy && (
+                                <span>
+                                  Verified by <strong>{st.completedBy}</strong>
+                                  {st.completedAt ? ` (${new Date(st.completedAt).toLocaleDateString()})` : ""}
+                                </span>
+                              )}
+                              {st?.nextDueAt && (
+                                <span className="font-mono text-foreground">
+                                  • Next Due: {new Date(st.nextDueAt).toLocaleDateString()}
+                                </span>
+                              )}
+                              {st?.history && st.history.length > 0 && (
+                                <span className="inline-flex items-center gap-0.5 text-primary font-semibold">
+                                  <History className="size-3" />
+                                  {st.history.length} events
+                                </span>
+                              )}
+                            </div>
+
+                            {isDone && (
+                              <Button
+                                type="button"
+                                size="xs"
+                                variant="outline"
+                                disabled={reopeningBossItemId === tpl.id}
+                                onClick={() => void handleBossFlagRevisit(tpl)}
+                                className="h-7 text-[10.5px] font-bold border-violet-500/40 text-violet-700 hover:bg-violet-500/10 gap-1 cursor-pointer"
+                              >
+                                <RotateCcw className="size-3" />
+                                <span>
+                                  {reopeningBossItemId === tpl.id ? "Reopening..." : "Flag for Revisit"}
+                                </span>
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })()}
+
+          <div className="pt-2 border-t border-border/60 flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsBossSetupSheetOpen(false)}
+              className="text-xs font-bold rounded-xl cursor-pointer"
+            >
+              Close
+            </Button>
+          </div>
+        </div>
       </Sheet>
 
       {/* 🚨 BOSS DEDICATED CLAIM ALERT REVIEW & TRIAGE SHEET */}

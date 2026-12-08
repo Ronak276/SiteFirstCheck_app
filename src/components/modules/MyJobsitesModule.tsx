@@ -1,5 +1,8 @@
 import * as React from "react"
+import { useNavigate } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
+import { useAppSelector } from "@/store"
+import { parseAssignedTrades } from "@/data/checklistV4Constants"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -8,11 +11,16 @@ import {
   MapPin,
   Phone,
   CheckCircle2,
+  ClipboardCheck,
   ShieldAlert,
   User,
 } from "lucide-react"
 
 export function MyJobsitesModule() {
+  const navigate = useNavigate()
+  const { allSiteTemplates, setupStates, isV4Site } = useAppSelector(
+    (state) => state.checklist
+  )
   const {
     closeModule,
     openModule,
@@ -32,6 +40,17 @@ export function MyJobsitesModule() {
       "success"
     )
   }
+
+  const activeSetupStats = React.useMemo(() => {
+    const setupItems = allSiteTemplates.filter(
+      (i) => i.checklistPhase === "one_time_setup" || i.triggerType === "scheduled_renewal"
+    )
+    const stateMap = new Map(setupStates.map((s) => [s.templateItemId, s]))
+    const completed = setupItems.filter(
+      (i) => stateMap.get(i.id)?.status === "completed"
+    ).length
+    return { total: setupItems.length, completed }
+  }, [allSiteTemplates, setupStates])
 
   return (
     <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-14">
@@ -87,9 +106,23 @@ export function MyJobsitesModule() {
                     <span className="font-mono text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
                       #{site.jobNumber}
                     </span>
-                    {site.trade && (
-                      <span className="text-[10px] font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
-                        {site.trade}
+                    {parseAssignedTrades(site.assignedTrades, site.trade).map((tr) => (
+                      <span
+                        key={tr}
+                        className="text-[10px] font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded-md"
+                      >
+                        {tr}
+                      </span>
+                    ))}
+                    {isActive && isV4Site && activeSetupStats.total > 0 && (
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                          activeSetupStats.completed === activeSetupStats.total
+                            ? "bg-emerald-500/15 text-emerald-700"
+                            : "bg-amber-500/15 text-amber-700"
+                        }`}
+                      >
+                        Setup: {activeSetupStats.completed}/{activeSetupStats.total} Ready
                       </span>
                     )}
                   </div>
@@ -159,6 +192,18 @@ export function MyJobsitesModule() {
                   >
                     <ShieldAlert className="size-3.5" />
                     <span>{language === "es" ? "Info de Emergencia" : "Emergency Info"}</span>
+                  </Button>
+                )}
+                {isActive && isV4Site && activeSetupStats.total > 0 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => navigate("/modules/jobsite-setup")}
+                    className="flex-1 h-9 rounded-xl text-xs font-bold gap-1.5 border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
+                  >
+                    <ClipboardCheck className="size-3.5" />
+                    <span>Pre-Work Setup</span>
                   </Button>
                 )}
               </div>

@@ -29,6 +29,7 @@ import { WorkerAttendanceCalendarModule } from "@/components/modules/WorkerAtten
 import { MyCrewModule } from "@/components/modules/MyCrewModule"
 import { MyJobsitesModule } from "@/components/modules/MyJobsitesModule"
 import { CompanyContactsModule } from "@/components/modules/CompanyContactsModule"
+import { JobsiteSetupModule } from "@/components/modules/JobsiteSetupModule"
 
 import type { UserRole } from "@/types"
 import { SupportProvider } from "@/context/SupportContext"
@@ -155,6 +156,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <DailyChecklistModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/jobsite-setup"
+              element={
+                <ProtectedRoute>
+                  <JobsiteSetupModule />
                 </ProtectedRoute>
               }
             />

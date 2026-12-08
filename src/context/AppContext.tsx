@@ -23,7 +23,10 @@ import { ToastNotification, type ToastMessage } from "@/components/common/ToastN
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import { authService, submissionsService, crewService, jobsitesService, equipmentService } from "@/services"
 import { sendBrandedAuditEmail, sendSubcontractorCoiExpiryAlert } from "@/services/brandedEmailService"
+import { checklistV4Service } from "@/services/checklistV4Service"
 import { getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
+import { store } from "@/store"
+import { fetchSiteV4State } from "@/store/checklistSlice"
 
 interface AppContextType {
   role: UserRole
@@ -843,6 +846,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
   const activeJob = jobsites.find((j) => j.id === activeJobId) || jobsites[0] || EMPTY_JOB
 
+  useEffect(() => {
+    if (!isAuthenticated || !activeJob?.id) return
+    void store.dispatch(
+      fetchSiteV4State({
+        jobsiteId: activeJob.id,
+        assignedTrades: activeJob.assignedTrades,
+        legacyTrade: activeJob.trade,
+      })
+    )
+  }, [isAuthenticated, activeJob?.id, activeJob?.trade, activeJob?.assignedTrades])
+
   const saveJobsite = async (site: JobSite): Promise<boolean> => {
     setJobsites((prev) => {
       const exists = prev.some((j) => j.id === site.id)
@@ -854,6 +868,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         showToast("Cloud Sync Warning", "Jobsite saved locally, but failed to sync to cloud.", "warning")
         return false
       }
+      if (site.assignedTrades && site.assignedTrades.length > 0) {
+        await checklistV4Service.syncJobsiteTrades(site.id, site.assignedTrades)
+      }
+    }
+    if (site.id === activeJobId) {
+      void store.dispatch(
+        fetchSiteV4State({
+          jobsiteId: site.id,
+          assignedTrades: site.assignedTrades,
+          legacyTrade: site.trade,
+        })
+      )
     }
     return true
   }

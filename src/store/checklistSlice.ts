@@ -1,12 +1,24 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit"
-import type { ChecklistItem } from "@/types"
+import type {
+  ChecklistItem,
+  JobsiteSetupItemState,
+  JobsiteTradeAssignment,
+} from "@/types"
 import { checklistService } from "@/services/checklistService"
+import { filterDailyChecklistItemsForToday } from "@/data/checklistV4Constants"
 import { MOCK_DAILY_CHECKLIST_ITEMS } from "@/data/mockData"
 
 export interface MobileChecklistState {
   activeJobsiteId: string
+  activeAssignedTrades: string[]
+  activeLegacyTrade: string
   items: ChecklistItem[]
+  allSiteTemplates: ChecklistItem[]
+  tradeAssignments: JobsiteTradeAssignment[]
+  setupStates: JobsiteSetupItemState[]
+  isV4Site: boolean
   loading: boolean
+  v4Loading: boolean
   error: string | null
   activePage: number
   inspectingArea: string
@@ -17,13 +29,20 @@ export interface MobileChecklistState {
 
 const initialState: MobileChecklistState = {
   activeJobsiteId: "",
+  activeAssignedTrades: [],
+  activeLegacyTrade: "",
   items: MOCK_DAILY_CHECKLIST_ITEMS.map((item) => ({
     ...item,
     status: "unanswered",
     notes: undefined,
     photoUri: undefined,
   })),
+  allSiteTemplates: [],
+  tradeAssignments: [],
+  setupStates: [],
+  isV4Site: false,
   loading: false,
+  v4Loading: false,
   error: null,
   activePage: 1,
   inspectingArea: "",
@@ -32,15 +51,78 @@ const initialState: MobileChecklistState = {
   realtimeConnected: false,
 }
 
-// Async thunk to fetch site-specific checklist
+function mergeResponsesIntoItems(
+  nextItems: ChecklistItem[],
+  prevItems: ChecklistItem[]
+): ChecklistItem[] {
+  const prevMap = new Map(
+    prevItems.map((i) => [
+      i.id,
+      { status: i.status, notes: i.notes, photoUri: i.photoUri, audioUri: i.audioUri, audioDuration: i.audioDuration },
+    ])
+  )
+  return nextItems.map((item) => {
+    const prev = prevMap.get(item.id)
+    if (!prev) return item
+    return {
+      ...item,
+      status: prev.status,
+      notes: prev.notes,
+      photoUri: prev.photoUri,
+      audioUri: prev.audioUri,
+      audioDuration: prev.audioDuration,
+    }
+  })
+}
+
+// Async thunk to fetch site-specific checklist + V4 bundle
 export const fetchSiteChecklist = createAsyncThunk(
   "checklist/fetchSiteChecklist",
-  async (siteId: string, { rejectWithValue }) => {
+  async (siteId: string, { rejectWithValue, getState }) => {
     try {
-      const items = await checklistService.fetchChecklistForJob(siteId)
-      return { siteId, items }
-    } catch (err: any) {
-      return rejectWithValue(err.message || "Failed to fetch site checklist")
+      const state = getState() as { checklist: MobileChecklistState }
+      const assignedTrades =
+        state.checklist.activeJobsiteId === siteId
+          ? state.checklist.activeAssignedTrades
+          : undefined
+      const legacyTrade =
+        state.checklist.activeJobsiteId === siteId
+          ? state.checklist.activeLegacyTrade
+          : undefined
+      const bundle = await checklistService.fetchV4BundleForJob(
+        siteId,
+        assignedTrades,
+        legacyTrade
+      )
+      return { siteId, bundle }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to fetch site checklist"
+      return rejectWithValue(msg)
+    }
+  }
+)
+
+export const fetchSiteV4State = createAsyncThunk(
+  "checklist/fetchSiteV4State",
+  async (
+    params: { jobsiteId: string; assignedTrades?: string[] | null; legacyTrade?: string | null },
+    { rejectWithValue }
+  ) => {
+    try {
+      const bundle = await checklistService.fetchV4BundleForJob(
+        params.jobsiteId,
+        params.assignedTrades,
+        params.legacyTrade
+      )
+      return {
+        siteId: params.jobsiteId,
+        assignedTrades: params.assignedTrades || [],
+        legacyTrade: params.legacyTrade || "",
+        bundle,
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to fetch V4 checklist state"
+      return rejectWithValue(msg)
     }
   }
 )
@@ -112,6 +194,50 @@ export const checklistSlice = createSlice({
     setRealtimeConnected: (state, action: PayloadAction<boolean>) => {
       state.realtimeConnected = action.payload
     },
+    setTradeAssignmentsState: (
+      state,
+      action: PayloadAction<JobsiteTradeAssignment[]>
+    ) => {
+      state.tradeAssignments = action.payload
+      if (state.isV4Site && state.allSiteTemplates.length > 0) {
+        const filtered = filterDailyChecklistItemsForToday(
+          state.allSiteTemplates,
+          state.tradeAssignments,
+          state.setupStates
+        )
+        state.items = mergeResponsesIntoItems(filtered.items, state.items)
+        state.activePage = 1
+      }
+    },
+    upsertSetupStateLocal: (
+      state,
+      action: PayloadAction<JobsiteSetupItemState>
+    ) => {
+      const idx = state.setupStates.findIndex(
+        (s) =>
+          s.id === action.payload.id ||
+          s.templateItemId === action.payload.templateItemId
+      )
+      if (idx >= 0) {
+        state.setupStates[idx] = action.payload
+      } else {
+        state.setupStates.push(action.payload)
+      }
+    },
+    setSetupStatesLocal: (
+      state,
+      action: PayloadAction<JobsiteSetupItemState[]>
+    ) => {
+      state.setupStates = action.payload
+      if (state.isV4Site && state.allSiteTemplates.length > 0) {
+        const filtered = filterDailyChecklistItemsForToday(
+          state.allSiteTemplates,
+          state.tradeAssignments,
+          state.setupStates
+        )
+        state.items = mergeResponsesIntoItems(filtered.items, state.items)
+      }
+    },
     resetInspection: (state) => {
       state.items = state.items.map((it) => ({
         ...it,
@@ -162,12 +288,48 @@ export const checklistSlice = createSlice({
       .addCase(fetchSiteChecklist.fulfilled, (state, action) => {
         state.loading = false
         state.activeJobsiteId = action.payload.siteId
-        state.items = action.payload.items
+        state.allSiteTemplates = action.payload.bundle.templates
+        state.tradeAssignments = action.payload.bundle.tradeAssignments
+        state.setupStates = action.payload.bundle.setupStates
+        state.isV4Site = action.payload.bundle.isV4Site
+        state.items = mergeResponsesIntoItems(
+          action.payload.bundle.dailyItems,
+          state.activeJobsiteId === action.payload.siteId ? state.items : []
+        )
         state.activePage = 1
         state.lastSyncedAt = new Date().toISOString()
       })
       .addCase(fetchSiteChecklist.rejected, (state, action) => {
         state.loading = false
+        state.error = action.payload as string
+      })
+      .addCase(fetchSiteV4State.pending, (state, action) => {
+        state.v4Loading = true
+        state.error = null
+        if (state.activeJobsiteId !== action.meta.arg.jobsiteId) {
+          state.activeJobsiteId = action.meta.arg.jobsiteId
+        }
+        state.activeAssignedTrades = action.meta.arg.assignedTrades || []
+        state.activeLegacyTrade = action.meta.arg.legacyTrade || ""
+      })
+      .addCase(fetchSiteV4State.fulfilled, (state, action) => {
+        const sameSite = state.activeJobsiteId === action.payload.siteId
+        state.v4Loading = false
+        state.activeJobsiteId = action.payload.siteId
+        state.activeAssignedTrades = action.payload.assignedTrades
+        state.activeLegacyTrade = action.payload.legacyTrade
+        state.allSiteTemplates = action.payload.bundle.templates
+        state.tradeAssignments = action.payload.bundle.tradeAssignments
+        state.setupStates = action.payload.bundle.setupStates
+        state.isV4Site = action.payload.bundle.isV4Site
+        state.items = mergeResponsesIntoItems(
+          action.payload.bundle.dailyItems,
+          sameSite ? state.items : []
+        )
+        state.lastSyncedAt = new Date().toISOString()
+      })
+      .addCase(fetchSiteV4State.rejected, (state, action) => {
+        state.v4Loading = false
         state.error = action.payload as string
       })
   },
@@ -185,6 +347,9 @@ export const {
   setInspectingArea,
   setSignatureData,
   setRealtimeConnected,
+  setTradeAssignmentsState,
+  upsertSetupStateLocal,
+  setSetupStatesLocal,
   resetInspection,
   checklistSnapshotReceived,
 } = checklistSlice.actions
