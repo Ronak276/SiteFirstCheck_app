@@ -62,6 +62,7 @@ import {
   RotateCcw,
   History,
   CalendarClock,
+  Video,
 } from "lucide-react"
 import { equipmentService } from "@/services/equipmentService"
 import { checklistV4Service } from "@/services/checklistV4Service"
@@ -117,6 +118,7 @@ export function BossDashboard() {
     crew,
     jobsites,
     setIsJobSheetOpen,
+    openModule,
     equipmentFleet,
     addWorkerToCrew,
     updateWorkerInCrew,
@@ -1133,15 +1135,27 @@ export function BossDashboard() {
               Manage company workers, track OSHA compliance & review foreman signed PDFs
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setIsJobSheetOpen(true)}
-            className="h-8 px-2.5 rounded-xl text-[11px] font-bold shrink-0 cursor-pointer bg-background/80"
-          >
-            Jobsite &amp; Clinic Setup
-          </Button>
+          <div className="flex flex-col sm:flex-row items-end gap-1.5 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => openModule("schedule_meeting")}
+              className="h-8 px-2.5 rounded-xl text-[11px] font-bold gap-1 cursor-pointer bg-background/80 border-primary/30 text-primary hover:bg-primary/10"
+            >
+              <Video className="size-3.5" />
+              <span>Book Meet</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsJobSheetOpen(true)}
+              className="h-8 px-2.5 rounded-xl text-[11px] font-bold cursor-pointer bg-background/80"
+            >
+              Jobsite &amp; Clinic Setup
+            </Button>
+          </div>
         </div>
 
         {/* High-Level Metrics (7 Pillars including Subcontractor COI Matrix) */}

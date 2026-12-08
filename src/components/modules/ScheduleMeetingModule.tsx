@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { submissionsService } from "@/services/submissionsService"
+import { googleMeetService, isGoogleMeetUrl } from "@/services/googleMeetService"
 import { downloadMeetingIcs, parseMeetingDateTime } from "@/lib/icsGenerator"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
@@ -243,9 +244,39 @@ export function ScheduleMeetingModule() {
         return
       }
 
-      const bookingCode = `${selectedDate.replace(/-/g, "")}-${Date.now().toString(36).slice(-5).toUpperCase()}`
-      const meetingLink =
-        meetingType === "virtual" ? `https://meet.jit.si/SiteFirstCheck-${bookingCode}` : ""
+      let meetingLink = ""
+      let googleEventId = ""
+      let googleHtmlLink = ""
+      let meetingProvider: "google_meet" | "pending_google_meet" | "none" = "none"
+      let meetError = ""
+
+      if (meetingType === "virtual") {
+        const meetRes = await googleMeetService.createMeeting({
+          title: `SiteFirstCheck: ${activeReasonObj?.label || selectedReason} (${companyName})`,
+          date: selectedDate,
+          time: activeTime,
+          durationMinutes: 30,
+          location: [activeJob?.name, jobAddress].filter(Boolean).join(" - "),
+          description: `Company: ${companyName}\nRequested by: ${foremanName}\nJobsite: ${activeJob?.name || "Active Site"}\nNotes: ${notes.trim() || "None"}`,
+          attendeeEmails: [foremanEmail, brokerEmail].filter(Boolean),
+          includeGoogleMeet: true,
+        })
+
+        if (meetRes.ok && meetRes.meetingLink) {
+          meetingLink = meetRes.meetingLink
+          googleEventId = meetRes.googleEventId || ""
+          googleHtmlLink = meetRes.htmlLink || ""
+          meetingProvider = "google_meet"
+        } else {
+          meetingProvider = "pending_google_meet"
+          meetError = meetRes.error || "Edge Function not deployed or Google OAuth error"
+          showToast(
+            isEs ? "Reunión guardada sin enlace Meet" : "Booked Without Google Meet Link",
+            meetError,
+            "warning"
+          )
+        }
+      }
 
       const created = await addSubmission({
         moduleType: "schedule_meeting",
@@ -254,12 +285,16 @@ export function ScheduleMeetingModule() {
           reason: selectedReason,
           reasonLabel: activeReasonObj?.label || selectedReason,
           meetingFormat: meetingType,
+          meetingProvider,
           date: selectedDate,
           time: activeTime,
           durationMinutes: 30,
           requestedBy: foremanName,
           jobAddress,
           meetingLink,
+          googleEventId,
+          googleHtmlLink,
+          meetError: meetError || undefined,
           bookingStatus: "confirmed",
           notes: notes.trim(),
         },
@@ -275,6 +310,9 @@ export function ScheduleMeetingModule() {
   }
 
   const handleCancelBooking = async (booking: SubmissionRecord) => {
+    if (booking.data?.googleEventId) {
+      await googleMeetService.cancelMeeting(String(booking.data.googleEventId))
+    }
     await updateSubmission(booking.id, {
       data: {
         bookingStatus: "cancelled",
@@ -380,7 +418,16 @@ export function ScheduleMeetingModule() {
                 rel="noopener noreferrer"
                 className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-background/90 border border-emerald-500/30 text-xs font-semibold text-primary hover:underline"
               >
-                <span className="truncate">{String(confirmedBooking.data.meetingLink)}</span>
+                <span className="flex items-center gap-2 min-w-0">
+                  <Video className="size-4 text-emerald-600 shrink-0" />
+                  <span className="truncate">
+                    {isGoogleMeetUrl(String(confirmedBooking.data.meetingLink))
+                      ? isEs
+                        ? "Unirse por Google Meet"
+                        : "Join Google Meet"
+                      : String(confirmedBooking.data.meetingLink)}
+                  </span>
+                </span>
                 <ExternalLink className="size-3.5 shrink-0" />
               </a>
             )}
@@ -449,7 +496,7 @@ export function ScheduleMeetingModule() {
             }`}
           >
             <Video className="size-4" />
-            <span>{isEs ? "Videollamada" : "Video Call"}</span>
+            <span>{isEs ? "Google Meet" : "Google Meet"}</span>
           </button>
           <button
             type="button"
@@ -658,7 +705,15 @@ export function ScheduleMeetingModule() {
                         className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-primary/30 bg-primary/5 text-[11px] font-semibold text-primary hover:bg-primary/10"
                       >
                         <Video className="size-3" />
-                        <span>{isEs ? "Unirse" : "Join"}</span>
+                        <span>
+                          {isGoogleMeetUrl(String(booking.data.meetingLink))
+                            ? isEs
+                              ? "Unirse (Meet)"
+                              : "Join Meet"
+                            : isEs
+                              ? "Unirse"
+                              : "Join"}
+                        </span>
                       </a>
                     )}
 

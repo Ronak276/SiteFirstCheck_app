@@ -284,7 +284,7 @@ export function generateMeetingEmailHTML(
   const format = submission.data?.meetingFormat || "virtual"
   const formatLabel =
     format === "virtual"
-      ? "Video Call (Live Meeting Link)"
+      ? "Google Meet (Live Video Call)"
       : format === "phone"
         ? "Direct Phone Consultation"
         : "In-Person (Jobsite / Office)"
@@ -330,7 +330,7 @@ export function generateMeetingEmailHTML(
                 <tr><td style="padding: 5px 0; color: #64748b;">Company</td><td style="padding: 5px 0; font-weight: 700;">${submission.companyName}</td></tr>
                 <tr><td style="padding: 5px 0; color: #64748b;">Requested By</td><td style="padding: 5px 0; font-weight: 700;">${submission.foremanName}${submission.foremanEmail ? ` (${submission.foremanEmail})` : ""}</td></tr>
                 <tr><td style="padding: 5px 0; color: #64748b;">Active Jobsite</td><td style="padding: 5px 0; font-weight: 700;">${submission.jobSiteName || "Assigned Project Site"}${jobAddress ? ` — ${jobAddress}` : ""}</td></tr>
-                ${meetingLink ? `<tr><td style="padding: 5px 0; color: #64748b;">Video Link</td><td style="padding: 5px 0;"><a href="${meetingLink}" style="color: #ea580c; font-weight: 700;">${meetingLink}</a></td></tr>` : ""}
+                ${meetingLink ? `<tr><td style="padding: 5px 0; color: #64748b;">Google Meet</td><td style="padding: 5px 0;"><a href="${meetingLink}" style="display:inline-block;padding:6px 12px;background:#1a73e8;color:#ffffff;border-radius:6px;font-weight:700;text-decoration:none;">Join Google Meet</a></td></tr>` : ""}
               </table>
               <div style="margin-top: 14px; padding: 12px 14px; background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 12px; color: #334155;">
                 <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">Agenda / Notes</div>

@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Search,
   X,
+  Video,
 } from "lucide-react"
 
 interface ModuleItem {
@@ -185,6 +186,17 @@ export function ModulesView() {
           icon: FileCheck,
           iconBg: "bg-emerald-500/10",
           iconColor: "text-emerald-600",
+        },
+        {
+          id: "schedule_meeting",
+          nameEn: "Schedule Agency Meeting",
+          nameEs: "Agendar Reunión (Google Meet)",
+          descEn: "Book a 1-on-1 broker consultation with automatic Google Meet link",
+          descEs: "Agenda una sesión 1-a-1 con enlace automático de Google Meet",
+          badge: "Google Meet",
+          icon: Video,
+          iconBg: "bg-sky-500/10",
+          iconColor: "text-sky-600",
         },
         {
           id: "faq_knowledge",
