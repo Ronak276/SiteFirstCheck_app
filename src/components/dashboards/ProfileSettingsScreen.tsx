@@ -25,6 +25,7 @@ import {
   Moon,
   Sun,
   HelpCircle,
+  Type,
 } from "lucide-react"
 
 export function ProfileSettingsScreen() {
@@ -36,6 +37,8 @@ export function ProfileSettingsScreen() {
     setLanguage,
     isDarkMode,
     toggleDarkMode,
+    fontSize,
+    setFontSize,
     isOnline,
     toggleOnlineStatus,
     pendingCount,
@@ -322,7 +325,50 @@ export function ProfileSettingsScreen() {
 
         <div className="h-px bg-border/60" />
 
-        {/* 3. Field Connectivity & Sync */}
+        {/* 3. App Text Size */}
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Type className="size-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-foreground leading-tight">
+                {language === "es" ? "Tamaño del texto" : "Text Size"}
+              </p>
+              <p className="text-[10.5px] text-muted-foreground truncate">
+                {language === "es" ? "Ajusta el texto de la aplicación" : "Adjust app text size"}
+              </p>
+            </div>
+          </div>
+
+          <div
+            role="group"
+            aria-label={language === "es" ? "Tamaño del texto" : "Text size"}
+            className="inline-flex shrink-0 rounded-xl border border-border/70 bg-muted/60 p-1"
+          >
+            {(["small", "medium", "large"] as const).map((size) => (
+              <button
+                key={size}
+                type="button"
+                aria-pressed={fontSize === size}
+                onClick={() => setFontSize(size)}
+                className={`min-h-8 rounded-lg px-2 text-[10px] font-bold capitalize transition-all ${
+                  fontSize === size
+                    ? "bg-primary text-white shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {language === "es"
+                  ? size === "small" ? "Pequeño" : size === "medium" ? "Mediano" : "Grande"
+                  : size}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="h-px bg-border/60" />
+
+        {/* 4. Field Connectivity & Sync */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${

@@ -28,6 +28,8 @@ import { getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
 import { store } from "@/store"
 import { fetchSiteV4State } from "@/store/checklistSlice"
 
+type AppFontSize = "small" | "medium" | "large"
+
 interface AppContextType {
   role: UserRole
   setRole: (role: UserRole) => void
@@ -120,6 +122,8 @@ interface AppContextType {
   setIsSettingsOpen: (open: boolean) => void
   isDarkMode: boolean
   toggleDarkMode: (enable?: boolean) => void
+  fontSize: AppFontSize
+  setFontSize: (fontSize: AppFontSize) => void
 
   // Voice Input Helper
   isVoiceModalOpen: boolean
@@ -175,6 +179,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [role, setRoleState] = useState<UserRole>(() => savedSession?.role || "foreman")
   const [language, setLanguage] = useState<Language>("en")
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
+  const [fontSize, setFontSize] = useState<AppFontSize>(() => {
+    try {
+      const savedFontSize = localStorage.getItem("service-safety:font-size")
+      if (savedFontSize === "small" || savedFontSize === "medium" || savedFontSize === "large") {
+        return savedFontSize
+      }
+    } catch {
+      console.warn("[AppContext] Unable to read saved font size preference.")
+    }
+    return "medium"
+  })
   const [companyName, setCompanyNameState] = useState<string>(() => savedSession?.companyName || "Titan Concrete & Masonry Contractors LLC")
   const [companyId, setCompanyId] = useState<string | null>(null)
   const [foremanName, setForemanNameState] = useState<string>(() => savedSession?.foremanName || "Carlos Vance")
@@ -288,6 +303,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.classList.remove("dark")
     }
   }, [isDarkMode])
+
+  useEffect(() => {
+    document.documentElement.dataset.fontSize = fontSize
+    try {
+      localStorage.setItem("service-safety:font-size", fontSize)
+    } catch {
+      console.warn("[AppContext] Unable to save font size preference.")
+    }
+  }, [fontSize])
 
   // Supabase Auth Session & Cloud Submissions Sync
   useEffect(() => {
@@ -1498,6 +1522,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIsSettingsOpen,
         isDarkMode,
         toggleDarkMode,
+        fontSize,
+        setFontSize,
         isVoiceModalOpen,
         voiceContextField,
         openVoiceModal,
