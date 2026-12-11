@@ -188,7 +188,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       console.warn("[AppContext] Unable to read saved font size preference.")
     }
-    return "medium"
+    return "large"
   })
   const [companyName, setCompanyNameState] = useState<string>(() => savedSession?.companyName || "Titan Concrete & Masonry Contractors LLC")
   const [companyId, setCompanyId] = useState<string | null>(null)
