@@ -1,6 +1,13 @@
 import { jsPDF } from "jspdf"
 import type { SubmissionRecord, JobSite, ChecklistItem, ToolboxTopicSection } from "@/types"
 import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
+import { deliverJsPdfDocument, type PdfActionResult } from "@/lib/pdfDelivery"
+import {
+  buildDvirPdfFromSubmission,
+  getDvirPdfFilename,
+} from "@/lib/equipmentInspectionPdfGenerator"
+
+export type { PdfActionResult }
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -431,7 +438,7 @@ export function buildCompliancePdfDoc(
 
     doc.setTextColor(15, 23, 42)
     // Wrap checkpoint label nicely
-    const label = item.labelEn || `Safety Checkpoint #${idx + 1}`
+    const label = item.labelEn || (item as unknown as { label?: string }).label || `Safety Checkpoint #${idx + 1}`
     const lines = doc.splitTextToSize(label, 335)
     doc.text(lines[0] || "", 140, y + 12)
 
@@ -586,7 +593,7 @@ export function buildCompliancePdfDoc(
       doc.text((item.category || "SAFETY").toUpperCase().slice(0, 14), 58, y2 + 12)
 
       doc.setTextColor(15, 23, 42)
-      const label = item.labelEn || `Safety Checkpoint #${idx + 11}`
+      const label = item.labelEn || (item as unknown as { label?: string }).label || `Safety Checkpoint #${idx + 11}`
       const lines = doc.splitTextToSize(label, 335)
       doc.text(lines[0] || "", 140, y2 + 12)
 
@@ -759,22 +766,19 @@ export async function downloadComplianceReportPDF(
   submission: SubmissionRecord,
   jobSite?: JobSite,
   foremanSignature?: string
-): Promise<void> {
+): Promise<PdfActionResult> {
+  if (submission.moduleType === "equipment_inspection") {
+    const dvirDoc = buildDvirPdfFromSubmission(submission, jobSite, foremanSignature)
+    const dvirFilename = getDvirPdfFilename(
+      submission.data?.unitNumber ? String(submission.data.unitNumber) : undefined
+    )
+    return deliverJsPdfDocument(dvirDoc, dvirFilename)
+  }
+
   const doc = buildCompliancePdfDoc(submission, jobSite, foremanSignature)
   const cleanId = (submission.id || String(Date.now())).replace(/[^a-zA-Z0-9_-]/g, "")
   const filename = `Signed_CalOSHA_Audit_${cleanId}.pdf`
-
-  // 1. Direct file download
-  doc.save(filename)
-
-  // 2. Open genuine PDF blob in browser tab (PDF.js / native PDF reader)
-  try {
-    const pdfBlob = doc.output("blob")
-    const blobUrl = URL.createObjectURL(pdfBlob)
-    window.open(blobUrl, "_blank")
-  } catch (err) {
-    console.warn("Could not open PDF in new tab:", err)
-  }
+  return deliverJsPdfDocument(doc, filename)
 }
 
 /**
@@ -784,8 +788,8 @@ export function openReportPrintPreview(
   submission: SubmissionRecord,
   jobSite?: JobSite,
   foremanSignature?: string
-): void {
-  downloadComplianceReportPDF(submission, jobSite, foremanSignature)
+): Promise<PdfActionResult> {
+  return downloadComplianceReportPDF(submission, jobSite, foremanSignature)
 }
 
 /**

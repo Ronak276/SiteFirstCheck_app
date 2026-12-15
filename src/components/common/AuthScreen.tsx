@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { authService } from "@/services/authService"
 import { supabase } from "@/lib/supabase"
+import { validateEmailAddress } from "@/lib/utils"
 
 interface AuthScreenProps {
   onSuccess?: () => void
@@ -39,12 +40,22 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
   // Sign In inputs
   const [loginEmail, setLoginEmail] = React.useState("")
+  const [loginEmailTouched, setLoginEmailTouched] = React.useState(false)
   const [loginPassword, setLoginPassword] = React.useState("")
   const [rememberMe, setRememberMe] = React.useState(true)
 
   // Forgot password inputs
   const [forgotEmail, setForgotEmail] = React.useState("")
+  const [forgotEmailTouched, setForgotEmailTouched] = React.useState(false)
   const [isForgotSuccess, setIsForgotSuccess] = React.useState(false)
+
+  const emailFieldLabel = language === "es" ? "correo electrónico" : "email"
+  const loginEmailValidation = validateEmailAddress(loginEmail, emailFieldLabel, language, true)
+  const showLoginEmailError =
+    Boolean(loginEmailValidation) && (loginEmailTouched || loginEmail.trim().length > 0)
+  const forgotEmailValidation = validateEmailAddress(forgotEmail, emailFieldLabel, language, true)
+  const showForgotEmailError =
+    Boolean(forgotEmailValidation) && (forgotEmailTouched || forgotEmail.trim().length > 0)
 
   // Update password inputs (after clicking email reset link)
   const [newPassword, setNewPassword] = React.useState("")
@@ -75,10 +86,19 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setLoginEmailTouched(true)
     if (!loginEmail.trim()) {
       showToast(
         language === "es" ? "Correo Requerido" : "Email Required",
         language === "es" ? "Por favor ingresa tu correo corporativo" : "Please enter your registered email address",
+        "warning"
+      )
+      return
+    }
+    if (loginEmailValidation) {
+      showToast(
+        language === "es" ? "Correo Inválido" : "Invalid Email",
+        loginEmailValidation,
         "warning"
       )
       return
@@ -112,10 +132,19 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
   const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setForgotEmailTouched(true)
     if (!forgotEmail.trim()) {
       showToast(
         language === "es" ? "Correo Requerido" : "Email Required",
         language === "es" ? "Por favor ingresa tu correo registrado" : "Please enter your registered email address",
+        "warning"
+      )
+      return
+    }
+    if (forgotEmailValidation) {
+      showToast(
+        language === "es" ? "Correo Inválido" : "Invalid Email",
+        forgotEmailValidation,
         "warning"
       )
       return
@@ -297,7 +326,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
         {/* ================= SIGN IN FORM ================= */}
         {mode === "signin" && (
-          <form onSubmit={handleSignInSubmit} className="space-y-4">
+          <form onSubmit={handleSignInSubmit} noValidate className="space-y-4">
             <div className="space-y-3">
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
@@ -309,11 +338,24 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                     type="email"
                     required
                     value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
+                    aria-invalid={showLoginEmailError}
+                    onChange={(e) => {
+                      setLoginEmail(e.target.value)
+                      if (!loginEmailTouched) setLoginEmailTouched(true)
+                      if (authErrorMessage) setAuthErrorMessage("")
+                    }}
+                    onBlur={() => setLoginEmailTouched(true)}
                     placeholder={language === "es" ? "nombre@empresa.com" : "name@company.com"}
-                    className="pl-10 h-11 text-xs rounded-xl border-border/80 bg-background"
+                    className={`pl-10 h-11 text-xs rounded-xl border-border/80 bg-background ${
+                      showLoginEmailError ? "border-destructive focus-visible:ring-destructive/30" : ""
+                    }`}
                   />
                 </div>
+                {showLoginEmailError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                    {loginEmailValidation}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -356,6 +398,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                   type="button"
                   onClick={() => {
                     setForgotEmail(loginEmail)
+                    setForgotEmailTouched(false)
                     setIsForgotSuccess(false)
                     setMode("forgot")
                   }}
@@ -393,7 +436,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
         {/* ================= FORGOT PASSWORD FORM ================= */}
         {mode === "forgot" && (
-          <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
+          <form onSubmit={handleForgotPasswordSubmit} noValidate className="space-y-4">
             {isForgotSuccess ? (
               <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-2.5">
                 <div className="size-10 rounded-full bg-emerald-500/20 text-emerald-600 flex items-center justify-center mx-auto">
@@ -427,11 +470,23 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                       type="email"
                       required
                       value={forgotEmail}
-                      onChange={(e) => setForgotEmail(e.target.value)}
+                      aria-invalid={showForgotEmailError}
+                      onChange={(e) => {
+                        setForgotEmail(e.target.value)
+                        if (!forgotEmailTouched) setForgotEmailTouched(true)
+                      }}
+                      onBlur={() => setForgotEmailTouched(true)}
                       placeholder={language === "es" ? "nombre@empresa.com" : "name@company.com"}
-                      className="pl-10 h-11 text-xs rounded-xl border-border/80 bg-background"
+                      className={`pl-10 h-11 text-xs rounded-xl border-border/80 bg-background ${
+                        showForgotEmailError ? "border-destructive focus-visible:ring-destructive/30" : ""
+                      }`}
                     />
                   </div>
+                  {showForgotEmailError && (
+                    <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                      {forgotEmailValidation}
+                    </p>
+                  )}
                 </div>
 
                 <Button

@@ -221,7 +221,7 @@ export function SyncQueueScreen() {
                           if (item.moduleType === "daily_checklist") {
                             navigate("/modules/daily-checklist?resumeDraft=true")
                           } else if (item.moduleType === "toolbox_talk") {
-                            navigate("/modules/toolbox-talk")
+                            navigate(`/modules/toolbox-talk?draftId=${encodeURIComponent(item.id)}`)
                           }
                         }}
                         className="text-xs h-7 gap-1 bg-primary text-primary-foreground font-bold hover:bg-primary/90 shrink-0 cursor-pointer"

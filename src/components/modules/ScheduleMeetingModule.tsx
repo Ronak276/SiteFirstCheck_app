@@ -3,6 +3,7 @@ import { useApp } from "@/context/AppContext"
 import { submissionsService } from "@/services/submissionsService"
 import { googleMeetService, isGoogleMeetUrl } from "@/services/googleMeetService"
 import { downloadMeetingIcs, parseMeetingDateTime } from "@/lib/icsGenerator"
+import { validateDescriptiveText } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -85,6 +86,7 @@ export function ScheduleMeetingModule() {
   const [selectedDate, setSelectedDate] = React.useState(() => getNextBusinessDateIso(1))
   const [selectedTime, setSelectedTime] = React.useState<string>("09:30 AM")
   const [notes, setNotes] = React.useState("")
+  const [notesError, setNotesError] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isSyncingSlots, setIsSyncingSlots] = React.useState(false)
   const [cloudMeetings, setCloudMeetings] = React.useState<SubmissionRecord[]>([])
@@ -201,6 +203,11 @@ export function ScheduleMeetingModule() {
     })
   }
 
+  const validateNotes = (value: string): string => {
+    const label = isEs ? "la agenda o notas" : "Agenda / Notes"
+    return validateDescriptiveText(value, label, language, 3, false) || ""
+  }
+
   const handleSubmit = async () => {
     if (!selectedDate || selectedDate < todayIso) {
       showToast(
@@ -215,6 +222,17 @@ export function ScheduleMeetingModule() {
       showToast(
         isEs ? "Horario No Disponible" : "Slot Unavailable",
         isEs ? "Por favor selecciona un horario disponible." : "Please select an available time slot.",
+        "warning"
+      )
+      return
+    }
+
+    const agendaNotesError = validateNotes(notes)
+    setNotesError(agendaNotesError)
+    if (agendaNotesError) {
+      showToast(
+        isEs ? "Notas Inválidas" : "Invalid Agenda / Notes",
+        agendaNotesError,
         "warning"
       )
       return
@@ -303,6 +321,7 @@ export function ScheduleMeetingModule() {
 
       setConfirmedBooking(created)
       setNotes("")
+      setNotesError("")
       await loadLiveAvailability()
     } finally {
       setIsSubmitting(false)
@@ -616,15 +635,25 @@ export function ScheduleMeetingModule() {
             </label>
             <Textarea
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) => {
+                const nextNotes = e.target.value
+                setNotes(nextNotes)
+                setNotesError(validateNotes(nextNotes))
+              }}
+              aria-invalid={Boolean(notesError)}
               placeholder={
                 isEs
                   ? "Comparte temas a revisar, números de póliza o preguntas para John Grace..."
                   : "Share agenda topics, policy numbers, or specific questions for John Grace..."
               }
-              className="text-xs"
+              className={`text-xs ${notesError ? "border-destructive focus-visible:ring-destructive" : ""}`}
               rows={2}
             />
+            {notesError && (
+              <p className="text-[11px] font-medium text-destructive mt-1">
+                {notesError}
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>

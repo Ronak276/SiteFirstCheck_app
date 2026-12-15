@@ -63,6 +63,7 @@ export function AddEquipmentModule() {
   const [platePhotoName, setPlatePhotoName] = React.useState<string>("")
   const [platePhotoSize, setPlatePhotoSize] = React.useState<string>("")
   const [isProcessingPlate, setIsProcessingPlate] = React.useState<boolean>(false)
+  const [plateEvidenceError, setPlateEvidenceError] = React.useState<string>("")
 
   const [deliveryPhotoUri, setDeliveryPhotoUri] = React.useState<string | null>(null)
   const [deliveryPhotoName, setDeliveryPhotoName] = React.useState<string>("Delivery_Condition_CAT289.jpg")
@@ -72,9 +73,11 @@ export function AddEquipmentModule() {
   // Photo Zoom Preview Modal State
   const [enlargedPhoto, setEnlargedPhoto] = React.useState<{ uri: string; title: string } | null>(null)
 
-  // File Input References
+  // File Input References (separate Camera vs File Manager / Gallery inputs)
   const plateInputRef = React.useRef<HTMLInputElement | null>(null)
+  const plateFileInputRef = React.useRef<HTMLInputElement | null>(null)
   const deliveryInputRef = React.useRef<HTMLInputElement | null>(null)
+  const [showPlateSourcePicker, setShowPlateSourcePicker] = React.useState(false)
 
   // Mandatory Exhibit A8 Compliance Checkbox State
   const [isDisclaimerChecked, setIsDisclaimerChecked] = React.useState(false)
@@ -147,6 +150,7 @@ export function AddEquipmentModule() {
       }
 
       setPlatePhotoUri(finalUri)
+      setPlateEvidenceError("")
       showToast("Plate Photo Attached", `Attached ${file.name} as verified machine proof`, "success")
     } catch (err) {
       console.error("[AddEquipmentModule] Photo processing error:", err)
@@ -154,6 +158,7 @@ export function AddEquipmentModule() {
     } finally {
       setIsProcessingPlate(false)
       if (plateInputRef.current) plateInputRef.current.value = ""
+      if (plateFileInputRef.current) plateFileInputRef.current.value = ""
     }
   }
 
@@ -211,8 +216,30 @@ export function AddEquipmentModule() {
   }, [year, maxValidYear])
   const showYearError = Boolean(yearValidation) && (yearTouched || year.trim().length > 0)
 
+  const ensurePlateEvidence = (): boolean => {
+    if (platePhotoUri) {
+      setPlateEvidenceError("")
+      return true
+    }
+    const msg =
+      language === "es"
+        ? "Debe subir una foto de la placa VIN / número de serie antes de continuar o enviar."
+        : "Please upload VIN / Serial Data Plate Evidence before continuing or submitting."
+    setPlateEvidenceError(msg)
+    showToast(
+      language === "es" ? "Evidencia Requerida" : "VIN / Serial Photo Required",
+      msg,
+      "error"
+    )
+    return false
+  }
+
   // Final Submission Handler
   const handleSubmit = async () => {
+    if (!ensurePlateEvidence()) {
+      setCurrentStep(1)
+      return
+    }
     if (yearValidation) {
       setYearTouched(true)
       setCurrentStep(2)
@@ -247,8 +274,8 @@ export function AddEquipmentModule() {
         foremanName: foremanName || "Site Foreman",
         foremanEmail: foremanEmail || "foreman@example.com",
         disclaimerAcknowledged: true,
-        platePhotoUri: platePhotoUri || "photo_plate_cat289.jpg",
-        deliveryPhotoUri: deliveryPhotoUri || "Delivery_Condition_CAT289.jpg",
+        platePhotoUri: platePhotoUri || "",
+        deliveryPhotoUri: deliveryPhotoUri || "",
       })
 
       if (res.equipment) {
@@ -328,7 +355,13 @@ export function AddEquipmentModule() {
           {/* Step 2 Pill */}
           <button
             type="button"
-            onClick={() => setCurrentStep(2)}
+            onClick={() => {
+              if (!ensurePlateEvidence()) {
+                setCurrentStep(1)
+                return
+              }
+              setCurrentStep(2)
+            }}
             className={`py-2 px-2 rounded-xl flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer ${
               currentStep === 2
                 ? "bg-primary text-white shadow-xs font-black"
@@ -349,6 +382,10 @@ export function AddEquipmentModule() {
           <button
             type="button"
             onClick={() => {
+              if (!ensurePlateEvidence()) {
+                setCurrentStep(1)
+                return
+              }
               if (!canProceedFromStep2) {
                 setYearTouched(true)
                 if (yearValidation) {
@@ -406,12 +443,19 @@ export function AddEquipmentModule() {
         </div>
       </div>
 
-      {/* Hidden File Inputs for Native Camera / File Selection */}
+      {/* Hidden File Inputs for Native Camera & File Manager / Gallery Selection */}
       <input
         type="file"
         ref={plateInputRef}
         accept="image/*"
         capture="environment"
+        onChange={handlePlatePhotoChange}
+        className="hidden"
+      />
+      <input
+        type="file"
+        ref={plateFileInputRef}
+        accept="image/*"
         onChange={handlePlatePhotoChange}
         className="hidden"
       />
@@ -445,27 +489,73 @@ export function AddEquipmentModule() {
               </Badge>
             </div>
 
-            {/* Real Camera / File Upload Box */}
+            {/* Real Camera / File Manager Upload Box */}
             {!platePhotoUri ? (
-              <div
-                onClick={() => plateInputRef.current?.click()}
-                className="relative rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 p-6 flex flex-col items-center justify-center text-center cursor-pointer shadow-2xs group transition-all active:scale-[0.99]"
-              >
-                <div className="size-12 rounded-2xl bg-primary flex items-center justify-center text-white mb-2.5 shadow-xs group-hover:scale-105 transition-transform">
-                  <Camera className="size-6" />
-                </div>
-                <h4 className="text-xs font-bold text-foreground leading-snug flex items-center gap-1.5">
-                  <span>Take Photo of Data Plate or Stamping</span>
-                  <Upload className="size-3 text-primary" />
-                </h4>
-                <p className="text-[10.5px] text-muted-foreground mt-1 max-w-xs leading-relaxed">
-                  Tap to open camera or upload serial plate image from device.
-                </p>
-                {isProcessingPlate && (
-                  <div className="flex items-center gap-1.5 text-xs text-primary font-bold mt-2">
-                    <RefreshCw className="size-3.5 animate-spin" />
-                    <span>Processing photo...</span>
+              <div className="space-y-1.5">
+                <div
+                  onClick={() => setShowPlateSourcePicker(true)}
+                  className={`relative rounded-2xl border-2 border-dashed p-5 flex flex-col items-center justify-center text-center cursor-pointer shadow-2xs group transition-all ${
+                    plateEvidenceError
+                      ? "border-destructive bg-destructive/5 hover:bg-destructive/10"
+                      : "border-primary/40 bg-primary/5 hover:bg-primary/10"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setShowPlateSourcePicker(true)
+                    }}
+                    aria-label="Choose camera or file manager to upload photo"
+                    className="size-12 rounded-2xl bg-primary flex items-center justify-center text-white mb-2.5 shadow-xs group-hover:scale-105 transition-transform cursor-pointer"
+                  >
+                    <Camera className="size-6" />
+                  </button>
+                  <h4 className="text-xs font-bold text-foreground leading-snug flex items-center gap-1.5">
+                    <span>Take Photo of Data Plate or Upload File</span>
+                    <Upload className="size-3 text-primary" />
+                  </h4>
+                  <p className="text-[10.5px] text-muted-foreground mt-1 max-w-xs leading-relaxed">
+                    Capture using camera or select an existing photo from File Manager / Gallery.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      type="button"
+                      size="xs"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        plateInputRef.current?.click()
+                      }}
+                      className="h-8 px-3 rounded-xl text-[11px] font-bold gap-1.5 bg-primary text-white hover:bg-primary/90 cursor-pointer"
+                    >
+                      <Camera className="size-3.5" />
+                      <span>Use Camera</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        plateFileInputRef.current?.click()
+                      }}
+                      className="h-8 px-3 rounded-xl text-[11px] font-bold gap-1.5 bg-background border-border hover:bg-muted text-foreground cursor-pointer"
+                    >
+                      <Upload className="size-3.5 text-primary" />
+                      <span>File Manager / Gallery</span>
+                    </Button>
                   </div>
+                  {isProcessingPlate && (
+                    <div className="flex items-center gap-1.5 text-xs text-primary font-bold mt-2">
+                      <RefreshCw className="size-3.5 animate-spin" />
+                      <span>Processing photo...</span>
+                    </div>
+                  )}
+                </div>
+                {plateEvidenceError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive px-1">
+                    {plateEvidenceError}
+                  </p>
                 )}
               </div>
             ) : (
@@ -511,8 +601,8 @@ export function AddEquipmentModule() {
                       type="button"
                       size="xs"
                       variant="outline"
-                      onClick={() => plateInputRef.current?.click()}
-                      className="h-8 px-2.5 text-xs font-semibold gap-1 rounded-xl"
+                      onClick={() => setShowPlateSourcePicker(true)}
+                      className="h-8 px-2.5 text-xs font-semibold gap-1 rounded-xl cursor-pointer"
                       title="Retake or replace photo"
                     >
                       <Camera className="size-3 text-muted-foreground" />
@@ -553,7 +643,10 @@ export function AddEquipmentModule() {
           <div className="pt-2">
             <Button
               type="button"
-              onClick={() => setCurrentStep(2)}
+              onClick={() => {
+                if (!ensurePlateEvidence()) return
+                setCurrentStep(2)
+              }}
               className="w-full h-12 text-xs font-black shadow-sm gap-2 rounded-2xl bg-primary hover:bg-primary/90 text-white cursor-pointer active:scale-[0.98] transition-all"
             >
               <span>Continue to Specifications</span>
@@ -889,6 +982,62 @@ export function AddEquipmentModule() {
               <Badge className="bg-emerald-600 text-white text-[9.5px] font-bold px-2 py-0.5 group-hover:scale-105 transition-transform">
                 Launch 9-Point Check
               </Badge>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Photo Source Chooser Modal (Camera vs File Manager / Gallery) */}
+      {showPlateSourcePicker && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 animate-in fade-in"
+          onClick={() => setShowPlateSourcePicker(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl border border-border bg-card p-5 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="text-sm font-black text-foreground">Upload VIN / Serial Photo</h4>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Choose how you want to add the data plate image.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPlateSourcePicker(false)}
+                className="p-1.5 rounded-full text-muted-foreground hover:bg-muted cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <Button
+                type="button"
+                onClick={() => {
+                  setShowPlateSourcePicker(false)
+                  plateInputRef.current?.click()
+                }}
+                className="w-full h-11 rounded-2xl text-xs font-bold gap-2 justify-start px-4 bg-primary text-white hover:bg-primary/90 cursor-pointer"
+              >
+                <Camera className="size-4" />
+                <span>Take Photo Using Camera</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowPlateSourcePicker(false)
+                  plateFileInputRef.current?.click()
+                }}
+                className="w-full h-11 rounded-2xl text-xs font-bold gap-2 justify-start px-4 border-border hover:bg-muted text-foreground cursor-pointer"
+              >
+                <Upload className="size-4 text-primary" />
+                <span>Upload from File Manager / Gallery</span>
+              </Button>
             </div>
           </div>
         </div>

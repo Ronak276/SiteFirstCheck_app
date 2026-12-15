@@ -1,4 +1,5 @@
 import { buildCompliancePdfDoc } from "@/lib/pdfGenerator"
+import { buildDvirPdfFromSubmission } from "@/lib/equipmentInspectionPdfGenerator"
 import { createMeetingIcsBase64 } from "@/lib/icsGenerator"
 import type { SubCoiExpiryInfo } from "@/lib/subcontractorCoiUtils"
 import type { SubmissionRecord, ChecklistItem, JobSite } from "@/types"
@@ -267,7 +268,10 @@ export function createAuditPdfBase64(
   submission: SubmissionRecord,
   jobSite?: JobSite
 ): string {
-  const doc = buildCompliancePdfDoc(submission, jobSite)
+  const doc =
+    submission.moduleType === "equipment_inspection"
+      ? buildDvirPdfFromSubmission(submission, jobSite)
+      : buildCompliancePdfDoc(submission, jobSite)
   return doc.output("datauristring").split(",")[1]
 }
 
@@ -352,6 +356,40 @@ export function generateMeetingEmailHTML(
 `
 }
 
+const EMAIL_ENDPOINT = import.meta.env.VITE_EMAIL_API_URL || "/api/send-email"
+
+async function postEmailRequest(
+  payload: Record<string, unknown>,
+  logPrefix: string
+): Promise<boolean> {
+  const response = await fetch(EMAIL_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+
+  const rawText = await response.text()
+  let parsed: { success?: boolean; error?: string; message?: string } | null = null
+  if (rawText) {
+    try {
+      parsed = JSON.parse(rawText) as { success?: boolean; error?: string; message?: string }
+    } catch {
+      parsed = null
+    }
+  }
+
+  if (!response.ok) {
+    console.error(
+      `${logPrefix} HTTP ${response.status} from ${EMAIL_ENDPOINT}:`,
+      parsed?.error || rawText || response.statusText
+    )
+    return false
+  }
+
+  console.log(`${logPrefix} Server response:`, parsed ?? rawText)
+  return parsed?.success === true
+}
+
 /**
  * Dispatches a real branded email with attached PDF (or .ics invite for meetings) to recipients
  */
@@ -405,10 +443,8 @@ export async function sendBrandedAuditEmail(
         )
       )
 
-      const response = await fetch("/api/send-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      return await postEmailRequest(
+        {
           to: recipients,
           cc: ccList.length > 0 ? ccList : undefined,
           subject: `[MEETING INVITE] ${reasonLabel} • ${dateStr} @ ${timeStr}`,
@@ -421,21 +457,16 @@ export async function sendBrandedAuditEmail(
               contentType: "text/calendar; charset=utf-8; method=REQUEST",
             },
           ],
-        }),
-      })
-
-      const resData = await response.json()
-      console.log("[sendBrandedAuditEmail] Meeting invite response:", resData)
-      return resData.success === true
+        },
+        "[sendBrandedAuditEmail]"
+      )
     }
 
     const html = generateBrandedAuditEmailHTML(submission, jobSite)
     const pdfBase64 = createAuditPdfBase64(submission, jobSite)
 
-    const response = await fetch("/api/send-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    return await postEmailRequest(
+      {
         to: recipients,
         cc: ["service@reliableriskmgmt.com"],
         subject: `[SAFETY COMPLIANCE] ${cleanTitle}`,
@@ -448,12 +479,9 @@ export async function sendBrandedAuditEmail(
             contentType: "application/pdf",
           },
         ],
-      }),
-    })
-
-    const resData = await response.json()
-    console.log("[sendBrandedAuditEmail] Server response:", resData)
-    return resData.success === true
+      },
+      "[sendBrandedAuditEmail]"
+    )
   } catch (err) {
     console.error("[sendBrandedAuditEmail] Failed to send branded email with PDF:", err)
     return false
@@ -522,18 +550,14 @@ export async function sendSubcontractorCoiExpiryAlert(
 </body>
 </html>`
 
-    const response = await fetch("/api/send-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    return await postEmailRequest(
+      {
         to: cleanRecipients,
         subject,
         html,
-      }),
-    })
-
-    const resData = await response.json()
-    return resData.success === true
+      },
+      "[sendSubcontractorCoiExpiryAlert]"
+    )
   } catch (err) {
     console.error("[sendSubcontractorCoiExpiryAlert] Failed:", err)
     return false

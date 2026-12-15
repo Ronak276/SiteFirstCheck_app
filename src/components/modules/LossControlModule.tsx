@@ -6,11 +6,19 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
+import { validateDescriptiveText, validatePersonName } from "@/lib/utils"
 import {
   ArrowLeft,
   Send,
   Shield,
 } from "lucide-react"
+
+const VALID_TIME_REGEX = /^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/i
+
+function toLocalDateIso(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
 
 export function LossControlModule() {
   const {
@@ -18,25 +26,124 @@ export function LossControlModule() {
     activeJob,
     brokerEmail,
     addSubmission,
+    showToast,
     language,
   } = useApp()
 
-  const [requestedDate, setRequestedDate] = React.useState(
-    new Date(Date.now() + 86400000 * 3).toISOString().split("T")[0]
-  )
+  const todayIso = toLocalDateIso(new Date())
+
+  const [requestedDate, setRequestedDate] = React.useState(() => {
+    const d = new Date()
+    d.setDate(d.getDate() + 3)
+    return toLocalDateIso(d)
+  })
+  const [dateError, setDateError] = React.useState("")
   const [preferredTime, setPreferredTime] = React.useState("09:00 AM")
+  const [timeError, setTimeError] = React.useState("")
   const [focusArea, setFocusArea] = React.useState("Shoring & High-Rise Edge Fall Protection Audit")
+  const [focusAreaError, setFocusAreaError] = React.useState("")
   const [jobScope, setJobScope] = React.useState(
     "Active level 4 concrete slab placement, rebar tying, and post-tension cable install."
   )
+  const [jobScopeError, setJobScopeError] = React.useState("")
   const [attendeeName, setAttendeeName] = React.useState(activeJob.superintendent)
+  const [attendeeNameError, setAttendeeNameError] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   React.useEffect(() => {
     setAttendeeName(activeJob.superintendent || "")
+    setAttendeeNameError("")
   }, [activeJob?.id])
 
+  const validateVisitDate = (value: string): string => {
+    if (!value) {
+      return language === "es"
+        ? "La fecha preferida de visita es obligatoria."
+        : "Preferred visit date is required."
+    }
+    if (value < todayIso) {
+      return language === "es"
+        ? "No se pueden seleccionar fechas pasadas. Elija hoy o una fecha futura."
+        : "Past dates are not allowed. Please select today or a future date."
+    }
+    return ""
+  }
+
+  const validatePreferredTime = (value: string): string => {
+    const trimmed = value.trim()
+    if (!trimmed) {
+      return language === "es"
+        ? "La hora preferida es obligatoria (ej., 09:00 AM)."
+        : "Preferred time window is required (e.g., 09:00 AM)."
+    }
+    if (!VALID_TIME_REGEX.test(trimmed)) {
+      return language === "es"
+        ? "Ingrese una hora válida en formato HH:MM AM/PM (ej., 09:00 AM)."
+        : "Enter a valid time in HH:MM AM/PM format (e.g., 09:00 AM)."
+    }
+    return ""
+  }
+
+  const validateFocusArea = (value: string): string => {
+    const label = language === "es" ? "el enfoque de auditoría" : "Audit Focus"
+    return validateDescriptiveText(value, label, language, 3) || ""
+  }
+
+  const validateJobScope = (value: string): string => {
+    const label = language === "es" ? "la actividad o alcance en obra" : "Jobsite Activity / Scope"
+    return validateDescriptiveText(value, label, language, 5) || ""
+  }
+
+  const validateSiteContact = (value: string): string => {
+    const label = language === "es" ? "Contacto en Sitio" : "Site Contact"
+    return validatePersonName(value, label, language, true) || ""
+  }
+
   const handleSubmit = async () => {
+    const visitDateError = validateVisitDate(requestedDate)
+    const preferredTimeError = validatePreferredTime(preferredTime)
+    const auditFocusError = validateFocusArea(focusArea)
+    const scopeError = validateJobScope(jobScope)
+    const siteContactError = validateSiteContact(attendeeName)
+
+    setDateError(visitDateError)
+    setTimeError(preferredTimeError)
+    setFocusAreaError(auditFocusError)
+    setJobScopeError(scopeError)
+    setAttendeeNameError(siteContactError)
+
+    const firstFailure = [
+      {
+        error: visitDateError,
+        title: language === "es" ? "Fecha Inválida" : "Invalid Visit Date",
+      },
+      {
+        error: preferredTimeError,
+        title: language === "es" ? "Hora Inválida" : "Invalid Time Window",
+      },
+      {
+        error: auditFocusError,
+        title: language === "es" ? "Enfoque Inválido" : "Invalid Audit Focus",
+      },
+      {
+        error: scopeError,
+        title: language === "es" ? "Alcance Inválido" : "Invalid Jobsite Activity",
+      },
+      {
+        error: siteContactError,
+        title: language === "es" ? "Contacto Inválido" : "Invalid Site Contact",
+      },
+    ].find((entry) => Boolean(entry.error))
+
+    if (firstFailure) {
+      showToast(firstFailure.title, firstFailure.error, "error")
+      return
+    }
+
+    const normalizedTime = preferredTime
+      .trim()
+      .replace(/\s*(am|pm)$/i, (_, meridiem: string) => ` ${meridiem.toUpperCase()}`)
+
     setIsSubmitting(true)
     await addSubmission({
       moduleType: "loss_control",
@@ -44,11 +151,11 @@ export function LossControlModule() {
       data: {
         projectName: activeJob.name,
         address: `${activeJob.address}, ${activeJob.cityStateZip}`,
-        superintendent: attendeeName,
+        superintendent: attendeeName.trim(),
         requestedDate,
-        preferredTime,
-        focusArea,
-        jobScope,
+        preferredTime: normalizedTime,
+        focusArea: focusArea.trim(),
+        jobScope: jobScope.trim(),
       },
       recipients: ["losscontrol@reliableriskmgmt.com", brokerEmail],
     })
@@ -106,10 +213,21 @@ export function LossControlModule() {
                 </label>
                 <Input
                   type="date"
+                  min={todayIso}
                   value={requestedDate}
-                  onChange={(e) => setRequestedDate(e.target.value)}
-                  className="text-xs"
+                  onChange={(e) => {
+                    const nextDate = e.target.value
+                    setRequestedDate(nextDate)
+                    setDateError(validateVisitDate(nextDate))
+                  }}
+                  aria-invalid={Boolean(dateError)}
+                  className={`text-xs ${dateError ? "border-destructive focus-visible:ring-destructive" : ""}`}
                 />
+                {dateError && (
+                  <p className="text-[11px] font-medium text-destructive mt-1">
+                    {dateError}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
@@ -117,9 +235,20 @@ export function LossControlModule() {
                 </label>
                 <Input
                   value={preferredTime}
-                  onChange={(e) => setPreferredTime(e.target.value)}
-                  className="text-xs"
+                  onChange={(e) => {
+                    const nextTime = e.target.value
+                    setPreferredTime(nextTime)
+                    setTimeError(validatePreferredTime(nextTime))
+                  }}
+                  placeholder="09:00 AM"
+                  aria-invalid={Boolean(timeError)}
+                  className={`text-xs ${timeError ? "border-destructive focus-visible:ring-destructive" : ""}`}
                 />
+                {timeError && (
+                  <p className="text-[11px] font-medium text-destructive mt-1">
+                    {timeError}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -129,10 +258,20 @@ export function LossControlModule() {
               </label>
               <Input
                 value={focusArea}
-                onChange={(e) => setFocusArea(e.target.value)}
-                className="text-xs"
+                onChange={(e) => {
+                  const nextFocus = e.target.value
+                  setFocusArea(nextFocus)
+                  setFocusAreaError(validateFocusArea(nextFocus))
+                }}
+                aria-invalid={Boolean(focusAreaError)}
+                className={`text-xs ${focusAreaError ? "border-destructive focus-visible:ring-destructive" : ""}`}
                 placeholder="e.g. Scaffolding, Trenching, Crane Rigging"
               />
+              {focusAreaError && (
+                <p className="text-[11px] font-medium text-destructive mt-1">
+                  {focusAreaError}
+                </p>
+              )}
             </div>
 
             <div>
@@ -141,10 +280,21 @@ export function LossControlModule() {
               </label>
               <Textarea
                 value={jobScope}
-                onChange={(e) => setJobScope(e.target.value)}
-                className="text-xs"
+                onChange={(e) => {
+                  const nextScope = e.target.value
+                  setJobScope(nextScope)
+                  setJobScopeError(validateJobScope(nextScope))
+                }}
+                aria-invalid={Boolean(jobScopeError)}
+                className={`text-xs ${jobScopeError ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                placeholder="e.g. Level 4 concrete slab placement, rebar tying, and post-tension install"
                 rows={3}
               />
+              {jobScopeError && (
+                <p className="text-[11px] font-medium text-destructive mt-1">
+                  {jobScopeError}
+                </p>
+              )}
             </div>
 
             <div>
@@ -153,9 +303,20 @@ export function LossControlModule() {
               </label>
               <Input
                 value={attendeeName}
-                onChange={(e) => setAttendeeName(e.target.value)}
-                className="text-xs"
+                onChange={(e) => {
+                  const nextContact = e.target.value
+                  setAttendeeName(nextContact)
+                  setAttendeeNameError(validateSiteContact(nextContact))
+                }}
+                aria-invalid={Boolean(attendeeNameError)}
+                className={`text-xs ${attendeeNameError ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                placeholder="e.g. Elena Rossi"
               />
+              {attendeeNameError && (
+                <p className="text-[11px] font-medium text-destructive mt-1">
+                  {attendeeNameError}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>

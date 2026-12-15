@@ -53,7 +53,8 @@ export function EquipmentInspectionModule() {
 
   const [selectedUnitId, setSelectedUnitId] = React.useState(equipmentFleet[0]?.id || "")
   const [isUnitDropdownOpen, setIsUnitDropdownOpen] = React.useState(false)
-  const [currentHoursMiles, setCurrentHoursMiles] = React.useState("1,420 Hours")
+  const [currentHoursMiles, setCurrentHoursMiles] = React.useState("1420")
+  const [hoursMilesError, setHoursMilesError] = React.useState("")
 
   const defaultInspectionItems: InspectionCheckItem[] = [
     { id: "ei-1", label: "Tires, Tracks, Wheels & Lug Nuts condition", status: "pass", notes: "" },
@@ -161,9 +162,26 @@ export function EquipmentInspectionModule() {
 
   const hasDefects = items.some((i) => i.status === "fail")
 
+  const validateHoursMiles = (value: string): string => {
+    const trimmed = value.trim()
+    if (!trimmed) {
+      return language === "es"
+        ? "Ingrese las horas de operación o lectura del odómetro."
+        : "Please record machine hours or mileage before submitting."
+    }
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+      return language === "es"
+        ? "Solo se permiten valores numéricos válidos (ej. 1420 o 1420.5)."
+        : "Only valid numeric values are allowed (e.g. 1420 or 1420.5)."
+    }
+    return ""
+  }
+
   const handleSubmit = async () => {
-    if (!currentHoursMiles.trim()) {
-      showToast("Operating Meter Required", "Please record machine hours or mileage before submitting.", "warning")
+    const meterError = validateHoursMiles(currentHoursMiles)
+    setHoursMilesError(meterError)
+    if (meterError) {
+      showToast("Operating Meter Required", meterError, "warning")
       return
     }
 
@@ -237,20 +255,24 @@ export function EquipmentInspectionModule() {
       })
 
       // 3. Generate and trigger download of the official DVIR Compliance PDF
-      downloadEquipmentInspectionPdf({
-        unitNumber: selectedEquipment.unitNumber,
-        makeModel: fullMakeModel,
-        vinSerial: selectedEquipment.vinOrSerial,
-        hoursMiles: currentHoursMiles,
-        jobSite: activeJob?.name || "Active Jobsite",
-        foreman: foremanName || "Certified Operator",
-        company: companyName || "Titan Construction",
-        inspectionResult: isLockedOut ? "Deficiencies Flagged - Out of Service" : "Passed 100% - In Service",
-        isLockedOut,
-        items,
-        signatureUri: signatureData,
-        maintenanceTicketNumber: ticketNum || undefined,
-      })
+      try {
+        await downloadEquipmentInspectionPdf({
+          unitNumber: selectedEquipment.unitNumber,
+          makeModel: fullMakeModel,
+          vinSerial: selectedEquipment.vinOrSerial,
+          hoursMiles: currentHoursMiles,
+          jobSite: activeJob?.name || "Active Jobsite",
+          foreman: foremanName || "Certified Operator",
+          company: companyName || "Titan Construction",
+          inspectionResult: isLockedOut ? "Deficiencies Flagged - Out of Service" : "Passed 100% - In Service",
+          isLockedOut,
+          items,
+          signatureUri: signatureData,
+          maintenanceTicketNumber: ticketNum || undefined,
+        })
+      } catch (pdfErr) {
+        console.warn("[EquipmentInspection] Auto PDF export notice:", pdfErr)
+      }
 
       // 4. Show Lockout Modal or Success Notification
       if (isLockedOut) {
@@ -392,12 +414,40 @@ export function EquipmentInspectionModule() {
             <div>
               <span className="text-[10px] text-muted-foreground">Operating Hours / Odometer:</span>
               <Input
+                type="text"
+                inputMode="decimal"
                 value={currentHoursMiles}
-                maxLength={25}
-                placeholder="e.g. 1,420 hrs"
-                onChange={(e) => setCurrentHoursMiles(e.target.value)}
-                className="text-xs h-8 font-semibold mt-0.5"
+                maxLength={12}
+                placeholder="e.g. 1420"
+                aria-invalid={Boolean(hoursMilesError)}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  const hasInvalidChars =
+                    /[^0-9.]/.test(raw) || (raw.match(/\./g)?.length ?? 0) > 1
+                  const cleaned = raw
+                    .replace(/[^0-9.]/g, "")
+                    .replace(/(\..*)\./g, "$1")
+                  setCurrentHoursMiles(cleaned)
+                  if (hasInvalidChars) {
+                    setHoursMilesError(
+                      language === "es"
+                        ? "Solo se permiten valores numéricos (sin letras ni caracteres especiales)."
+                        : "Only numeric values are allowed (no letters or special characters)."
+                    )
+                  } else {
+                    setHoursMilesError(validateHoursMiles(cleaned))
+                  }
+                }}
+                onBlur={() => setHoursMilesError(validateHoursMiles(currentHoursMiles))}
+                className={`text-xs h-8 font-semibold mt-0.5 ${
+                  hoursMilesError ? "border-destructive focus-visible:ring-destructive/30" : ""
+                }`}
               />
+              {hoursMilesError && (
+                <p role="alert" className="text-[10.5px] font-medium text-destructive mt-1">
+                  {hoursMilesError}
+                </p>
+              )}
             </div>
           </div>
         </CardContent>

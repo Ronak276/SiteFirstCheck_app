@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { jhaTemplateService, type DynamicJHATemplate } from "@/services/jhaTemplateService"
-import { supabase } from "@/lib/supabase"
+import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -114,6 +114,8 @@ export function JHAModule() {
 
   React.useEffect(() => {
     loadTemplates()
+
+    if (!isSupabaseConfigured) return
 
     // Realtime listener for Super Admin template edits & additions
     const channel = supabase
@@ -290,7 +292,7 @@ export function JHAModule() {
           crewSize: attendingCrew.length,
           keyControls: controls.slice(0, 2).join("; "),
           date: new Date().toISOString().split("T")[0],
-          foremanName: foremanName || "Diego Morales",
+          foremanName: foremanName || "Field Foreman",
           companyName: companyName || "Titan Construction & Safety",
           bossApproval: false,
           pdfGenerated: true,
@@ -1006,7 +1008,7 @@ export function JHAModule() {
                   <SignaturePad
                     onSave={setSignatureData}
                     initialValue={signatureData}
-                    foremanName={foremanName || "Diego Morales"}
+                    foremanName={foremanName}
                     label="Foreman Pre-Task Verification Signature"
                   />
                 </CardContent>
@@ -1172,7 +1174,7 @@ export function JHAModule() {
                   {/* Foreman Signature Indicator */}
                   <div className="flex items-center justify-between text-[11px] bg-muted/30 p-2 rounded-xl">
                     <span className="text-muted-foreground">
-                      Foreman: <strong className="text-foreground">{item.foremanName || "Diego Morales"}</strong>
+                      Foreman: <strong className="text-foreground">{item.foremanName || "Field Foreman"}</strong>
                     </span>
                     <span className="text-[10.5px] font-semibold text-emerald-700 flex items-center gap-1">
                       <Check className="size-3 text-emerald-600" />

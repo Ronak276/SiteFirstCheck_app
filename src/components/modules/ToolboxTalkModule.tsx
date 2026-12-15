@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { toolboxService } from "@/services"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
 import { generateComplianceReportHTML, openReportPrintPreview } from "@/lib/pdfGenerator"
@@ -37,17 +38,18 @@ import {
 
 export function ToolboxTalkModule() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const {
     closeModule,
     activeJob,
     companyName,
     companyId,
     crew,
-    activeCrewIds,
-    toggleWorkerActive,
     addWorkerToCrew,
     openVoiceModal,
+    submissions,
     addSubmission,
+    removeSubmission,
     language,
     t,
     bossEmail,
@@ -70,7 +72,11 @@ export function ToolboxTalkModule() {
   const [signatureData, setSignatureData] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [customNotes, setCustomNotes] = React.useState("")
+  const [selectedAttendeeIds, setSelectedAttendeeIds] = React.useState<string[]>([])
   const [activeTab, setActiveTab] = React.useState<"details" | "attendance" | "sign">("details")
+  const [resumedDraftId, setResumedDraftId] = React.useState<string | null>(null)
+  const restoredDraftKeyRef = React.useRef<string | null>(null)
+  const restoredCrewKeyRef = React.useRef<string | null>(null)
   // Weekly Site Completion Status (Advisory — never locks attendance)
   const [siteWeeklyRecord, setSiteWeeklyRecord] = React.useState<{
     isCompletedThisWeek: boolean
@@ -153,6 +159,80 @@ export function ToolboxTalkModule() {
     }
   }, [activeJob.id])
 
+  const draftIdParam = searchParams.get("draftId")
+  const resumeDraftParam = searchParams.get("resumeDraft") === "true"
+
+  const targetDraft = React.useMemo(() => {
+    if (draftIdParam) {
+      return (
+        submissions.find(
+          (s) =>
+            s.id === draftIdParam &&
+            s.moduleType === "toolbox_talk" &&
+            s.syncStatus === "draft"
+        ) || null
+      )
+    }
+    if (resumeDraftParam) {
+      return (
+        submissions.find(
+          (s) => s.moduleType === "toolbox_talk" && s.syncStatus === "draft"
+        ) || null
+      )
+    }
+    return null
+  }, [submissions, draftIdParam, resumeDraftParam])
+
+  // Restore saved topic, notes, signature, and tab when resuming a draft
+  React.useEffect(() => {
+    if (!targetDraft || topics.length === 0) return
+    if (restoredDraftKeyRef.current === targetDraft.id) return
+
+    const d = (targetDraft.data || {}) as Record<string, unknown>
+    const matchedTopic =
+      topics.find((topic) => topic.id === d.topicId) ||
+      topics.find((topic) => topic.number === d.topicNumber) ||
+      topics.find(
+        (topic) => topic.titleEn === d.topicTitle || topic.titleEs === d.topicTitle
+      )
+
+    if (!matchedTopic) return
+
+    restoredDraftKeyRef.current = targetDraft.id
+    setResumedDraftId(targetDraft.id)
+    setSelectedTopic(matchedTopic)
+    setCustomNotes(typeof d.notes === "string" ? d.notes : "")
+    setSignatureData(targetDraft.signatureUri || "")
+    setActiveTab(
+      d.activeTab === "details" || d.activeTab === "attendance" || d.activeTab === "sign"
+        ? d.activeTab
+        : "sign"
+    )
+  }, [targetDraft, topics])
+
+  // Restore saved attendee selections once crew has loaded
+  React.useEffect(() => {
+    if (!targetDraft || crew.length === 0) return
+    if (restoredCrewKeyRef.current === targetDraft.id) return
+
+    const d = (targetDraft.data || {}) as Record<string, unknown>
+    const savedIds = Array.isArray(d.attendeeIds) ? (d.attendeeIds as string[]) : null
+    const savedNames = Array.isArray(d.attendees) ? (d.attendees as string[]) : null
+
+    if (savedIds) {
+      const validIds = savedIds.filter((id) => crew.some((w) => w.id === id))
+      setSelectedAttendeeIds(validIds)
+      restoredCrewKeyRef.current = targetDraft.id
+    } else if (savedNames) {
+      const nameSet = new Set(savedNames.map((n) => n.trim().toLowerCase()))
+      const matchedIds = crew
+        .filter((w) => nameSet.has(w.name.trim().toLowerCase()))
+        .map((w) => w.id)
+      setSelectedAttendeeIds(matchedIds)
+      restoredCrewKeyRef.current = targetDraft.id
+    }
+  }, [targetDraft, crew])
+
   const hasCompletedWeeklyTalk = Boolean(siteWeeklyRecord.isCompletedThisWeek)
 
   // Helper to check if a specific topic was the one completed this week
@@ -212,36 +292,42 @@ export function ToolboxTalkModule() {
   }, [crew, activeJob.id])
 
   const attendingCrew = React.useMemo(() => {
-    return jobsiteCrew.filter((w) => activeCrewIds.includes(w.id))
-  }, [jobsiteCrew, activeCrewIds])
+    return jobsiteCrew.filter((w) => selectedAttendeeIds.includes(w.id))
+  }, [jobsiteCrew, selectedAttendeeIds])
+
+  const toggleAttendee = (workerId: string) => {
+    setSelectedAttendeeIds((prev) =>
+      prev.includes(workerId) ? prev.filter((id) => id !== workerId) : [...prev, workerId]
+    )
+  }
 
   // Select all or deselect all assigned workers
   const handleToggleSelectAll = () => {
     if (jobsiteCrew.length === 0) return
-    const allAssignedSelected = jobsiteCrew.every((w) => activeCrewIds.includes(w.id))
-
-    jobsiteCrew.forEach((w) => {
-      const isCurrentlySelected = activeCrewIds.includes(w.id)
-      if (allAssignedSelected && isCurrentlySelected) {
-        toggleWorkerActive(w.id)
-      } else if (!allAssignedSelected && !isCurrentlySelected) {
-        toggleWorkerActive(w.id)
-      }
-    })
+    const allAssignedSelected = jobsiteCrew.every((w) => selectedAttendeeIds.includes(w.id))
+    setSelectedAttendeeIds(allAssignedSelected ? [] : jobsiteCrew.map((w) => w.id))
   }
 
   const handleVoiceAddAttendees = () => {
-    openVoiceModal("Toolbox Talk Attendees", (transcript) => {
-      setCustomNotes((prev) => (prev ? `${prev}\nCrew notes: ${transcript}` : `Crew notes: ${transcript}`))
-    })
+    openVoiceModal(
+      language === "es"
+        ? "Notas y Preguntas de la Reunión"
+        : "Meeting Discussion Notes / Questions Raised",
+      (transcript) => {
+        const clean = transcript.trim()
+        if (!clean) return
+        setCustomNotes((prev) => (prev.trim() ? `${prev.trim()}\n${clean}` : clean))
+      }
+    )
   }
 
   const handleSaveDraft = async () => {
     if (!selectedTopic) return
     setIsSubmitting(true)
     const exactTimestamp = new Date().toISOString()
-    await addSubmission(
+    const savedDraft = await addSubmission(
       {
+        ...(resumedDraftId ? { id: resumedDraftId } : {}),
         moduleType: "toolbox_talk",
         title: `Draft Toolbox Talk: ${language === "es" ? selectedTopic.titleEs : selectedTopic.titleEn}`,
         data: {
@@ -249,14 +335,17 @@ export function ToolboxTalkModule() {
           topicNumber: selectedTopic.number,
           topicTitle: language === "es" ? selectedTopic.titleEs : selectedTopic.titleEn,
           attendees: attendingCrew.map((c) => c.name),
+          attendeeIds: attendingCrew.map((c) => c.id),
           notes: customNotes,
+          activeTab,
           timestampLogged: exactTimestamp,
         },
         recipients: [bossEmail],
         signatureUri: signatureData,
-      },
+      } as any,
       true
     )
+    setResumedDraftId(savedDraft.id)
     setIsSubmitting(false)
     navigate("/?tab=home")
   }
@@ -330,17 +419,25 @@ export function ToolboxTalkModule() {
       }
 
       // 4. Record submission in AppContext & Supabase
-      await addSubmission(submissionPayload, false)
+      const submittedTalk = await addSubmission(submissionPayload, false)
+
+      // Remove completed draft if this talk was resumed from Drafts
+      if (resumedDraftId) {
+        removeSubmission(resumedDraftId)
+        setResumedDraftId(null)
+      }
 
       // 5. Update topic in Supabase as covered today
       await toolboxService.markTopicCovered(selectedTopic.id, recordedTimestamp.toISOString())
 
-      showToast(
-        "Talk Recorded & Dispatched",
-        `Attendance log for ${attendingCrew.length} workers emailed to ${bossEmail}`,
-        "success"
-      )
-      navigate("/?tab=home")
+      if (submittedTalk.emailDispatched !== false) {
+        showToast(
+          "Talk Recorded & Dispatched",
+          `Attendance log for ${attendingCrew.length} workers emailed to ${bossEmail}`,
+          "success"
+        )
+        navigate("/?tab=home")
+      }
     } catch (err: any) {
       console.error("[ToolboxTalkModule] Submission error:", err)
       showToast("Submission Error", err?.message || "Could not complete submission", "error")
@@ -847,7 +944,7 @@ export function ToolboxTalkModule() {
                           onClick={handleToggleSelectAll}
                           className="text-[11px] h-7 bg-primary/5 text-primary border-primary/30"
                         >
-                          {jobsiteCrew.every((w) => activeCrewIds.includes(w.id))
+                          {jobsiteCrew.every((w) => selectedAttendeeIds.includes(w.id))
                             ? "Deselect All"
                             : `Select All (${jobsiteCrew.length})`}
                         </Button>
@@ -885,11 +982,11 @@ export function ToolboxTalkModule() {
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {jobsiteCrew.map((worker) => {
-                          const isAttending = activeCrewIds.includes(worker.id)
+                          const isAttending = selectedAttendeeIds.includes(worker.id)
                           return (
                             <div
                               key={worker.id}
-                              onClick={() => toggleWorkerActive(worker.id)}
+                              onClick={() => toggleAttendee(worker.id)}
                               className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer ${isAttending
                                   ? "border-primary bg-primary/5 shadow-xs"
                                   : "border-border/60 bg-muted/20 opacity-60 hover:opacity-100"
@@ -949,11 +1046,12 @@ export function ToolboxTalkModule() {
                       <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
                         Meeting Discussion Notes / Questions Raised:
                       </label>
-                      <Input
+                      <Textarea
+                        rows={3}
                         placeholder="e.g., Crew discussed correct 4:1 ladder lean ratio and tying off tops."
                         value={customNotes}
                         onChange={(e) => setCustomNotes(e.target.value)}
-                        className="text-xs h-9 rounded-xl"
+                        className="text-xs rounded-xl"
                       />
                     </div>
                   </CardContent>
@@ -1006,7 +1104,11 @@ export function ToolboxTalkModule() {
                           </span>
                         </div>
 
-                        <SignaturePad onSave={setSignatureData} />
+                        <SignaturePad
+                          onSave={setSignatureData}
+                          initialValue={signatureData}
+                          foremanName={foremanName}
+                        />
                       </CardContent>
                     </Card>
 

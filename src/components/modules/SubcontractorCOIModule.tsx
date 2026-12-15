@@ -12,7 +12,12 @@ import {
   type OnSiteJobEntry,
   type SubCoiExpiryInfo,
 } from "@/lib/subcontractorCoiUtils"
-import { validateLegalEntityName, validatePersonName } from "@/lib/utils"
+import {
+  validateEmailAddress,
+  validateLegalEntityName,
+  validatePersonName,
+  validatePhoneNumber,
+} from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -96,7 +101,9 @@ export function SubcontractorCOIModule() {
   const [subContact, setSubContact] = React.useState("")
   const [subContactTouched, setSubContactTouched] = React.useState(false)
   const [subEmail, setSubEmail] = React.useState("")
+  const [subEmailTouched, setSubEmailTouched] = React.useState(false)
   const [subPhone, setSubPhone] = React.useState("")
+  const [subPhoneError, setSubPhoneError] = React.useState("")
   const [trade, setTrade] = React.useState("")
 
   // Office Staff COI Upload / Policy Fields (Boss Role)
@@ -341,6 +348,11 @@ export function SubcontractorCOIModule() {
       showToast("Invalid Name", nameErr, "warning")
       return
     }
+    const walkOnEmailErr = validateEmailAddress(walkOnEmail, "Contact Email", "en", false)
+    if (walkOnEmailErr) {
+      showToast("Invalid Email", walkOnEmailErr, "warning")
+      return
+    }
     const cleanName = walkOnName.trim()
     const existing = foremanDirectory.find(
       (item) => item.key === cleanName.toLowerCase()
@@ -408,7 +420,9 @@ export function SubcontractorCOIModule() {
     setSubContact(entry.contact)
     setSubContactTouched(false)
     setSubEmail(entry.email)
+    setSubEmailTouched(false)
     setSubPhone(entry.phone)
+    setSubPhoneError("")
     setTrade(entry.trade)
     setActiveTab("request")
   }
@@ -419,7 +433,9 @@ export function SubcontractorCOIModule() {
     setSubContact("")
     setSubContactTouched(false)
     setSubEmail("")
+    setSubEmailTouched(false)
     setSubPhone("")
+    setSubPhoneError("")
     setTrade("")
     setCarrierName("")
     setPolicyNumber("")
@@ -435,7 +451,9 @@ export function SubcontractorCOIModule() {
     setSubContact(sub.contact)
     setSubContactTouched(false)
     setSubEmail(sub.email)
+    setSubEmailTouched(false)
     setSubPhone(sub.phone)
+    setSubPhoneError("")
     setTrade(sub.trade)
   }
 
@@ -446,7 +464,9 @@ export function SubcontractorCOIModule() {
     setSubContact(String(d.contactPerson || ""))
     setSubContactTouched(false)
     setSubEmail(String(d.email || ""))
+    setSubEmailTouched(false)
     setSubPhone(String(d.phone || ""))
+    setSubPhoneError("")
     setTrade(String(d.trade || ""))
     setCarrierName(String(d.carrierName || ""))
     setPolicyNumber(String(d.policyNumber || ""))
@@ -463,11 +483,21 @@ export function SubcontractorCOIModule() {
   const subContactValidation = validatePersonName(subContact, "Contact Person")
   const showSubContactError =
     Boolean(subContactValidation) && (subContactTouched || subContact.trim().length > 0)
+  const subEmailFormatError = validateEmailAddress(
+    subEmail,
+    "Subcontractor Email",
+    "en",
+    activeTab === "request"
+  )
+  const showSubEmailError =
+    Boolean(subEmailFormatError) && (subEmailTouched || subEmail.trim().length > 0)
+  const walkOnEmailValidation = validateEmailAddress(walkOnEmail, "Contact Email", "en", false)
 
   const handleUploadCoiSubmit = async () => {
     if (!isBoss) return
     setSubNameTouched(true)
     setSubContactTouched(true)
+    setSubEmailTouched(true)
 
     if (subNameValidation) {
       showToast("Invalid Legal Name", subNameValidation, "warning")
@@ -475,6 +505,17 @@ export function SubcontractorCOIModule() {
     }
     if (subContactValidation) {
       showToast("Invalid Contact Person", subContactValidation, "warning")
+      return
+    }
+    const uploadEmailErr = validateEmailAddress(subEmail, "Subcontractor Email", "en", false)
+    if (uploadEmailErr) {
+      showToast("Invalid Email", uploadEmailErr, "warning")
+      return
+    }
+    const uploadPhoneErr = validatePhoneNumber(subPhone, "Phone Number", "en", false)
+    if (uploadPhoneErr) {
+      setSubPhoneError(uploadPhoneErr)
+      showToast("Invalid Phone Number", uploadPhoneErr, "warning")
       return
     }
     if (!policyExpDate) {
@@ -579,6 +620,7 @@ export function SubcontractorCOIModule() {
   const handleRequestSubmit = async () => {
     setSubNameTouched(true)
     setSubContactTouched(true)
+    setSubEmailTouched(true)
     if (subNameValidation) {
       showToast("Invalid Legal Name", subNameValidation, "warning")
       return
@@ -587,8 +629,15 @@ export function SubcontractorCOIModule() {
       showToast("Invalid Contact Person", subContactValidation, "warning")
       return
     }
-    if (!subEmail.trim() || !subEmail.includes("@")) {
-      showToast("Required Field", "Please provide a valid subcontractor email address.", "error")
+    const requestEmailErr = validateEmailAddress(subEmail, "Subcontractor Email", "en", true)
+    if (requestEmailErr) {
+      showToast("Invalid Email", requestEmailErr, "error")
+      return
+    }
+    const requestPhoneErr = validatePhoneNumber(subPhone, "Phone Number", "en", false)
+    if (requestPhoneErr) {
+      setSubPhoneError(requestPhoneErr)
+      showToast("Invalid Phone Number", requestPhoneErr, "warning")
       return
     }
 
@@ -965,13 +1014,21 @@ export function SubcontractorCOIModule() {
                   placeholder="Trade (e.g. Electrical)"
                   className="text-xs h-9 rounded-xl"
                 />
-                <Input
-                  type="email"
-                  value={walkOnEmail}
-                  onChange={(e) => setWalkOnEmail(e.target.value)}
-                  placeholder="Contact Email (optional)"
-                  className="text-xs h-9 rounded-xl"
-                />
+                <div>
+                  <Input
+                    type="email"
+                    value={walkOnEmail}
+                    aria-invalid={Boolean(walkOnEmailValidation)}
+                    onChange={(e) => setWalkOnEmail(e.target.value)}
+                    placeholder="Contact Email (optional)"
+                    className={`text-xs h-9 rounded-xl ${walkOnEmailValidation ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                  />
+                  {walkOnEmailValidation && (
+                    <p role="alert" className="text-[10px] font-medium text-destructive mt-1 px-0.5">
+                      {walkOnEmailValidation}
+                    </p>
+                  )}
+                </div>
               </div>
               <div className="flex justify-end gap-2">
                 <Button
@@ -1272,10 +1329,20 @@ export function SubcontractorCOIModule() {
                   <Input
                     type="email"
                     value={subEmail}
-                    onChange={(e) => setSubEmail(e.target.value)}
-                    className="text-xs h-10 rounded-2xl border-border/80"
+                    aria-invalid={showSubEmailError}
+                    onChange={(e) => {
+                      setSubEmail(e.target.value)
+                      if (!subEmailTouched) setSubEmailTouched(true)
+                    }}
+                    onBlur={() => setSubEmailTouched(true)}
+                    className={`text-xs h-10 rounded-2xl border-border/80 ${showSubEmailError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                     placeholder="ken@sierracutting.com"
                   />
+                  {showSubEmailError && (
+                    <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                      {subEmailFormatError}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
@@ -1283,11 +1350,45 @@ export function SubcontractorCOIModule() {
                     <span>Phone Number:</span>
                   </label>
                   <Input
+                    type="tel"
+                    inputMode="tel"
                     value={subPhone}
-                    onChange={(e) => setSubPhone(e.target.value)}
-                    className="text-xs h-10 rounded-2xl border-border/80"
+                    maxLength={20}
+                    aria-invalid={Boolean(subPhoneError)}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      const hasDisallowed = /[^0-9\s()+.-]/.test(raw)
+                      const cleaned = raw.replace(/[^0-9\s()+.-]/g, "")
+                      setSubPhone(cleaned)
+                      if (hasDisallowed) {
+                        setSubPhoneError(
+                          "Only numeric digits and standard phone formatting are allowed."
+                        )
+                      } else {
+                        setSubPhoneError(
+                          cleaned.trim()
+                            ? validatePhoneNumber(cleaned, "Phone Number", "en", false) || ""
+                            : ""
+                        )
+                      }
+                    }}
+                    onBlur={() =>
+                      setSubPhoneError(
+                        subPhone.trim()
+                          ? validatePhoneNumber(subPhone, "Phone Number", "en", false) || ""
+                          : ""
+                      )
+                    }
+                    className={`text-xs h-10 rounded-2xl border-border/80 ${
+                      subPhoneError ? "border-destructive focus-visible:ring-destructive/30" : ""
+                    }`}
                     placeholder="(909) 555-4478"
                   />
+                  {subPhoneError && (
+                    <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                      {subPhoneError}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

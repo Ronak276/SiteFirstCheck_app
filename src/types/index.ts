@@ -254,6 +254,7 @@ export interface EquipmentFleetItem {
 
 export interface EmailDispatchLog {
   id: string
+  submissionId?: string
   to: string[]
   cc?: string[]
   subject: string

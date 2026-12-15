@@ -65,6 +65,7 @@ interface AppContextType {
   // Crew Management
   crew: Worker[]
   activeCrewIds: string[]
+  setActiveCrewIds: React.Dispatch<React.SetStateAction<string[]>>
   toggleWorkerActive: (workerId: string) => void
   repeatLastCrew: () => void
   addWorkerToCrew: (
@@ -90,10 +91,11 @@ interface AppContextType {
       "id" | "timestamp" | "companyName" | "foremanName" | "foremanEmail" | "jobSiteId" | "jobSiteName" | "syncStatus"
     >,
     isDraft?: boolean
-  ) => Promise<SubmissionRecord>
+  ) => Promise<SubmissionRecord & { emailDispatched?: boolean }>
   syncSingleItem: (id: string) => void
   syncAllPending: () => void
   updateSubmission: (id: string, updatedFields: Partial<SubmissionRecord>) => Promise<void>
+  removeSubmission: (id: string) => void
   pendingCount: number
 
   // Equipment & Certs
@@ -316,6 +318,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Supabase Auth Session & Cloud Submissions Sync
   useEffect(() => {
     if (!isSupabaseConfigured) {
+      if (savedSession?.foremanEmail) {
+        setIsAuthenticated(true)
+      }
       setIsAuthChecking(false)
       return
     }
@@ -475,7 +480,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const cloudCrew = await crewService.fetchAll(compName)
           if (cloudCrew && cloudCrew.length > 0) {
             setCrew(cloudCrew)
-            setActiveCrewIds(cloudCrew.filter((w: any) => w.active).map((w: any) => w.id))
           }
         } catch (err) {
           console.warn("[AppContext] Could not fetch real crew from cloud:", err)
@@ -540,10 +544,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   const [isOnline, setIsOnline] = useState<boolean>(true)
-  const [submissions, setSubmissions] = useState<SubmissionRecord[]>([])
+  const [submissions, setSubmissions] = useState<SubmissionRecord[]>(() => {
+    try {
+      const raw = localStorage.getItem("service_safety_submissions")
+      if (!raw) return []
+      const parsed = JSON.parse(raw)
+      if (!Array.isArray(parsed)) return []
+      return parsed.filter(
+        (s): s is SubmissionRecord =>
+          Boolean(s && typeof s.id === "string" && (s.syncStatus === "draft" || s.syncStatus === "pending"))
+      )
+    } catch {
+      return []
+    }
+  })
+
+  // Keep local drafts and offline-pending submissions persisted across page refreshes
+  useEffect(() => {
+    try {
+      const localItems = submissions.filter(
+        (s) => s.syncStatus === "draft" || s.syncStatus === "pending"
+      )
+      localStorage.setItem("service_safety_submissions", JSON.stringify(localItems))
+    } catch (err) {
+      console.warn("[AppContext] Failed to persist local submissions:", err)
+    }
+  }, [submissions])
 
   // Cloud sync of submissions: Uses Supabase Realtime instead of aggressive 4s polling
   useEffect(() => {
+    if (!isSupabaseConfigured) return
+
     let mounted = true
     let debounceTimer: any = null
 
@@ -552,10 +583,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const cloudRecords = await submissionsService.fetchAll()
         if (mounted && cloudRecords && cloudRecords.length > 0) {
           setSubmissions((prev) => {
-            const drafts = prev.filter((p) => p.syncStatus === "draft")
+            const localUnsynced = prev.filter(
+              (p) => p.syncStatus === "draft" || p.syncStatus === "pending"
+            )
             const cloudIds = new Set(cloudRecords.map((c) => c.id))
-            const uniqueDrafts = drafts.filter((d) => !cloudIds.has(d.id))
-            return [...cloudRecords, ...uniqueDrafts]
+            const uniqueLocal = localUnsynced.filter((d) => !cloudIds.has(d.id))
+            return [...cloudRecords, ...uniqueLocal]
           })
         }
       } catch (err) {
@@ -658,6 +691,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const restartOnboarding = (resetAuth = false) => {
     if (resetAuth) {
       setIsAuthenticated(false)
+      try {
+        localStorage.removeItem("service_safety_session")
+      } catch {}
     }
     setIsOnboardingOpen(true)
   }
@@ -822,6 +858,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setForemanName(data.name)
     setForemanEmail(data.email)
     setCompanyName(data.company)
+    try {
+      localStorage.setItem(
+        "service_safety_session",
+        JSON.stringify({
+          role: data.role,
+          foremanName: data.name,
+          foremanEmail: data.email,
+          companyName: data.company,
+        })
+      )
+    } catch {}
     showToast(
       language === "es" ? "Cuenta Creada" : "Account Created",
       `${language === "es" ? "Bienvenido al equipo" : "Welcome to the safety portal"}, ${data.name}!`,
@@ -836,6 +883,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.warn("Sign out error", e)
     }
+    try {
+      localStorage.removeItem("service_safety_session")
+    } catch {}
     setIsAuthenticated(false)
     setIsSettingsOpen(false)
     navigate("/login")
@@ -1117,7 +1167,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       "id" | "timestamp" | "companyName" | "foremanName" | "foremanEmail" | "jobSiteId" | "jobSiteName" | "syncStatus"
     >,
     isDraft = false
-  ): Promise<SubmissionRecord> => {
+  ): Promise<SubmissionRecord & { emailDispatched?: boolean }> => {
     const newRecord: SubmissionRecord = {
       ...recordData,
       id: (recordData as any).id || `sub-${Date.now()}`,
@@ -1142,48 +1192,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return [newRecord, ...prev]
     })
 
+    let emailDispatched: boolean | undefined
+
     if (isOnline && !isDraft) {
       // Persist to Supabase in the background
       submissionsService.insertSubmission(newRecord).catch((err) => {
         console.warn("[AppContext] Supabase insertion error:", err)
       })
 
-      // Dispatch official branded email with attached PDF
-      sendBrandedAuditEmail(newRecord, activeJob).then((sent) => {
-        if (sent) {
-          console.log("[AppContext] Branded email with PDF sent successfully")
-        } else {
-          console.warn("[AppContext] Branded email dispatch returned false")
-        }
-      }).catch((err) => {
+      // Wait for official branded email dispatch before showing success confirmation
+      try {
+        emailDispatched = await sendBrandedAuditEmail(newRecord, activeJob)
+      } catch (err) {
         console.warn("[AppContext] Failed to send branded email:", err)
-      })
-
-      const titleClean = newRecord.title.includes(activeJob.name)
-        ? newRecord.title
-        : `${newRecord.title} - ${activeJob.name}`
-
-      const dispatchLog: EmailDispatchLog = {
-        id: `email-${Date.now()}`,
-        to: newRecord.recipients.length ? newRecord.recipients : [bossEmail],
-        cc: [brokerEmail],
-        subject: `[SAFETY COMPLIANCE] ${titleClean}`,
-        bodySummary: `Foreman ${foremanName} submitted safety audit for project ${activeJob.name}. Certified digital report dispatched.`,
-        timestamp: "Just now",
-        priority: newRecord.moduleType === "claim_alert" ? "critical" : "normal",
-        type: newRecord.moduleType,
+        emailDispatched = false
       }
-      setEmailLogs((prev) => [dispatchLog, ...prev])
-      setLatestDispatchedEmail(dispatchLog)
-      setIsEmailModalOpen(true)
-      showToast("Submission Processed", `${newRecord.title} recorded successfully`, "success")
+
+      if (emailDispatched) {
+        console.log("[AppContext] Branded email with PDF sent successfully")
+
+        const titleClean = newRecord.title.includes(activeJob.name)
+          ? newRecord.title
+          : `${newRecord.title} - ${activeJob.name}`
+
+        const dispatchLog: EmailDispatchLog = {
+          id: `email-${Date.now()}`,
+          submissionId: newRecord.id,
+          to: newRecord.recipients.length ? newRecord.recipients : [bossEmail],
+          cc: [brokerEmail],
+          subject: `[SAFETY COMPLIANCE] ${titleClean}`,
+          bodySummary: `Foreman ${foremanName} submitted safety audit for project ${activeJob.name}. Certified digital report dispatched.`,
+          timestamp: "Just now",
+          priority: newRecord.moduleType === "claim_alert" ? "critical" : "normal",
+          type: newRecord.moduleType,
+        }
+        setEmailLogs((prev) => [dispatchLog, ...prev])
+        setLatestDispatchedEmail(dispatchLog)
+        setIsEmailModalOpen(true)
+        showToast("Submission Processed", `${newRecord.title} recorded successfully`, "success")
+      } else {
+        console.warn("[AppContext] Branded email dispatch returned false")
+        showToast(
+          language === "es" ? "Error al Enviar Correo" : "Email Dispatch Failed",
+          language === "es"
+            ? "No se pudo enviar el correo. Por favor intente de nuevo."
+            : "Email dispatch failed. Please try again.",
+          "error"
+        )
+      }
     } else if (isDraft) {
       showToast("Draft Saved", `${newRecord.title} saved to local storage`, "info")
     } else {
       showToast("Queued Offline", `${newRecord.title} queued for cloud upload`, "warning")
     }
 
-    return newRecord
+    return { ...newRecord, emailDispatched }
   }
 
   const syncSingleItem = async (id: string) => {
@@ -1228,9 +1291,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     await submissionsService.insertSubmission(updated)
     setSubmissions((prev) => prev.map((s) => (s.id === id ? updated : s)))
-    try {
-      localStorage.setItem("service_safety_submissions", JSON.stringify(submissions.map((s) => (s.id === id ? updated : s))))
-    } catch {}
+  }
+
+  const removeSubmission = (id: string) => {
+    setSubmissions((prev) => prev.filter((s) => s.id !== id))
   }
 
   // Boss-only automatic expiration alert check for Subcontractor COIs
@@ -1494,6 +1558,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIsJobSheetOpen,
         crew,
         activeCrewIds,
+        setActiveCrewIds,
         toggleWorkerActive,
         repeatLastCrew,
         addWorkerToCrew,
@@ -1508,6 +1573,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         syncSingleItem,
         syncAllPending,
         updateSubmission,
+        removeSubmission,
         pendingCount,
         equipmentFleet,
         addEquipmentFleetItem,
@@ -1563,4 +1629,8 @@ export function useApp() {
     throw new Error("useApp must be used within an AppProvider")
   }
   return ctx
+}
+
+export function useOptionalApp() {
+  return useContext(AppContext)
 }

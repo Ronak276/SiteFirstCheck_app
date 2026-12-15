@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useOptionalApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
 import { RotateCcw, Check, PenTool } from "lucide-react"
 
@@ -13,8 +14,11 @@ export function SignaturePad({
   onSave,
   label = "Sign above with your finger or stylus",
   initialValue,
-  foremanName = "Diego Morales",
+  foremanName,
 }: SignaturePadProps) {
+  const appCtx = useOptionalApp()
+  const resolvedForemanName =
+    foremanName?.trim() || appCtx?.foremanName?.trim() || "Field Foreman"
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
   const [isDrawing, setIsDrawing] = React.useState(false)
   const [hasDrawn, setHasDrawn] = React.useState(Boolean(initialValue))
@@ -132,7 +136,7 @@ export function SignaturePad({
     // Subtext printed name
     ctx.font = "bold 13px sans-serif"
     ctx.fillStyle = "#334155"
-    ctx.fillText(foremanName, 42, 102)
+    ctx.fillText(resolvedForemanName, 42, 102)
 
     setHasDrawn(true)
     if (onSave) {
@@ -175,25 +179,25 @@ export function SignaturePad({
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-[11px] text-muted-foreground">{label}</span>
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-col gap-2 pt-0.5 sm:flex-row sm:items-center sm:justify-between text-xs">
+        <span className="text-[11px] text-muted-foreground leading-snug">{label}</span>
+        <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="xs"
             onClick={adoptDefaultSignature}
-            className="text-primary hover:bg-primary/10 gap-1 text-[11px] font-bold"
+            className="h-8 px-2.5 rounded-xl border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 gap-1 text-[11px] font-bold shrink-0 cursor-pointer"
           >
             <PenTool className="size-3" />
             Adopt Stylus Signature
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="xs"
             onClick={clearCanvas}
-            className="text-muted-foreground hover:text-destructive gap-1 text-[11px]"
+            className="h-8 px-2.5 rounded-xl border-border/80 bg-background text-foreground/85 hover:text-destructive hover:border-destructive/40 hover:bg-destructive/5 gap-1 text-[11px] font-semibold shrink-0 cursor-pointer"
           >
             <RotateCcw className="size-3" />
             Clear

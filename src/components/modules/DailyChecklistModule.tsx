@@ -61,11 +61,13 @@ import {
   MapPin,
   Navigation,
   ArrowLeft,
+  X,
 } from "lucide-react"
 
 export function DailyChecklistModule() {
   const [searchParams] = useSearchParams()
   const dispatch = useAppDispatch()
+  const inspectingAreaInputRef = React.useRef<HTMLInputElement>(null)
 
   const {
     items,
@@ -1196,13 +1198,29 @@ export function DailyChecklistModule() {
           <label>Work Zone / Inspection Location</label>
           <span className="text-[10px] text-muted-foreground font-mono">{inspectingArea.length}/100</span>
         </div>
-        <Input
-          value={inspectingArea}
-          maxLength={100}
-          onChange={(e) => dispatch(setInspectingArea(e.target.value))}
-          placeholder="e.g. Level 3 Pour Area, Grid Lines C-G"
-          className="rounded-2xl text-xs h-10 border-border/80 shadow-2xs"
-        />
+        <div className="relative">
+          <Input
+            ref={inspectingAreaInputRef}
+            value={inspectingArea}
+            maxLength={100}
+            onChange={(e) => dispatch(setInspectingArea(e.target.value))}
+            placeholder="e.g. Level 3 Pour Area, Grid Lines C-G"
+            className={`rounded-2xl text-xs h-10 border-border/80 shadow-2xs ${inspectingArea ? "pr-9" : ""}`}
+          />
+          {inspectingArea && (
+            <button
+              type="button"
+              onClick={() => {
+                dispatch(setInspectingArea(""))
+                inspectingAreaInputRef.current?.focus()
+              }}
+              aria-label={language === "es" ? "Limpiar ubicación" : "Clear work zone"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Scoreboard & Pass All Shortcut */}

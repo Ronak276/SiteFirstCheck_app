@@ -1,5 +1,7 @@
 import { jsPDF } from "jspdf"
 import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
+import { deliverJsPdfDocument, type PdfActionResult } from "@/lib/pdfDelivery"
+import type { SubmissionRecord, JobSite } from "@/types"
 
 export interface EquipmentInspectionPdfData {
   id?: string
@@ -441,21 +443,64 @@ function drawCursiveSignature(doc: jsPDF, name: string, x: number, y: number) {
   doc.text(name, x + 8, y + 50)
 }
 
+export function getDvirPdfFilename(unitNumber?: string): string {
+  const safeUnit = (unitNumber || "unit").replace(/[^a-zA-Z0-9_-]/g, "_")
+  return `Equipment_Inspection_Unit_${safeUnit}_${new Date().toISOString().split("T")[0]}.pdf`
+}
+
+/**
+ * Builds an official DVIR jsPDF document directly from a stored SubmissionRecord.
+ */
+export function buildDvirPdfFromSubmission(
+  submission: SubmissionRecord,
+  jobSite?: JobSite,
+  foremanSignature?: string
+): jsPDF {
+  const d = (submission.data || {}) as Record<string, any>
+  const rawItems = Array.isArray(d.items) ? d.items : []
+  const items = rawItems.map((it: any, idx: number) => ({
+    id: String(it?.id || `ei-${idx + 1}`),
+    label: String(it?.label || it?.labelEn || `Inspection Item #${idx + 1}`),
+    status: (it?.status === "fail" ? "fail" : "pass") as "pass" | "fail",
+    notes: it?.notes ? String(it.notes) : undefined,
+    photoUri: it?.photoUri ? String(it.photoUri) : undefined,
+  }))
+
+  return generateEquipmentInspectionPdf({
+    id: submission.id,
+    dateStr: submission.timestamp,
+    unitNumber: String(d.unitNumber || "Unit"),
+    makeModel: String(d.makeModel || submission.title || "Heavy Equipment"),
+    vinSerial: String(d.vinSerial || "N/A"),
+    hoursMiles: String(d.hoursMiles || "N/A"),
+    jobSite: String(d.jobSite || submission.jobSiteName || jobSite?.name || "Active Jobsite"),
+    foreman: String(submission.foremanName || d.foremanName || "Certified Operator"),
+    company: String(submission.companyName || jobSite?.companyName || "Titan Construction"),
+    inspectionResult: String(
+      d.inspectionResult || (d.isLockedOut ? "Deficiencies Flagged - Out of Service" : "Passed 100% - In Service")
+    ),
+    isLockedOut: Boolean(d.isLockedOut),
+    items,
+    signatureUri:
+      foremanSignature ||
+      submission.signatureUri ||
+      d.signatureUri ||
+      d.signature ||
+      undefined,
+    maintenanceTicketNumber: d.maintenanceTicketNumber
+      ? String(d.maintenanceTicketNumber)
+      : undefined,
+  })
+}
+
 /**
  * Downloads the signed DVIR Equipment Inspection PDF directly and opens in browser
  */
-export function downloadEquipmentInspectionPdf(data: EquipmentInspectionPdfData, filename?: string) {
+export async function downloadEquipmentInspectionPdf(
+  data: EquipmentInspectionPdfData,
+  filename?: string
+): Promise<PdfActionResult> {
   const doc = generateEquipmentInspectionPdf(data)
-  const safeUnit = (data.unitNumber || "unit").replace(/[^a-zA-Z0-9_-]/g, "_")
-  const defaultFilename = `Equipment_Inspection_Unit_${safeUnit}_${new Date().toISOString().split("T")[0]}.pdf`
-  const targetFilename = filename || defaultFilename
-
-  doc.save(targetFilename)
-
-  try {
-    const pdfBlobUrl = doc.output("bloburl")
-    window.open(pdfBlobUrl, "_blank")
-  } catch (err) {
-    console.warn("[downloadEquipmentInspectionPdf] Auto-open notice:", err)
-  }
+  const targetFilename = filename || getDvirPdfFilename(data.unitNumber)
+  return deliverJsPdfDocument(doc, targetFilename)
 }

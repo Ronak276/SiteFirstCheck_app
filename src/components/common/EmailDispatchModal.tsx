@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useApp } from "@/context/AppContext"
+import { useOptionalApp } from "@/context/AppContext"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -18,31 +18,37 @@ import {
 import { openReportPrintPreview } from "@/lib/pdfGenerator"
 
 export function EmailDispatchModal() {
-  let appState: any = null
-  try {
-    appState = useApp()
-  } catch {
-    return null
-  }
-  if (!appState) return null
+  const appState = useOptionalApp()
+  const [pdfLink, setPdfLink] = React.useState<{ url: string; filename: string } | null>(null)
+  const [isGeneratingPdf, setIsGeneratingPdf] = React.useState(false)
+
+  const isEmailModalOpen = appState?.isEmailModalOpen ?? false
+  const latestDispatchedEmail = appState?.latestDispatchedEmail ?? null
+
+  React.useEffect(() => {
+    setPdfLink(null)
+    setIsGeneratingPdf(false)
+  }, [isEmailModalOpen, latestDispatchedEmail?.id])
+
+  if (!appState || !latestDispatchedEmail) return null
 
   const {
-    isEmailModalOpen,
     closeEmailModal,
-    latestDispatchedEmail,
     submissions,
     activeJob,
     companyName,
     foremanName,
     language,
+    showToast,
   } = appState
-
-  if (!latestDispatchedEmail) return null
 
   const isClaim = latestDispatchedEmail.type === "claim_alert"
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     const matchedSub =
+      (latestDispatchedEmail.submissionId
+        ? submissions.find((s: any) => s.id === latestDispatchedEmail.submissionId)
+        : undefined) ||
       submissions.find((s: any) => s.moduleType === latestDispatchedEmail.type) ||
       submissions[0] || {
         id: `rep-${Date.now()}`,
@@ -54,7 +60,32 @@ export function EmailDispatchModal() {
         data: {},
         recipients: latestDispatchedEmail.to,
       }
-    openReportPrintPreview(matchedSub as any, activeJob)
+
+    setIsGeneratingPdf(true)
+    try {
+      const result = await openReportPrintPreview(matchedSub as any, activeJob)
+      if (result?.blobUrl) {
+        setPdfLink({ url: result.blobUrl, filename: result.filename })
+      }
+      showToast?.(
+        language === "es" ? "PDF Listo" : "PDF Ready",
+        language === "es"
+          ? "El reporte PDF se generó correctamente."
+          : "Compliance Report PDF generated.",
+        "success"
+      )
+    } catch (err) {
+      console.error("[EmailDispatchModal] PDF generation failed:", err)
+      showToast?.(
+        language === "es" ? "Error al Generar PDF" : "PDF Error",
+        language === "es"
+          ? "No se pudo abrir el PDF en este dispositivo."
+          : "Could not open or download the PDF. Please try again.",
+        "error"
+      )
+    } finally {
+      setIsGeneratingPdf(false)
+    }
   }
 
   const primaryRecipient = latestDispatchedEmail.to[0] || "Management Safety Inbox"
@@ -154,13 +185,33 @@ export function EmailDispatchModal() {
             type="button"
             size="sm"
             variant="outline"
+            disabled={isGeneratingPdf}
             onClick={handleDownloadPDF}
-            className="h-8 px-3 text-xs font-semibold gap-1.5 rounded-xl shrink-0 cursor-pointer bg-background hover:bg-muted text-foreground border-border shadow-2xs"
+            className="h-10 px-3.5 text-xs font-semibold gap-1.5 rounded-xl shrink-0 cursor-pointer touch-manipulation bg-background hover:bg-muted text-foreground border-border shadow-2xs"
           >
             <Download className="size-3.5 text-primary" />
-            <span>PDF</span>
+            <span>{isGeneratingPdf ? "..." : "PDF"}</span>
           </Button>
         </div>
+
+        {pdfLink && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-primary/5 border border-primary/20 text-[11px]">
+            <span className="text-muted-foreground">
+              {language === "es"
+                ? "¿No se abrió automáticamente?"
+                : "Didn't open automatically?"}
+            </span>
+            <a
+              href={pdfLink.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              download={pdfLink.filename}
+              className="font-bold text-primary underline shrink-0"
+            >
+              {language === "es" ? "Abrir / Descargar PDF" : "Tap to Open PDF"}
+            </a>
+          </div>
+        )}
 
         {/* High Priority Claim Banner */}
         {isClaim && (

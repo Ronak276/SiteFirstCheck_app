@@ -269,6 +269,48 @@ If policies have different expiration dates, return the EARLIEST one. Return ONL
       console.error("[GeminiService] Extraction error:", err)
       return null
     }
-  }
+  },
+
+  /**
+   * Transcribe recorded WAV/audio data URL to plain text when browser SpeechRecognition is unavailable.
+   */
+  async transcribeAudio(audioDataUrl: string, language: "en" | "es" = "en"): Promise<string | null> {
+    if (!this.isAvailable() || !audioDataUrl) return null
+
+    try {
+      const matches = audioDataUrl.match(/^data:(audio\/[a-zA-Z0-9.+-]+);base64,(.+)$/)
+      if (!matches) return null
+      const [, mimeType, data] = matches
+
+      const prompt =
+        language === "es"
+          ? "Transcribe exactamente lo que dice el hablante en este audio en español. Devuelve solo el texto transcrito, sin explicaciones."
+          : "Transcribe the spoken speech in this audio accurately into clean, punctuated English text. Return only the transcribed text with no extra commentary."
+
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data } }],
+              },
+            ],
+            generationConfig: { temperature: 0.1 },
+          }),
+        }
+      )
+
+      if (!response.ok) return null
+      const result = await response.json()
+      const text = result.candidates?.[0]?.content?.parts?.[0]?.text
+      return typeof text === "string" && text.trim() ? text.trim() : null
+    } catch (err) {
+      console.warn("[GeminiService] Audio transcription error:", err)
+      return null
+    }
+  },
 }
 

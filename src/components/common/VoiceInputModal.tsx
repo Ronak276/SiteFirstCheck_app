@@ -1,8 +1,9 @@
 import * as React from "react"
-import { useApp } from "@/context/AppContext"
+import { useOptionalApp } from "@/context/AppContext"
+import { geminiService } from "@/services/geminiService"
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
-import { Mic, MicOff, Check, Sparkles, Play, Pause } from "lucide-react"
+import { Mic, MicOff, Check, Sparkles, Play, Pause, AlertCircle, Loader2 } from "lucide-react"
 
 // Clean sound feedback using native Web Audio API
 function playTone(type: "start" | "stop" | "success") {
@@ -143,20 +144,13 @@ function encodeWavFromSamples(samples: Float32Array[], sampleRate: number): stri
 }
 
 export function VoiceInputModal() {
-  let app: any = null
-  try {
-    app = useApp()
-  } catch {
-    return null
-  }
-  if (!app) return null
+  const app = useOptionalApp()
 
-  const {
-    isVoiceModalOpen,
-    closeVoiceModal,
-    voiceContextField,
-    onSpeechResultCallback,
-  } = app
+  const isVoiceModalOpen = app?.isVoiceModalOpen ?? false
+  const closeVoiceModal = app?.closeVoiceModal
+  const voiceContextField = app?.voiceContextField ?? ""
+  const onSpeechResultCallback = app?.onSpeechResultCallback ?? null
+  const language = app?.language ?? "en"
 
   const [isRecording, setIsRecording] = React.useState(true)
   const [transcript, setTranscript] = React.useState("")
@@ -164,11 +158,16 @@ export function VoiceInputModal() {
   const [waveAmplitudes, setWaveAmplitudes] = React.useState<number[]>([8, 16, 12, 22, 14, 10])
   const [recordedAudioUri, setRecordedAudioUri] = React.useState<string>("")
   const [isPlayingPreview, setIsPlayingPreview] = React.useState(false)
+  const [voiceError, setVoiceError] = React.useState<string>("")
+  const [isTranscribing, setIsTranscribing] = React.useState(false)
 
   // Stable references for recording without re-render loop issues
   const isRecordingRef = React.useRef(true)
   const timerSecondsRef = React.useRef(0)
   const recognitionRef = React.useRef<any>(null)
+  const committedTranscriptRef = React.useRef<string>("")
+  const sessionFinalRef = React.useRef<string>("")
+  const sampleRateRef = React.useRef<number>(44100)
   const pcmSamplesRef = React.useRef<Float32Array[]>([])
   const audioContextRef = React.useRef<AudioContext | null>(null)
   const processorRef = React.useRef<ScriptProcessorNode | null>(null)
@@ -224,7 +223,7 @@ export function VoiceInputModal() {
     if (!pcmSamplesRef.current || pcmSamplesRef.current.length === 0) {
       return ""
     }
-    const sampleRate = audioContextRef.current?.sampleRate || 44100
+    const sampleRate = audioContextRef.current?.sampleRate || sampleRateRef.current || 44100
     const wavDataUrl = encodeWavFromSamples(pcmSamplesRef.current, sampleRate)
     return wavDataUrl
   }, [])
@@ -233,37 +232,98 @@ export function VoiceInputModal() {
     stopAudioAndRecognition()
     isRecordingRef.current = true
     setIsRecording(true)
+    setVoiceError("")
     playTone("start")
     pcmSamplesRef.current = []
+    sessionFinalRef.current = ""
 
-    // 1. Web Speech Recognition API
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    const isMobileDevice =
+      typeof navigator !== "undefined" &&
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
 
+    let speechActive = false
+
+    // 1. Web Speech Recognition API
     if (SpeechRecognition) {
       try {
         const recog = new SpeechRecognition()
         recog.continuous = true
         recog.interimResults = true
-        recog.lang = "en-US"
+        recog.lang = language === "es" ? "es-ES" : "en-US"
 
         recog.onresult = (event: any) => {
-          let text = ""
+          let finalPart = ""
+          let interimPart = ""
           for (let i = 0; i < event.results.length; i++) {
-            text += event.results[i][0].transcript + " "
+            const res = event.results[i]
+            const chunk = res?.[0]?.transcript || ""
+            if (res?.isFinal) {
+              finalPart += chunk + " "
+            } else {
+              interimPart += chunk + " "
+            }
           }
-          const clean = text.trim()
-          if (clean) {
-            setTranscript(clean)
-          }
+
+          sessionFinalRef.current = finalPart.trim()
+          const combined = [
+            committedTranscriptRef.current.trim(),
+            sessionFinalRef.current,
+            interimPart.trim(),
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .trim()
+
+          setTranscript(combined)
+          setVoiceError("")
         }
 
         recog.onerror = (e: any) => {
-          if (e.error === "no-speech") return
-          console.debug("[VoiceInputModal] Speech recognition event:", e.error)
+          const code = String(e?.error || "")
+          if (code === "no-speech" || code === "aborted") return
+
+          console.debug("[VoiceInputModal] Speech recognition event:", code)
+          if (code === "not-allowed" || code === "service-not-allowed") {
+            isRecordingRef.current = false
+            setIsRecording(false)
+            setVoiceError(
+              language === "es"
+                ? "Permiso de micrófono o dictado denegado. Habilita el micrófono o escribe tus notas abajo."
+                : "Microphone or speech recognition permission denied. Allow mic access or type your notes below."
+            )
+          } else if (code === "audio-capture") {
+            isRecordingRef.current = false
+            setIsRecording(false)
+            setVoiceError(
+              language === "es"
+                ? "No se detectó micrófono disponible. Verifica el audio o escribe tus notas abajo."
+                : "No working microphone detected. Check your mic or type your notes below."
+            )
+          } else if (code === "network") {
+            setVoiceError(
+              language === "es"
+                ? "El servicio de reconocimiento de voz requiere conexión a internet."
+                : "Speech-to-text service needs an active network connection."
+            )
+          }
         }
 
         recog.onend = () => {
+          // Commit finalized speech from this segment before restarting so pauses never erase earlier words
+          if (sessionFinalRef.current) {
+            committedTranscriptRef.current = [
+              committedTranscriptRef.current.trim(),
+              sessionFinalRef.current,
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .trim()
+            sessionFinalRef.current = ""
+            setTranscript(committedTranscriptRef.current)
+          }
+
           if (isRecordingRef.current) {
             try {
               recog.start()
@@ -273,9 +333,35 @@ export function VoiceInputModal() {
 
         recog.start()
         recognitionRef.current = recog
+        speechActive = true
       } catch (err) {
         console.warn("[VoiceInputModal] Speech recognition notice:", err)
       }
+    } else if (!geminiService.isAvailable()) {
+      setVoiceError(
+        language === "es"
+          ? "El dictado por voz no es compatible en este navegador. Usa Chrome/Edge o escribe tus notas abajo."
+          : "Live speech-to-text is unavailable in this browser. Use Chrome/Edge or type your notes below."
+      )
+    }
+
+    // On mobile browsers, avoid opening a simultaneous exclusive getUserMedia stream when
+    // SpeechRecognition is active (Android/iOS WebViews often drop SpeechRecognition audio otherwise).
+    if (isMobileDevice && speechActive) {
+      const animateFallbackWaves = () => {
+        if (!isRecordingRef.current) return
+        setWaveAmplitudes([
+          8 + Math.round(Math.random() * 18),
+          12 + Math.round(Math.random() * 20),
+          10 + Math.round(Math.random() * 24),
+          14 + Math.round(Math.random() * 20),
+          10 + Math.round(Math.random() * 18),
+          8 + Math.round(Math.random() * 14),
+        ])
+        animFrameRef.current = requestAnimationFrame(animateFallbackWaves)
+      }
+      animateFallbackWaves()
+      return
     }
 
     // 2. Hardware Microphone Stream & Direct PCM Audio Sample Capture
@@ -288,11 +374,16 @@ export function VoiceInputModal() {
             autoGainControl: true,
           },
         })
+        if (!isRecordingRef.current) {
+          stream.getTracks().forEach((track) => track.stop())
+          return
+        }
         mediaStreamRef.current = stream
 
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
         const ctx = new AudioCtx()
         audioContextRef.current = ctx
+        sampleRateRef.current = ctx.sampleRate || 44100
         if (ctx.state === "suspended") {
           ctx.resume().catch(() => {})
         }
@@ -345,9 +436,18 @@ export function VoiceInputModal() {
         updateWaves()
       } catch (err) {
         console.warn("[VoiceInputModal] Microphone capture error:", err)
+        if (!speechActive) {
+          isRecordingRef.current = false
+          setIsRecording(false)
+          setVoiceError(
+            language === "es"
+              ? "No se pudo acceder al micrófono. Verifica los permisos o escribe tus notas abajo."
+              : "Could not access the microphone. Check browser permissions or type your notes below."
+          )
+        }
       }
     }
-  }, [stopAudioAndRecognition])
+  }, [stopAudioAndRecognition, language])
 
   // Single clean lifecycle strictly tied to modal visibility
   React.useEffect(() => {
@@ -357,6 +457,10 @@ export function VoiceInputModal() {
     }
 
     setTranscript("")
+    committedTranscriptRef.current = ""
+    sessionFinalRef.current = ""
+    setVoiceError("")
+    setIsTranscribing(false)
     setTimerSeconds(0)
     timerSecondsRef.current = 0
     setRecordedAudioUri("")
@@ -382,17 +486,28 @@ export function VoiceInputModal() {
       setIsRecording(false)
       playTone("stop")
 
+      if (sessionFinalRef.current) {
+        committedTranscriptRef.current = [
+          committedTranscriptRef.current.trim(),
+          sessionFinalRef.current,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .trim()
+        sessionFinalRef.current = ""
+        setTranscript(committedTranscriptRef.current)
+      }
+
       const realAudioUrl = finalizeAudioRecording()
       setRecordedAudioUri(realAudioUrl)
       stopAudioAndRecognition()
     } else {
+      committedTranscriptRef.current = transcript.trim()
       startRecordingSession()
     }
   }
 
-  const handleConfirm = () => {
-    playTone("success")
-
+  const handleConfirm = async () => {
     // Extract exact recorded voice audio from the microphone
     let finalAudio = recordedAudioUri
     if (!finalAudio) {
@@ -401,15 +516,42 @@ export function VoiceInputModal() {
 
     stopAudioAndRecognition()
 
-    if (onSpeechResultCallback) {
-      onSpeechResultCallback(transcript.trim(), finalAudio, timerSecondsRef.current || 1)
+    let finalTranscript = transcript.trim()
+
+    // Fallback: if SpeechRecognition yielded no text but WAV audio was recorded, transcribe via Gemini
+    if (!finalTranscript && finalAudio && geminiService.isAvailable()) {
+      setIsTranscribing(true)
+      try {
+        const aiText = await geminiService.transcribeAudio(finalAudio, language)
+        if (aiText) {
+          finalTranscript = aiText.trim()
+          setTranscript(finalTranscript)
+        }
+      } finally {
+        setIsTranscribing(false)
+      }
     }
-    closeVoiceModal()
+
+    if (!finalTranscript && !finalAudio) {
+      setVoiceError(
+        language === "es"
+          ? "No se capturó voz ni texto. Habla cerca del micrófono o escribe tus notas antes de aplicar."
+          : "No speech or text was captured. Please speak clearly or type your notes before applying."
+      )
+      return
+    }
+
+    playTone("success")
+
+    if (onSpeechResultCallback) {
+      onSpeechResultCallback(finalTranscript, finalAudio, timerSecondsRef.current || 1)
+    }
+    closeVoiceModal?.()
   }
 
   const handleCancel = () => {
     stopAudioAndRecognition()
-    closeVoiceModal()
+    closeVoiceModal?.()
   }
 
   const togglePreviewPlay = () => {
@@ -424,6 +566,8 @@ export function VoiceInputModal() {
       setIsPlayingPreview(true)
     }
   }
+
+  if (!app) return null
 
   return (
     <Sheet open={isVoiceModalOpen} onOpenChange={handleCancel} side="bottom">
@@ -530,12 +674,32 @@ export function VoiceInputModal() {
         <div className="w-full rounded-2xl border border-border/80 bg-muted/20 p-3.5 shadow-2xs focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all">
           <textarea
             value={transcript}
-            onChange={(e) => setTranscript(e.target.value)}
-            placeholder="Listening to your voice audio..."
+            onChange={(e) => {
+              const next = e.target.value
+              setTranscript(next)
+              committedTranscriptRef.current = next
+              sessionFinalRef.current = ""
+              if (voiceError && next.trim()) setVoiceError("")
+            }}
+            placeholder={
+              language === "es"
+                ? "Escuchando tu voz (o escribe aquí)..."
+                : "Listening to your voice audio (or type here)..."
+            }
             rows={3}
             className="w-full bg-transparent resize-none border-0 p-0 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground placeholder:italic focus:outline-none focus:ring-0"
           />
         </div>
+
+        {voiceError && (
+          <div
+            role="alert"
+            className="w-full flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-medium text-amber-800 dark:text-amber-200"
+          >
+            <AlertCircle className="size-3.5 shrink-0 mt-0.5 text-amber-600" />
+            <span>{voiceError}</span>
+          </div>
+        )}
       </div>
 
       {/* Action Buttons: Cancel and Apply */}
@@ -544,18 +708,29 @@ export function VoiceInputModal() {
           type="button"
           variant="outline"
           onClick={handleCancel}
+          disabled={isTranscribing}
           className="h-11 rounded-2xl text-xs font-bold border-border/80 hover:bg-muted/80 cursor-pointer shadow-2xs"
         >
-          Cancel
+          {language === "es" ? "Cancelar" : "Cancel"}
         </Button>
 
         <Button
           type="button"
-          onClick={handleConfirm}
+          onClick={() => void handleConfirm()}
+          disabled={isTranscribing}
           className="h-11 rounded-2xl text-xs font-bold gap-1.5 bg-[#f95721] hover:bg-[#ea580c] text-white shadow-md cursor-pointer active:scale-95 transition-all"
         >
-          <Check className="size-4 stroke-[2.5]" />
-          Apply
+          {isTranscribing ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              <span>{language === "es" ? "Transcribiendo..." : "Transcribing..."}</span>
+            </>
+          ) : (
+            <>
+              <Check className="size-4 stroke-[2.5]" />
+              <span>{language === "es" ? "Aplicar" : "Apply"}</span>
+            </>
+          )}
         </Button>
       </SheetFooter>
     </Sheet>
