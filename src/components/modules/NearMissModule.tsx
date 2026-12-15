@@ -441,26 +441,24 @@ export function NearMissModule() {
       </div>
 
       {/* Screen Title Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-card p-4 text-foreground shadow-2xs border border-amber-500/30 space-y-2">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5">
-            <AlertTriangle className="size-5" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-card p-4 text-foreground shadow-2xs border border-amber-500/30 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="p-2 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0">
+            <AlertTriangle className="size-4.5" />
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Reportar Casi-Accidente (Near-Miss)" : "Near-Miss & Hazard Management"}
-              </h2>
-              <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[9.5px] font-bold shrink-0">
-                Proactive Safety
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-              {role === "boss"
-                ? "Review jobsite hazard close-calls, assign contractor work orders, and award Good Catch safety recognitions."
-                : "Log close-calls and immediate corrective actions to prevent accidents before injury occurs."}
-            </p>
-          </div>
+          <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[9.5px] font-bold whitespace-nowrap shrink-0">
+            Proactive Safety
+          </Badge>
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+            {language === "es" ? "Reportar Casi-Accidente (Near-Miss)" : "Near-Miss & Hazard Management"}
+          </h2>
+          <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+            {role === "boss"
+              ? "Review jobsite hazard close-calls, assign contractor work orders, and award Good Catch safety recognitions."
+              : "Log close-calls and immediate corrective actions to prevent accidents before injury occurs."}
+          </p>
         </div>
       </div>
 

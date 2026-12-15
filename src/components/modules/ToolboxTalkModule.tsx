@@ -462,28 +462,33 @@ export function ToolboxTalkModule() {
 
       {/* Screen Title Banner (Consistent Native Design) */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center font-mono font-bold text-[10px] bg-primary text-white px-2 py-0.5 rounded-full shadow-2xs">
-                {topics.length} {language === "es" ? "Temas" : "Topics"}
-              </span>
-              <span className="text-[11px] text-muted-foreground font-semibold truncate">
-                {companyName || (language === "es" ? "Serie Semanal" : "Weekly Series")}
-              </span>
-            </div>
-            <h2 className="text-sm font-black text-foreground tracking-tight leading-snug truncate">
-              {language === "es" ? "Pláticas de Seguridad Semanales" : "Weekly Toolbox Safety Talks"}
-            </h2>
-            <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5 truncate">
-              {language === "es"
-                ? "15 min de charla semanal con registro de firmas"
-                : "15-minute weekly safety talk & crew attendance"}
-            </p>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="inline-flex items-center font-mono font-bold text-[10px] bg-primary text-white px-2.5 py-0.5 rounded-full shadow-2xs whitespace-nowrap shrink-0">
+              {topics.length} {language === "es" ? "Temas" : "Topics"}
+            </span>
+            <span className="text-[11px] text-muted-foreground font-semibold truncate">
+              {companyName || (language === "es" ? "Serie Semanal" : "Weekly Series")}
+            </span>
           </div>
-          <Badge variant="outline" className="text-[10px] font-bold bg-background/80 shrink-0 border-primary/30">
+          <Badge
+            variant="outline"
+            className="text-[10px] font-bold bg-background/80 border-primary/30 max-w-[170px] truncate shrink-0"
+            title={activeJob.trade ? activeJob.trade.split("&")[0].trim() : "Safety"}
+          >
             {activeJob.trade ? activeJob.trade.split("&")[0].trim() : "Safety"}
           </Badge>
+        </div>
+
+        <div className="space-y-0.5">
+          <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+            {language === "es" ? "Pláticas de Seguridad Semanales" : "Weekly Toolbox Safety Talks"}
+          </h2>
+          <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+            {language === "es"
+              ? "15 min de charla semanal con registro de firmas"
+              : "15-minute weekly safety talk & crew attendance"}
+          </p>
         </div>
       </div>
 

@@ -615,15 +615,15 @@ export function DailyChecklistModule() {
             <span>{language === "es" ? "Volver" : "Back"}</span>
           </button>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Badge
               variant="outline"
-              className="text-[9px] gap-1 text-slate-700 dark:text-slate-300 bg-slate-500/10 border-slate-500/20 font-bold"
+              className="text-[9px] gap-1 text-slate-700 dark:text-slate-300 bg-slate-500/10 border-slate-500/20 font-bold whitespace-nowrap shrink-0"
             >
-              <Lock className="size-2.5 text-slate-500" />
+              <Lock className="size-2.5 text-slate-500 shrink-0" />
               Locked (View Only)
             </Badge>
-            <Badge className="bg-primary/15 text-primary border border-primary/30 text-[9.5px] font-bold">
+            <Badge className="bg-primary/15 text-primary border border-primary/30 text-[9.5px] font-bold whitespace-nowrap shrink-0">
               OSHA 1926
             </Badge>
           </div>
@@ -1109,30 +1109,29 @@ export function DailyChecklistModule() {
 
       {/* Screen Title Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-              {language === "es" ? "Checklist Diario de Seguridad" : "Daily Site Safety Checklist"}
-            </h2>
-            <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5">
-              {items.length}-Item Digital Inspection • {activeJob.name}
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {realtimeConnected && (
-              <Badge
-                variant="outline"
-                className="text-[9px] gap-1 text-emerald-600 bg-emerald-500/10 border-emerald-500/20"
-                title="Live real-time snapshot sync active"
-              >
-                <Radio className="size-2.5 text-emerald-600 animate-pulse" />
-                Live Sync
-              </Badge>
-            )}
-            <Badge className="bg-primary/15 text-primary border border-primary/30 text-[9.5px] font-bold">
-              OSHA 1926
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <Badge className="bg-primary/15 text-primary border border-primary/30 text-[9.5px] font-bold whitespace-nowrap shrink-0">
+            OSHA 1926
+          </Badge>
+          {realtimeConnected && (
+            <Badge
+              variant="outline"
+              className="text-[9.5px] gap-1 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25 font-bold whitespace-nowrap shrink-0"
+              title="Live real-time snapshot sync active"
+            >
+              <Radio className="size-2.5 text-emerald-600 animate-pulse shrink-0" />
+              <span>Live Sync</span>
             </Badge>
-          </div>
+          )}
+        </div>
+
+        <div className="space-y-0.5">
+          <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+            {language === "es" ? "Checklist Diario de Seguridad" : "Daily Site Safety Checklist"}
+          </h2>
+          <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+            {items.length}-Item Digital Inspection • {activeJob.name}
+          </p>
         </div>
       </div>
 
