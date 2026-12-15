@@ -313,26 +313,24 @@ export function EquipmentInspectionModule() {
       </div>
 
       {/* Screen Title Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-2xl bg-primary/15 text-primary shrink-0 mt-0.5">
-            <Truck className="size-5" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="p-2 rounded-2xl bg-primary/15 text-primary shrink-0">
+            <Truck className="size-4.5" />
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Inspección de Equipo / Vehículo (DVIR)" : "Equipment & Vehicle Inspection (DVIR)"}
-              </h2>
-              <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 bg-primary/5 shrink-0">
-                Cal/OSHA § 1597
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-              {language === "es"
-                ? "Inspección mecánica obligatoria antes de operar bombas, grúas o camiones en obra."
-                : "Daily pre-shift mechanical walk-around and legal safety sign-off for heavy fleet machinery."}
-            </p>
-          </div>
+          <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 bg-primary/5 whitespace-nowrap shrink-0">
+            Cal/OSHA § 1597
+          </Badge>
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+            {language === "es" ? "Inspección de Equipo / Vehículo (DVIR)" : "Equipment & Vehicle Inspection (DVIR)"}
+          </h2>
+          <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+            {language === "es"
+              ? "Inspección mecánica obligatoria antes de operar bombas, grúas o camiones en obra."
+              : "Daily pre-shift mechanical walk-around and legal safety sign-off for heavy fleet machinery."}
+          </p>
         </div>
       </div>
 

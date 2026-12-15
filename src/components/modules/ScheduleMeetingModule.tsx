@@ -378,33 +378,32 @@ export function ScheduleMeetingModule() {
       </div>
 
       {/* Screen Title Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-2xl bg-primary/15 text-primary shrink-0 mt-0.5">
-            <Calendar className="size-5" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="p-2 rounded-2xl bg-primary/15 text-primary shrink-0">
+            <Calendar className="size-4.5" />
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {isEs ? "Agendar Reunión de Agencia" : "Schedule a Meeting"}
-              </h2>
-              <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 bg-primary/5 shrink-0">
-                {isEs ? "Asesoría 1-a-1" : "1-on-1 Advisory"}
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-              {isEs
-                ? "Coordine una sesión en vivo con John Grace en Reliable Risk Management y reciba su invitación de calendario (.ics)."
-                : "Book a live slot with John Grace at Reliable Risk Management and receive a real calendar invite (.ics)."}
-            </p>
-          </div>
+          <Badge variant="outline" className="text-[9.5px] text-primary border-primary/30 bg-primary/5 whitespace-nowrap shrink-0">
+            {isEs ? "Asesoría 1-a-1" : "1-on-1 Advisory"}
+          </Badge>
+        </div>
+
+        <div className="space-y-1">
+          <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+            {isEs ? "Agendar Reunión de Agencia" : "Schedule a Meeting"}
+          </h2>
+          <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+            {isEs
+              ? "Coordine una sesión en vivo con John Grace en Reliable Risk Management y reciba su invitación de calendario (.ics)."
+              : "Book a live slot with John Grace at Reliable Risk Management and receive a real calendar invite (.ics)."}
+          </p>
         </div>
 
         {/* Active Job Carryover Pill */}
-        <div className="flex items-center gap-2 pt-1 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-2 border-t border-primary/15 text-[11px] text-muted-foreground leading-snug">
           <Building2 className="size-3.5 text-primary shrink-0" />
-          <span className="font-semibold text-foreground truncate">{activeJob?.name}</span>
-          {jobAddress && <span className="truncate opacity-80">• {jobAddress}</span>}
+          <span className="font-semibold text-foreground">{activeJob?.name}</span>
+          {jobAddress && <span className="opacity-80">• {jobAddress}</span>}
         </div>
       </div>
 

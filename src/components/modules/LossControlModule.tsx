@@ -178,24 +178,22 @@ export function LossControlModule() {
       </div>
 
       {/* Screen Title Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-2xl bg-primary/15 text-primary shrink-0 mt-0.5">
-            <Shield className="size-5" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="p-2 rounded-2xl bg-primary/15 text-primary shrink-0">
+            <Shield className="size-4.5" />
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Agendar Visita de Control de Pérdidas" : "Schedule Loss Control Visit"}
-              </h2>
-              <InvisibleAIPill label="100% Match" confidence="100%" />
-            </div>
-            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-              {language === "es"
-                ? "Solicite una auditoría técnica en obra coordinada con John Grace en Reliable Risk Management para reducir riesgos."
-                : "Have a safety risk specialist coordinated through John Grace at Reliable Risk Management walk your site to verify OSHA compliance."}
-            </p>
-          </div>
+          <InvisibleAIPill label="100% Match" confidence="100%" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+            {language === "es" ? "Agendar Visita de Control de Pérdidas" : "Schedule Loss Control Visit"}
+          </h2>
+          <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+            {language === "es"
+              ? "Solicite una auditoría técnica en obra coordinada con John Grace en Reliable Risk Management para reducir riesgos."
+              : "Have a safety risk specialist coordinated through John Grace at Reliable Risk Management walk your site to verify OSHA compliance."}
+          </p>
         </div>
       </div>
 

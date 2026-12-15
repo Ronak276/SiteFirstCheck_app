@@ -517,38 +517,37 @@ export function ClaimAlertModule() {
       </div>
 
       {/* Screen Title Banner with Active Job Context */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-500/15 via-rose-500/5 to-card p-3.5 sm:p-4 text-foreground shadow-2xs border border-rose-500/30 space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-start gap-2.5 min-w-0 flex-1">
-            <div className="p-2.5 rounded-2xl bg-rose-500/15 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5">
-              <ShieldAlert className="size-5" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500/15 via-rose-500/5 to-card p-4 text-foreground shadow-2xs border border-rose-500/30 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-2 rounded-2xl bg-rose-500/15 text-rose-700 dark:text-rose-400 shrink-0">
+              <ShieldAlert className="size-4.5" />
             </div>
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge className="bg-rose-600 text-white text-[9.5px] font-bold px-2 py-0.5 shadow-2xs shrink-0">
-                  Immediate Notice (FNOL)
-                </Badge>
-                <span className="text-[10.5px] font-mono text-muted-foreground font-semibold">
-                  Job #{activeJob.jobNumber || "SITE"}
-                </span>
-              </div>
-              <h2 className="text-base font-black text-foreground tracking-tight leading-snug">
-                {language === "es" ? "Notificar al Corredor de un Posible Reclamo" : "Notify Broker of a Possible Claim"}
-              </h2>
-              <p className="text-xs text-muted-foreground font-medium leading-relaxed line-clamp-2">
-                Immediate incident reporting & evidence broadcast to Management and Admin Claims Triage.
-              </p>
-            </div>
+            <Badge className="bg-rose-600 text-white text-[9.5px] font-bold px-2.5 py-0.5 shadow-2xs whitespace-nowrap shrink-0">
+              Immediate Notice (FNOL)
+            </Badge>
           </div>
+          <span className="text-[10.5px] font-mono text-muted-foreground font-semibold shrink-0">
+            Job #{activeJob.jobNumber || "SITE"}
+          </span>
+        </div>
+
+        <div className="space-y-1">
+          <h2 className="text-sm sm:text-base font-black text-foreground tracking-tight leading-snug">
+            {language === "es" ? "Notificar al Corredor de un Posible Reclamo" : "Notify Broker of a Possible Claim"}
+          </h2>
+          <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+            Immediate incident reporting &amp; evidence broadcast to Management and Admin Claims Triage.
+          </p>
         </div>
 
         {/* Inherited Jobsite Context Pill (Select Today's Job Once) */}
-        <div className="p-2.5 rounded-xl bg-background/80 border border-rose-500/20 text-xs flex items-center justify-between text-muted-foreground gap-2">
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground truncate">
+        <div className="p-2.5 rounded-xl bg-background/80 border border-rose-500/20 text-xs flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground min-w-0">
             <Building className="size-3.5 text-rose-600 shrink-0" />
-            <span className="truncate">{activeJob.name}</span>
+            <span className="leading-snug">{activeJob.name}</span>
           </span>
-          <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+          <span className="text-[10px] font-mono text-muted-foreground sm:text-right shrink-0 pl-5 sm:pl-0">
             GC: {activeJob.gcCompany || "General Contractor"}
           </span>
         </div>
