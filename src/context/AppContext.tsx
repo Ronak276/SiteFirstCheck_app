@@ -315,10 +315,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [fontSize])
 
+  const [supervisorKey,setSupervisorKey] = useState("")
+  const supervisor = role === "superintendent"
+  const liveUser = React.useRef("")
   // Supabase Auth Session & Cloud Submissions Sync
   useEffect(() => {
     if (!isSupabaseConfigured) {
-      if (savedSession?.foremanEmail) {
+      if (savedSession?.foremanEmail && savedSession.role !== "superintendent") {
         setIsAuthenticated(true)
       }
       setIsAuthChecking(false)
@@ -326,11 +329,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     let isActive = true
+    let generation = 0
 
     // 1. Helper to apply profile & load company scoped crew
     const applyProfileAndLoadData = async (user: User) => {
       try {
+        const request = ++generation
         const profile = await authService.getUserProfile(user.id)
+        if (!isActive || request !== generation) return
+        if (!profile || !["boss","foreman","superintendent","super_admin"].includes(profile.role)) {
+          setIsAuthenticated(false)
+          return
+        }
+        liveUser.current = user.id
         if (profile?.role === "super_admin") {
           console.warn("[AppContext] Super Admin cannot access mobile app. Logging out.")
           await authService.signOut()
@@ -370,6 +381,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 filter: 'id=eq.' + user.id,
               },
               async (payload: any) => {
+                if (profile.role === "superintendent" || payload.new?.role !== profile.role) {
+                  if (isActive) window.location.reload()
+                  return
+                }
                 const newStatus = payload.new?.status
                 if (newStatus === 'inactive' || newStatus === 'deactivated') {
                   console.warn('[AppContext] Realtime: User account revoked by Admin!')
@@ -390,8 +405,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           console.warn('[AppContext] Could not set up Realtime revocation listener:', e)
         }
         if (!isActive) return
+        if (profile.role === "superintendent") {
+          const key = "rrm:supervisor:" + user.id + ":" + profile.companyId
+          const [sites, roster, fleet, records] = await Promise.all([
+            jobsitesService.fetchAll(), supabase.rpc("supervisor_crew"),
+            equipmentService.fetchFleet(profile.companyName), submissionsService.fetchAll()
+          ])
+          if (!isActive || request !== generation || liveUser.current !== user.id) return
+          const ids = new Set(profile.assignedJobsites || [])
+          const allowed = sites.filter(j=>profile.companyId && j.companyName===profile.companyName && ids.has(j.id))
+          let saved:SubmissionRecord[]=[]
+          try {
+            const local=JSON.parse(localStorage.getItem(key) || "[]")
+            if(Array.isArray(local)) saved=local.filter(r=>r?.foremanEmail===user.email && ["draft","pending","failed"].includes(r.syncStatus))
+          } catch { /* Ignore malformed local cache. */ }
+          setSupervisorKey(key)
+          setRoleState("superintendent")
+          setCompanyId(profile.companyId || null)
+          setCompanyNameState(profile.companyName)
+          setForemanNameState(profile.fullName || user.email || "Superintendent")
+          setForemanEmailState(user.email || profile.email)
+          setJobsites(allowed)
+          setActiveJobId(prev=>allowed.some(j=>j.id===prev)?prev:allowed[0]?.id || "")
+          const workers: Worker[] = (roster.data || []).map((row: {id:string;name:string;role:string;trade:string;job_site_id:string}) => ({
+            id: row.id, name: row.name, role: row.role, trade: row.trade, jobSiteId: row.job_site_id,
+            companyName: profile.companyName, phone: "", active: true, certifications: []
+          }))
+          setCrew(workers.filter(w=>ids.has(w.jobSiteId || "")))
+          setEquipmentFleet(fleet.filter(item=>ids.has(item.jobSiteId || "") && !MOCK_EQUIPMENT_FLEET.some(m=>m.id===item.id)))
+          setSubmissions([...saved.filter(r=>!records.some(c=>c.id===r.id)),...records])
+          setIsAuthenticated(true)
+          return
+        }
+        setSupervisorKey("")
         setIsAuthenticated(true)
         const compName = profile?.companyName || ""
+        try {
+          const local=JSON.parse(localStorage.getItem("service_safety_submissions") || "[]")
+          if(Array.isArray(local)) setSubmissions(local.filter(r=>r?.foremanEmail===user.email && ["pending","draft"].includes(r.syncStatus)))
+        } catch { /* Skip malformed cache */ }
         if (profile) {
           setRoleState(profile.role)
           setForemanName(profile.fullName || user.email?.split("@")[0] || "Foreman")
@@ -511,7 +563,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }, 0)
       } else {
         if (isActive) {
+          generation++
+          liveUser.current = ""
           setIsAuthenticated(false)
+          setSubmissions([])
+          setJobsites([])
           setCrew([])
           setActiveCrewIds([])
           setIsAuthChecking(false)
@@ -562,18 +618,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Keep local drafts and offline-pending submissions persisted across page refreshes
   useEffect(() => {
     try {
+      if (supervisor) {
+        if (supervisorKey && isAuthenticated) localStorage.setItem(supervisorKey, JSON.stringify(
+          submissions.filter(s=>s.foremanEmail===foremanEmail && ["draft","pending","failed"].includes(s.syncStatus))))
+        return
+      }
+      if(isSupabaseConfigured && !isAuthenticated) return
       const localItems = submissions.filter(
         (s) => s.syncStatus === "draft" || s.syncStatus === "pending"
       )
-      localStorage.setItem("service_safety_submissions", JSON.stringify(localItems))
+      const stored=JSON.parse(localStorage.getItem("service_safety_submissions") || "[]")
+      const others = isSupabaseConfigured && Array.isArray(stored) ? stored.filter(r=>r?.foremanEmail!==foremanEmail) : []
+      localStorage.setItem("service_safety_submissions", JSON.stringify([...others,...localItems]))
     } catch (err) {
       console.warn("[AppContext] Failed to persist local submissions:", err)
     }
-  }, [submissions])
+  }, [submissions, supervisor, supervisorKey, isAuthenticated, foremanEmail])
 
   // Cloud sync of submissions: Uses Supabase Realtime instead of aggressive 4s polling
   useEffect(() => {
-    if (!isSupabaseConfigured) return
+    if (!isSupabaseConfigured || !isAuthenticated) return
 
     let mounted = true
     let debounceTimer: any = null
@@ -584,7 +648,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (mounted && cloudRecords && cloudRecords.length > 0) {
           setSubmissions((prev) => {
             const localUnsynced = prev.filter(
-              (p) => p.syncStatus === "draft" || p.syncStatus === "pending"
+              (p) => p.syncStatus === "draft" || p.syncStatus === "pending" || p.syncStatus === "failed"
             )
             const cloudIds = new Set(cloudRecords.map((c) => c.id))
             const uniqueLocal = localUnsynced.filter((d) => !cloudIds.has(d.id))
@@ -637,7 +701,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         supabase.removeChannel(supabase.channel(chName))
       } catch {}
     }
-  }, [])
+  }, [isAuthenticated, supervisorKey])
 
   const [equipmentFleet, setEquipmentFleet] = useState<EquipmentFleetItem[]>(MOCK_EQUIPMENT_FLEET)
   const [certifications, setCertifications] = useState<CertificationRecord[]>([])
@@ -722,7 +786,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (data?.user) {
         const profile = await authService.getUserProfile(data.user.id)
-        const finalRole: UserRole = profile?.role || userRole || (email.toLowerCase().includes("boss") ? "boss" : "foreman")
+        if (!profile) throw new Error("Could not verify user permissions.")
+        const finalRole = profile.role
 
         // Check if user is deactivated or revoked
         const profileStatus = (profile as any)?.status
@@ -750,6 +815,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           throw new Error("Super-Admin accounts cannot log into the mobile app.")
         }
 
+        if (finalRole === "superintendent") {
+          // Only the verified auth listener may load supervisor data.
+          return
+        }
         const finalName = profile?.fullName || name || (finalRole === "boss" ? "Dan Vance" : "Carlos Vance")
         const finalCompany = profile?.companyName || company || "Titan Concrete & Masonry Contractors LLC"
         setRoleState(finalRole)
@@ -771,6 +840,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    if (isSupabaseConfigured || userRole === "superintendent") throw new Error("A verified login is required")
     // Auto-determine role based on email/profile for demo or offline mode
     const isBoss = email.toLowerCase().includes("boss") || email.toLowerCase().includes("dan") || email.toLowerCase().includes("mvance")
     const finalRole: UserRole = userRole || (isBoss ? "boss" : "foreman")
@@ -807,7 +877,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     pin?: string
     password?: string
   }) => {
-    if (data.role === "super_admin") {
+    if (data.role === "super_admin" || data.role === "superintendent") {
       showToast(
         "Registration Restricted",
         "Super-Admin accounts cannot be registered from the mobile app.",
@@ -980,6 +1050,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const activeTab = getActiveTab()
 
   const setRole = (newRole: UserRole) => {
+    if (isSupabaseConfigured || newRole === "superintendent") return
     setRoleState(newRole)
     if (newRole === "super_admin") {
       navigate("/admin-portal")
@@ -1025,7 +1096,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       showToast("No Crew Registered", "Please add crew workers in the Boss Portal first.", "warning")
       return
     }
-    const allIds = crew.map((w) => w.id)
+    const allIds = crew.filter(w=>!supervisor || w.jobSiteId===activeJob.id).map((w) => w.id)
     setActiveCrewIds(allIds)
     showToast("Crew Loaded", `Populated all ${allIds.length} active workers from company roster`, "info")
   }
@@ -1168,6 +1239,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     >,
     isDraft = false
   ): Promise<SubmissionRecord & { emailDispatched?: boolean }> => {
+    if(supervisor && !jobsites.some(j=>j.id===activeJob.id)) throw new Error("No assigned site")
     const newRecord: SubmissionRecord = {
       ...recordData,
       id: (recordData as any).id || `sub-${Date.now()}`,
@@ -1195,11 +1267,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     let emailDispatched: boolean | undefined
 
     if (isOnline && !isDraft) {
+      if (supervisor) {
+        if (!await submissionsService.insertSubmission(newRecord, true)) {
+          setSubmissions(prev=>prev.map(r=>r.id===newRecord.id?{...r,syncStatus:"failed"}:r))
+          throw new Error("Upload failed. Check your assignment and retry from Queue.")
+        }
+      } else {
       // Persist to Supabase in the background
       submissionsService.insertSubmission(newRecord).catch((err) => {
         console.warn("[AppContext] Supabase insertion error:", err)
       })
 
+      }
       // Wait for official branded email dispatch before showing success confirmation
       try {
         emailDispatched = await sendBrandedAuditEmail(newRecord, activeJob)
@@ -1249,8 +1328,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return { ...newRecord, emailDispatched }
   }
 
+  const syncing = React.useRef(new Set<string>())
   const syncSingleItem = async (id: string) => {
     const item = submissions.find((s) => s.id === id)
+    if (supervisor) {
+      if (!item || item.jobSiteId!==activeJob.id || item.foremanEmail!==foremanEmail || !["pending","failed"].includes(item.syncStatus)) return
+      if (syncing.current.has(id)) return
+      syncing.current.add(id)
+      try {
+        const profile=await authService.getUserProfile(liveUser.current)
+        const allowed=profile?.role==="superintendent" && profile.status==="active" && profile.companyId===companyId && profile.assignedJobsites?.includes(item.jobSiteId)
+        const ok=allowed && await submissionsService.insertSubmission(item, true)
+        setSubmissions(prev=>prev.map(r=>r.id===id ? {...r,syncStatus:ok?"synced":"failed"}:r))
+        if(ok) showToast("Record synced","Upload complete. Notification delivery is unverified.","info")
+        if(!ok) showToast("Upload blocked","Check site access and connection.","error")
+      } finally {syncing.current.delete(id)}
+      return
+    }
     if (item) {
       const updated = { ...item, syncStatus: "synced" as SyncStatus }
       await submissionsService.insertSubmission(updated)
@@ -1262,6 +1356,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   const syncAllPending = async () => {
+    if(supervisor) {
+      for (const r of submissions) if(r.syncStatus==="pending") await syncSingleItem(r.id)
+      return
+    }
     const pendingItems = submissions.filter(
       (s) => s.syncStatus === "pending" || s.syncStatus === "draft"
     )
@@ -1278,6 +1376,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     showToast("Sync Complete", "All pending records uploaded", "success")
   }
 
+  useEffect(()=>{
+    if(!supervisor || !isAuthenticated) return
+    const update=()=>setIsOnline(navigator.onLine)
+    const refresh=async()=>{
+      if(!navigator.onLine) return
+      const profile=await authService.getUserProfile(liveUser.current)
+      if(!profile || profile.status!=="active" || profile.role!=="superintendent" || profile.companyId!==companyId ||
+        jobsites.some(j=>!profile.assignedJobsites?.includes(j.id))) {
+        setJobsites([])
+        setActiveCrewIds([])
+        showToast("Access changed","Sign in again to verify assigned sites.","warning")
+      }
+    }
+    update()
+    window.addEventListener("online",update)
+    window.addEventListener("offline",update)
+    window.addEventListener("focus",refresh)
+    window.addEventListener("online",refresh)
+    return ()=>{
+      window.removeEventListener("online",update)
+      window.removeEventListener("offline",update)
+      window.removeEventListener("focus",refresh)
+      window.removeEventListener("online",refresh)
+    }
+  },[supervisor,isAuthenticated,jobsites,companyId])
+  useEffect(()=>{
+    if(supervisor && isAuthenticated && isOnline && navigator.onLine && activeJob.id) void syncAllPending()
+  },[supervisor,isAuthenticated,isOnline,activeJob.id,submissions])
   const updateSubmission = async (id: string, updatedFields: Partial<SubmissionRecord>) => {
     const item = submissions.find((s) => s.id === id)
     if (!item) return
@@ -1552,12 +1678,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         brokerEmail,
         jobsites,
         activeJob,
-        setActiveJobId,
+        setActiveJobId: supervisor ? id=>{ if(jobsites.some(j=>j.id===id)){setActiveCrewIds([]);setActiveJobId(id)} } : setActiveJobId,
         saveJobsite,
         isJobSheetOpen,
         setIsJobSheetOpen,
-        crew,
-        activeCrewIds,
+        crew: supervisor ? crew.filter(w=>w.jobSiteId===activeJob.id) : crew,
+        activeCrewIds: supervisor ? activeCrewIds.filter(id=>crew.some(w=>w.id===id && w.jobSiteId===activeJob.id)) : activeCrewIds,
         setActiveCrewIds,
         toggleWorkerActive,
         repeatLastCrew,
@@ -1568,14 +1694,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         bulkAddWorkersToCrew,
         isOnline,
         toggleOnlineStatus,
-        submissions,
+        submissions:supervisor ? submissions.filter(r=>r.jobSiteId===activeJob.id && (r.foremanEmail===foremanEmail || (r.syncStatus==="synced" && ["near_miss","daily_checklist","toolbox_talk","equipment_inspection"].includes(r.moduleType)))) : submissions,
         addSubmission,
         syncSingleItem,
         syncAllPending,
         updateSubmission,
         removeSubmission,
         pendingCount,
-        equipmentFleet,
+        equipmentFleet: supervisor ? equipmentFleet.filter(e=>e.jobSiteId===activeJob.id) : equipmentFleet,
         addEquipmentFleetItem,
         certifications,
         addCertificationRecord,

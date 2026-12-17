@@ -1,3 +1,4 @@
+import { SupervisorRoute } from "./SupervisorRoute"
 import * as React from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { AppProvider, useApp } from "@/context/AppContext"
@@ -75,6 +76,7 @@ function ProtectedRoute({
     return <Navigate to="/" replace />
   }
 
+  if (role === "superintendent") return <SupervisorRoute key={appState.activeJob.id}>{children}</SupervisorRoute>
   return <>{children}</>
 }
 

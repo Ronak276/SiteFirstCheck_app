@@ -1,4 +1,4 @@
-export type UserRole = "foreman" | "boss" | "super_admin"
+export type UserRole = "foreman" | "boss" | "superintendent" | "super_admin"
 export type Language = "en" | "es"
 export type SyncStatus = "draft" | "pending" | "synced" | "failed"
 

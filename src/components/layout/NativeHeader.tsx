@@ -60,12 +60,12 @@ export function NativeHeader() {
             <img
               src="/sitefirstcheck_logo.png"
               alt="SiteFirstCheck"
-              className="h-8 sm:h-9 w-auto object-contain"
+              className={role === "superintendent" ? "h-8 max-w-[32vw] object-contain sm:h-9" : "h-8 sm:h-9 w-auto object-contain"}
             />
           </button>
-          {isBoss && (
+          {(isBoss || role === "superintendent") && (
             <Badge className="bg-primary/10 text-primary border border-primary/20 text-[9.5px] font-bold px-2 py-0.5 shrink-0">
-              BOSS CONSOLE
+              {isBoss ? "BOSS CONSOLE" : language === "es" ? "Superintendente" : "Superintendent"}
             </Badge>
           )}
         </div>

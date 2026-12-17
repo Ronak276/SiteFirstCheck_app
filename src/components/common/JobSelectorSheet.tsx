@@ -52,7 +52,7 @@ export function JobSelectorSheet() {
   const isOfficeStaff = role === "boss" || role === "super_admin"
   const canEditJobsite = (job: JobSite) =>
     isOfficeStaff ||
-    (Boolean(foremanName) &&
+    (role !== "superintendent" && Boolean(foremanName) &&
       Boolean(job.superintendent) &&
       job.superintendent.trim().toLowerCase() === foremanName.trim().toLowerCase())
 

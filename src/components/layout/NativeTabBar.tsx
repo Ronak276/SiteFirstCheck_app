@@ -13,7 +13,10 @@ import {
 export function NativeTabBar() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { language, role, pendingCount } = useApp()
+  const { language, role, pendingCount: totalPending, submissions, foremanEmail } = useApp()
+  const pendingCount = role === "superintendent"
+    ? submissions.filter(s => s.foremanEmail === foremanEmail && s.syncStatus !== "synced").length
+    : totalPending
 
   const searchParams = new URLSearchParams(location.search)
   const currentTab = searchParams.get("tab") || "home"

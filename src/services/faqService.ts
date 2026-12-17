@@ -55,7 +55,9 @@ export const faqService = {
         .eq("status", "published")
         .order("order_index", { ascending: true })
 
-      if (role === "foreman") {
+      if (role === "superintendent") {
+        query = query.eq("target_audience", "all")
+      } else if (role === "foreman") {
         query = query.in("target_audience", ["all", "foreman"])
       } else if (role === "boss") {
         query = query.in("target_audience", ["all", "boss"])

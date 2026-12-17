@@ -52,8 +52,9 @@ export function WorkerAttendanceCalendarModule() {
     setIsLoading(true)
     try {
       const data = await attendanceService.getAttendanceRecords({
+        strict: role === "superintendent",
         month: currentMonth,
-        jobSiteId: selectedJobSiteId === "all" ? undefined : selectedJobSiteId,
+        jobSiteId: role === "superintendent" ? activeJob.id : selectedJobSiteId === "all" ? undefined : selectedJobSiteId,
       })
       setRecords(data)
 
@@ -134,7 +135,7 @@ export function WorkerAttendanceCalendarModule() {
         }
       })
 
-      await attendanceService.markBulkAttendance(toSave)
+      await attendanceService.markBulkAttendance(toSave, role === "superintendent")
       showToast("Success", `Attendance for ${selectedDate} saved successfully!`, "success")
       await loadAttendance()
     } catch {

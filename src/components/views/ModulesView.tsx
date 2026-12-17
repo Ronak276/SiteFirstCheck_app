@@ -1,7 +1,9 @@
+import { supervisorModules } from "@/supervisorAccess"
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Badge } from "@/components/ui/badge"
 import {
+  Users,
   ClipboardCheck,
   MessageSquare,
   FileSpreadsheet,
@@ -35,7 +37,7 @@ interface ModuleItem {
 }
 
 export function ModulesView() {
-  const { openModule, language, activeJob } = useApp()
+  const { openModule, language, activeJob, role } = useApp()
   const [search, setSearch] = React.useState("")
 
   const categories: { titleEn: string; titleEs: string; modules: ModuleItem[] }[] = [
@@ -120,7 +122,7 @@ export function ModulesView() {
       titleEs: "Personal y Maquinaria Pesada",
       modules: [
         {
-          id: "worker_attendance_calendar",
+          id: role === "superintendent" ? "worker_attendance" : "worker_attendance_calendar",
           nameEn: "Worker Attendance & Daily Punch",
           nameEs: "Asistencia y Fichaje de Personal",
           descEn: "Daily digital crew punch log, calendar and worker hours",
@@ -212,10 +214,22 @@ export function ModulesView() {
     },
   ]
 
+  if (role === "superintendent") {
+    categories.unshift({
+      titleEn: "My site", titleEs: "Mi obra",
+      modules: [
+        {id:"my_jobsites", nameEn:"My Jobsites", nameEs:"Mis obras", descEn:"Switch assigned sites", descEs:"Cambiar de obra", icon:Activity, iconBg:"bg-primary/10", iconColor:"text-primary"},
+        {id:"my_crew", nameEn:"My Crew", nameEs:"Mi cuadrilla", descEn:"Select today's crew", descEs:"Seleccionar la cuadrilla", icon:Users, iconBg:"bg-primary/10", iconColor:"text-primary"},
+        {id:"jobsite_setup", nameEn:"Jobsite Setup", nameEs:"Configuración de obra", descEn:"Check safety setup", descEs:"Revisar seguridad", icon:ClipboardCheck, iconBg:"bg-primary/10", iconColor:"text-primary"},
+        {id:"company_contacts", nameEn:"Site Contacts", nameEs:"Contactos de obra", descEn:"View assigned contacts", descEs:"Consultar contactos", icon:PhoneCall, iconBg:"bg-primary/10", iconColor:"text-primary"}
+      ]
+    })
+  }
   const filteredCategories = categories
     .map((cat) => ({
       ...cat,
       modules: cat.modules.filter((mod) => {
+        if (role === "superintendent" && !supervisorModules.some(([id]) => id === mod.id.replaceAll("_", "-"))) return false
         const query = search.toLowerCase()
         return (
           mod.nameEn.toLowerCase().includes(query) ||

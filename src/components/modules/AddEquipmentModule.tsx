@@ -39,6 +39,7 @@ export function AddEquipmentModule() {
     companyName,
     foremanName,
     foremanEmail,
+    role,
     addEquipmentFleetItem,
     language,
     showToast,
@@ -276,7 +277,8 @@ export function AddEquipmentModule() {
         disclaimerAcknowledged: true,
         platePhotoUri: platePhotoUri || "",
         deliveryPhotoUri: deliveryPhotoUri || "",
-      })
+      },role==="superintendent")
+      if(!res.ok){showToast("Request not confirmed",res.error || "Check your connection","error");return}
 
       if (res.equipment) {
         addEquipmentFleetItem(res.equipment)
@@ -284,13 +286,14 @@ export function AddEquipmentModule() {
 
       showToast(
         "Endorsement Request Queued",
-        "Submitted to John Grace at Reliable Risk Management. Coverage status: Under Review (Exhibit A8 verified).",
+        role==="superintendent" ? "Request recorded for review. Submission does not bind coverage." : "Submitted to John Grace at Reliable Risk Management. Coverage status: Under Review (Exhibit A8 verified).",
         "success"
       )
 
       closeModule()
     } catch (err) {
       console.error("[AddEquipmentModule] Submit error:", err)
+      if(role==="superintendent"){showToast("Request not confirmed","Check your connection","error");return}
       showToast("Notice", "Request saved to local queue.", "info")
       closeModule()
     } finally {

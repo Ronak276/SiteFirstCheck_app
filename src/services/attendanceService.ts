@@ -88,6 +88,7 @@ class AttendanceService {
   }
 
   async getAttendanceRecords(filter?: {
+    strict?: boolean
     jobSiteId?: string
     workerId?: string
     date?: string
@@ -104,7 +105,7 @@ class AttendanceService {
         }
 
         const { data, error } = await query
-        if (!error && data && data.length > 0) {
+        if (!error && data && (filter?.strict || data.length > 0)) {
           return data.map((d) => ({
             id: d.id,
             workerId: d.worker_id,
@@ -126,6 +127,7 @@ class AttendanceService {
       }
     }
 
+    if (filter?.strict) return []
     // LocalStorage fallback
     let local = this.getLocalRecords()
     if (filter?.jobSiteId) local = local.filter((r) => r.jobSiteId === filter.jobSiteId)
@@ -137,9 +139,9 @@ class AttendanceService {
   }
 
   async markBulkAttendance(
-    records: Omit<WorkerAttendanceRecord, "id" | "createdAt">[]
+    records: Omit<WorkerAttendanceRecord, "id" | "createdAt">[], strict = false
   ): Promise<{ success: boolean; count: number }> {
-    const local = this.getLocalRecords()
+    const local = strict ? [] : this.getLocalRecords()
     const updated = [...local]
     const toInsertSupabase: any[] = []
 
@@ -174,6 +176,11 @@ class AttendanceService {
       })
     }
 
+    if (strict) {
+      const { error } = await supabase.from("worker_attendance").upsert(toInsertSupabase)
+      if (error) throw error
+      return {success:true, count:records.length}
+    }
     this.saveLocalRecords(updated)
 
     if (isSupabaseConfigured) {

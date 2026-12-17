@@ -76,7 +76,8 @@ export function HomeDashboardView() {
     activeJob,
     openModule,
     submissions,
-    pendingCount,
+    pendingCount: totalPending,
+    foremanEmail,
     isOnline,
     language,
     role,
@@ -86,6 +87,10 @@ export function HomeDashboardView() {
     showToast,
   } = useApp()
 
+  const supervisor = role === "superintendent"
+  const pendingCount = supervisor
+    ? submissions.filter(s => s.foremanEmail === foremanEmail && s.syncStatus !== "synced").length
+    : totalPending
   const [isIncidentSheetOpen, setIsIncidentSheetOpen] = React.useState(false)
   const [showOpsPicker, setShowOpsPicker] = React.useState(false)
   const [togglingTrade, setTogglingTrade] = React.useState<string | null>(null)
@@ -297,7 +302,7 @@ export function HomeDashboardView() {
   }
 
   const tasks = [
-    ...(role === "foreman" && isV4Site && v4SetupStats.total > 0
+    ...((role === "foreman" || supervisor) && isV4Site && v4SetupStats.total > 0
       ? [
           {
             id: "jobsite_setup" as const,
@@ -443,6 +448,7 @@ export function HomeDashboardView() {
           </div>
           <select
             id="toolbox-talk-day"
+            disabled={supervisor}
             value={toolboxTalkDay}
             onChange={(event) => {
               if (isToolboxTalkWeekday(event.target.value)) {
@@ -460,7 +466,7 @@ export function HomeDashboardView() {
         </div>
 
         {/* Morning Strip: Active Trades & Operations Today (Foreman V4) */}
-        {role === "foreman" && (isV4Site || displayTrades.length > 0) && (
+        {(role === "foreman" || supervisor) && (isV4Site || displayTrades.length > 0) && (
           <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.04] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -690,6 +696,7 @@ export function HomeDashboardView() {
       </section>
 
       {/* 3. REQUEST */}
+      {!supervisor && (
       <section className="space-y-2">
         <h3 className="text-[11px] font-black uppercase tracking-wider text-muted-foreground px-1">
           {language === "es" ? "Solicitudes" : "Request"}
@@ -766,6 +773,7 @@ export function HomeDashboardView() {
           </button>
         </div>
       </section>
+      )}
 
       {/* 4. QUICK OPERATIONS (Keep direct access to certificate request & key field tools) */}
       <section className="space-y-2">
@@ -776,14 +784,14 @@ export function HomeDashboardView() {
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => openModule("customer_coi")}
+            onClick={() => supervisor ? navigate("/?tab=reports") : openModule("customer_coi")}
             className="p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center gap-2.5 shadow-2xs group"
           >
             <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <FileSpreadsheet className="size-4" />
             </div>
             <span className="text-xs font-bold text-foreground truncate">
-              {language === "es" ? "Solicitar Certificado" : "Request a Certificate"}
+              {supervisor ? (language === "es" ? "Informes de seguridad" : "Safety Reports") : language === "es" ? "Solicitar Certificado" : "Request a Certificate"}
             </span>
           </button>
 
@@ -843,15 +851,15 @@ export function HomeDashboardView() {
 
           <button
             type="button"
-            onClick={() => openModule("referral")}
-            className="col-span-2 p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 shadow-2xs group"
+            onClick={() => supervisor ? openModule("worker_attendance") : openModule("referral")}
+            className={`${supervisor ? "" : "col-span-2"} p-3 rounded-2xl border border-border/70 bg-card hover:bg-muted/40 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 shadow-2xs group`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <Users className="size-4" />
               </div>
               <span className="text-xs font-bold text-foreground truncate">
-                {language === "es" ? "Recomendar Empresa" : "Refer a Company"}
+                {supervisor ? (language === "es" ? "Asistencia" : "Worker Attendance") : language === "es" ? "Recomendar Empresa" : "Refer a Company"}
               </span>
             </div>
             <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0" />

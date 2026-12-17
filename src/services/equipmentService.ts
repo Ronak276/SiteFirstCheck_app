@@ -99,7 +99,7 @@ export const equipmentService = {
   /**
    * Submit new equipment addition with Exhibit A8 non-binding compliance
    */
-  async submitEquipmentAddition(payload: AddEquipmentPayload): Promise<{
+  async submitEquipmentAddition(payload: AddEquipmentPayload, strict=false): Promise<{
     ok: boolean
     equipment?: EquipmentFleetItem
     error?: string
@@ -169,12 +169,13 @@ export const equipmentService = {
       })
 
       if (fleetError) {
+        if(strict) return {ok:false,error:fleetError.message}
         console.warn("[equipmentService] Supabase equipment_fleet insert warning:", fleetError.message)
       }
 
       // 3. Create record in submissions table for audit trail
       const subId = `sub-eq-${Date.now()}`
-      await supabase.from("submissions").upsert({
+      const {error:submissionError}=await supabase.from("submissions").upsert({
         id: subId,
         module_type: "add_equipment",
         title: `Equipment Policy Addition: ${fullMakeModel} (VIN: ${payload.vinOrSerial})`,
@@ -208,6 +209,7 @@ export const equipmentService = {
         created_at: timestamp,
       })
 
+      if(strict && submissionError) return {ok:false,error:"Equipment saved but request failed. Contact the office before resubmitting."}
       // 4. Create high-priority Support Ticket for RRM Back-Office
       try {
         await supabase.from("support_tickets").insert({
@@ -221,7 +223,7 @@ export const equipmentService = {
           assigned_to: "Super Admin",
           user_name: payload.foremanName,
           user_email: payload.foremanEmail,
-          user_role: "foreman",
+          user_role: strict ? "superintendent" : "foreman",
           company_name: payload.companyName,
           jobsite_name: payload.jobSiteName,
         })
@@ -232,6 +234,7 @@ export const equipmentService = {
       return { ok: true, equipment: item }
     } catch (err: any) {
       console.error("[equipmentService] Exception during submission:", err)
+      if(strict) return {ok:false,error:"Unable to confirm equipment request"}
       return { ok: true, equipment: item } // optimistic fallback so field work is never blocked
     }
   },

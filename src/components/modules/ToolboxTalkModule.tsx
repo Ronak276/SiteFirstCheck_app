@@ -45,6 +45,7 @@ export function ToolboxTalkModule() {
     companyName,
     companyId,
     crew,
+    role,
     addWorkerToCrew,
     openVoiceModal,
     submissions,
@@ -428,8 +429,13 @@ export function ToolboxTalkModule() {
       }
 
       // 5. Update topic in Supabase as covered today
-      await toolboxService.markTopicCovered(selectedTopic.id, recordedTimestamp.toISOString())
+      if(role!=="superintendent") await toolboxService.markTopicCovered(selectedTopic.id, recordedTimestamp.toISOString())
 
+      if(role==="superintendent"){
+        showToast("Toolbox Talk",submittedTalk.syncStatus==="pending"?"Queued offline":submittedTalk.emailDispatched?"Saved and emailed":"Saved. Delivery unconfirmed.","info")
+        navigate("/")
+        return
+      }
       if (submittedTalk.emailDispatched !== false) {
         showToast(
           "Talk Recorded & Dispatched",
@@ -977,7 +983,7 @@ export function ToolboxTalkModule() {
                           type="button"
                           variant="outline"
                           size="xs"
-                          onClick={() => setShowAddWorkerModal(true)}
+                          disabled={role === "superintendent"} onClick={() => setShowAddWorkerModal(true)}
                           className="text-xs gap-1 border-primary/40 text-primary mt-1"
                         >
                           <UserPlus className="size-3.5" />
@@ -1029,7 +1035,7 @@ export function ToolboxTalkModule() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => setShowAddWorkerModal(true)}
+                        disabled={role === "superintendent"} onClick={() => setShowAddWorkerModal(true)}
                         className="flex-1 text-xs h-8.5 rounded-xl gap-1.5 font-semibold"
                       >
                         <UserPlus className="size-3.5" />

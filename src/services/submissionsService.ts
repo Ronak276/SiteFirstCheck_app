@@ -74,7 +74,7 @@ export const submissionsService = {
     }
   },
 
-  async insertSubmission(record: SubmissionRecord): Promise<boolean> {
+  async insertSubmission(record: SubmissionRecord, insertOnly = false): Promise<boolean> {
     if (!isSupabaseConfigured) return false
     try {
       const { error } = await supabase.from("submissions").upsert({
@@ -93,7 +93,7 @@ export const submissionsService = {
           foremanName: record.foremanName,
         },
         recipients: record.recipients,
-      })
+      }, { ignoreDuplicates: insertOnly })
 
       if (error) {
         console.error("[submissionsService] Failed to insert record:", error.message)

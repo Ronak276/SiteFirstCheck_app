@@ -21,7 +21,7 @@ export interface SupportTicket {
   user_id?: string | null
   user_name: string
   user_email?: string
-  user_role: "foreman" | "boss" | "super_admin"
+  user_role: "foreman" | "boss" | "superintendent" | "super_admin"
   company_name: string
   jobsite_name: string
   assigned_to?: string | null
@@ -36,7 +36,7 @@ export interface SupportTicketMessage {
   id: string
   ticket_id: string
   sender_name: string
-  sender_role: "foreman" | "boss" | "super_admin"
+  sender_role: "foreman" | "boss" | "superintendent" | "super_admin"
   message: string
   created_at: string
 }
@@ -47,7 +47,7 @@ export interface CreateTicketDTO {
   category: TicketCategory
   priority: TicketPriority
   user_name: string
-  user_role: "foreman" | "boss" | "super_admin"
+  user_role: "foreman" | "boss" | "superintendent" | "super_admin"
   user_email?: string
   company_name: string
   jobsite_name: string

@@ -203,7 +203,7 @@ export const ticketService = {
   async sendMessage(params: {
     ticket_id: string
     sender_name: string
-    sender_role: "foreman" | "boss" | "super_admin"
+    sender_role: "foreman" | "boss" | "superintendent" | "super_admin"
     message: string
   }): Promise<SupportTicketMessage | null> {
     if (!isSupabaseConfigured) return null

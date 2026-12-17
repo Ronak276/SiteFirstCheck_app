@@ -85,6 +85,7 @@ export function ClaimAlertModule() {
   const {
     closeModule,
     activeJob,
+    role,
     brokerEmail,
     bossEmail,
     openVoiceModal,
@@ -475,7 +476,11 @@ export function ClaimAlertModule() {
         ],
       })
 
-      if (submitted.syncStatus === "synced") {
+      if(role==="superintendent" && !submitted.emailDispatched) {
+        const message = submitted.syncStatus==="pending" ? "Saved offline. Notify the office directly for urgent incidents." : "Report saved. Email delivery is unconfirmed. Contact the office."
+        setSendResult({status:submitted.syncStatus==="pending"?"pending":"failed",message})
+        showToast("Delivery unconfirmed",message,"warning")
+      } else if (submitted.syncStatus === "synced") {
         const msg = "Your incident details were sent to John Grace, your insurance broker."
         setSendResult({ status: "synced", message: msg })
         showToast("Sent to Broker", msg, "success")

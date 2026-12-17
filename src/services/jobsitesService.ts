@@ -31,6 +31,7 @@ export const jobsitesService = {
         return {
           id: String(row.id || ""),
           name: String(row.name || ""),
+          companyName: String(row.company_name || ""),
           jobNumber: String(row.job_number || ""),
           address: String(row.address || ""),
           cityStateZip: String(row.city_state_zip || ""),

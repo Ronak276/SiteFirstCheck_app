@@ -86,13 +86,13 @@ export function SupportProvider({ children }: { children: React.ReactNode }) {
       const data = await ticketService.getTickets({
         company_name: companyName,
       })
-      setTickets(data)
+      setTickets(role === "superintendent" ? data.filter(t=>t.user_email===foremanEmail && t.jobsite_name===activeJob?.name) : data)
     } catch (err) {
       console.error("[SupportContext] Failed to load tickets:", err)
     } finally {
       setIsLoadingTickets(false)
     }
-  }, [companyName])
+  }, [companyName,role,foremanEmail,activeJob?.name])
 
   // Initial fetch and Realtime Company listener
   React.useEffect(() => {
@@ -188,12 +188,12 @@ export function SupportProvider({ children }: { children: React.ReactNode }) {
     description: string
   }): Promise<SupportTicket | null> => {
     try {
-      const ticketRole = role === "super_admin" ? "super_admin" : role === "boss" ? "boss" : "foreman"
+      const ticketRole = role
       const created = await ticketService.createTicket({
         company_name: companyName || "Titan Concrete & Masonry Contractors LLC",
         jobsite_name: activeJob?.name || "Main Jobsite HQ",
         user_name: foremanName || "Field Foreman",
-        user_role: ticketRole as "foreman" | "boss",
+        user_role: ticketRole,
         user_email: foremanEmail || "foreman@contractor.com",
         category: payload.category,
         priority: payload.priority,
@@ -263,7 +263,7 @@ export function SupportProvider({ children }: { children: React.ReactNode }) {
   const sendMessage = async (messageText: string): Promise<SupportTicketMessage | null> => {
     if (!selectedTicket?.id || !messageText.trim()) return null
     try {
-      const ticketRole = role === "super_admin" ? "super_admin" : role === "boss" ? "boss" : "foreman"
+      const ticketRole = role
       const sent = await ticketService.sendMessage({
         ticket_id: selectedTicket.id,
         sender_name: foremanName || "Field Foreman",
