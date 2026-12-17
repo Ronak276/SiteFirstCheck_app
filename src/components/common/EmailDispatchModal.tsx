@@ -237,7 +237,7 @@ export function EmailDispatchModal() {
             className={`p-3 rounded-2xl border text-xs flex items-start gap-2.5 ${
               smsStatus?.success
                 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
-                : smsStatus
+                : smsStatus && !smsStatus.skipped
                   ? "border-rose-500/30 bg-rose-500/10 text-rose-900 dark:text-rose-200"
                   : "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
             }`}
@@ -246,7 +246,7 @@ export function EmailDispatchModal() {
               className={`size-4 shrink-0 mt-0.5 ${
                 smsStatus?.success
                   ? "text-emerald-600 dark:text-emerald-400"
-                  : smsStatus
+                  : smsStatus && !smsStatus.skipped
                     ? "text-rose-600 dark:text-rose-400"
                     : "text-amber-600 dark:text-amber-400"
               }`}
@@ -257,13 +257,17 @@ export function EmailDispatchModal() {
                   ? language === "es"
                     ? "Alerta SMS Enviada"
                     : "Immediate SMS Dispatched"
-                  : smsStatus
+                  : smsStatus?.skipped
                     ? language === "es"
-                      ? "SMS No Enviado"
-                      : "Immediate SMS Not Delivered"
-                    : language === "es"
-                      ? "Enviando Alerta SMS..."
-                      : "Dispatching Immediate SMS..."}
+                      ? "SMS Omitido"
+                      : "Immediate SMS Skipped"
+                    : smsStatus
+                      ? language === "es"
+                        ? "SMS No Enviado"
+                        : "Immediate SMS Not Delivered"
+                      : language === "es"
+                        ? "Enviando Alerta SMS..."
+                        : "Dispatching Immediate SMS..."}
               </p>
               <p className="text-[11px] opacity-90 mt-0.5 leading-snug">
                 {smsStatus?.success

@@ -198,6 +198,10 @@ export interface SubmissionRecord {
   timestamp: string
   syncStatus: SyncStatus
   emailStatus?: "pending" | "sent" | "failed"
+  smsStatus?: "sent" | "failed" | "skipped"
+  smsError?: string
+  smsSid?: string
+  smsSentAt?: string
   data: any
   recipients: string[]
   signatureUri?: string

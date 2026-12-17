@@ -21,6 +21,7 @@ function recordSmsStatus(submissionId: string, result: ClaimSmsResult): ClaimSms
 export interface ClaimSmsPayload {
   submissionId: string
   claimType: string
+  companyId?: string | null
   companyName: string
   jobSiteName: string
   foremanName: string
@@ -29,11 +30,27 @@ export interface ClaimSmsPayload {
 
 export interface ClaimSmsResult {
   success: boolean
+  skipped?: boolean
   duplicateSkipped?: boolean
   sid?: string
   to?: string
+  submissionId?: string
   sentAt?: string
   error?: string
+  code?: string | number
+}
+
+const CLAIM_TYPE_LABELS: Record<string, string> = {
+  gl: "GL",
+  auto: "Auto",
+  wc: "Workers Comp",
+  equipment: "Equipment",
+}
+
+export function formatClaimTypeLabel(claimType?: string): string {
+  if (!claimType) return "Claim"
+  const normalized = claimType.trim().toLowerCase()
+  return CLAIM_TYPE_LABELS[normalized] || claimType.trim().toUpperCase()
 }
 
 function getSentSmsIds(): Set<string> {
@@ -57,9 +74,71 @@ function markSmsSent(submissionId: string): void {
   }
 }
 
+async function extractSmsError(
+  error: unknown,
+  fallback: string
+): Promise<{ message: string; code?: string | number }> {
+  if (!error || typeof error !== "object") {
+    return { message: fallback }
+  }
+  const errObj = error as { message?: string; context?: Response }
+  if (errObj.context && typeof errObj.context.json === "function") {
+    try {
+      const body = await errObj.context.clone().json()
+      if (body?.error) {
+        return { message: String(body.error), code: body.code }
+      }
+    } catch {
+      // Ignore JSON parse failures and fall back to error.message
+    }
+  }
+  return { message: errObj.message || fallback }
+}
+
+export async function lookupCompanyContactPhone(params: {
+  companyId?: string | null
+  companyName?: string
+}): Promise<string | null> {
+  if (!isSupabaseConfigured) return null
+
+  const cleanId = params.companyId?.trim()
+  const cleanName = params.companyName?.trim()
+
+  try {
+    if (cleanId) {
+      const { data, error } = await supabase
+        .from("companies")
+        .select("contact_phone")
+        .eq("id", cleanId)
+        .maybeSingle()
+
+      if (!error && data?.contact_phone && String(data.contact_phone).trim()) {
+        return String(data.contact_phone).trim()
+      }
+    }
+
+    if (cleanName) {
+      const { data, error } = await supabase
+        .from("companies")
+        .select("contact_phone")
+        .ilike("name", cleanName)
+        .limit(1)
+        .maybeSingle()
+
+      if (!error && data?.contact_phone && String(data.contact_phone).trim()) {
+        return String(data.contact_phone).trim()
+      }
+    }
+  } catch (err) {
+    console.warn("[smsService] Failed to look up company contact_phone:", err)
+  }
+
+  return null
+}
+
 /**
  * Sends an immediate SMS notification for a submitted claim alert.
- * Deduplicates by submissionId so retries never send a second SMS.
+ * Looks up public.companies.contact_phone and deduplicates by submissionId.
  */
 export async function sendClaimAlertSms(payload: ClaimSmsPayload): Promise<ClaimSmsResult> {
   if (!payload.submissionId) {
@@ -67,46 +146,70 @@ export async function sendClaimAlertSms(payload: ClaimSmsPayload): Promise<Claim
   }
 
   if (getSentSmsIds().has(payload.submissionId)) {
-    return recordSmsStatus(payload.submissionId, { success: true, duplicateSkipped: true })
+    return recordSmsStatus(payload.submissionId, {
+      success: true,
+      duplicateSkipped: true,
+      submissionId: payload.submissionId,
+    })
   }
-
-  const targetPhone = (payload.to || import.meta.env.VITE_CLAIM_ALERT_SMS_TO || "").trim()
-  const message = [
-    `[SiteFirstCheck CLAIM ALERT]`,
-    `Type: ${payload.claimType.toUpperCase()}`,
-    `Company: ${payload.companyName}`,
-    `Site: ${payload.jobSiteName}`,
-    `Reported by: ${payload.foremanName}`,
-    `Ref: ${payload.submissionId}`,
-  ].join(" | ")
 
   if (!isSupabaseConfigured) {
     return recordSmsStatus(payload.submissionId, {
       success: false,
+      skipped: true,
       error: "Supabase not configured for SMS dispatch.",
     })
   }
 
+  const explicitTo = payload.to?.trim()
+  const targetPhone =
+    explicitTo ||
+    (await lookupCompanyContactPhone({
+      companyId: payload.companyId,
+      companyName: payload.companyName,
+    })) ||
+    ""
+
+  if (!targetPhone) {
+    return recordSmsStatus(payload.submissionId, {
+      success: false,
+      skipped: true,
+      submissionId: payload.submissionId,
+      error: "No company contact_phone configured in routing.",
+    })
+  }
+
+  const claimLabel = formatClaimTypeLabel(payload.claimType)
+  const jobSiteName = payload.jobSiteName || "Jobsite"
+  const companyName = payload.companyName || "Company"
+  const submitterName = payload.foremanName || "Field User"
+  const message = `[RRM CLAIM ALERT] ${claimLabel} claim submitted for ${jobSiteName} (${companyName}) by ${submitterName}.`
+
   try {
     const { data, error } = await supabase.functions.invoke("send-sms", {
       body: {
-        to: targetPhone || undefined,
-        message,
+        to: targetPhone,
         submissionId: payload.submissionId,
+        message,
       },
     })
 
     if (error) {
+      const extracted = await extractSmsError(error, "SMS function invocation failed.")
       return recordSmsStatus(payload.submissionId, {
         success: false,
-        error: error.message || "SMS function invocation failed.",
+        submissionId: payload.submissionId,
+        error: extracted.message,
+        code: extracted.code,
       })
     }
 
     if (!data?.success) {
       return recordSmsStatus(payload.submissionId, {
         success: false,
+        submissionId: payload.submissionId,
         error: data?.error || "SMS delivery failed.",
+        code: data?.code,
       })
     }
 
@@ -114,13 +217,21 @@ export async function sendClaimAlertSms(payload: ClaimSmsPayload): Promise<Claim
     return recordSmsStatus(payload.submissionId, {
       success: true,
       sid: data.sid,
-      to: data.to,
+      to: data.to || targetPhone,
+      submissionId: data.submissionId ?? payload.submissionId,
       sentAt: data.sentAt,
     })
   } catch (err) {
     return recordSmsStatus(payload.submissionId, {
       success: false,
+      submissionId: payload.submissionId,
       error: err instanceof Error ? err.message : "Failed to invoke SMS service.",
     })
   }
+}
+
+export const smsService = {
+  lookupCompanyContactPhone,
+  sendClaimAlertSms,
+  getClaimSmsStatus,
 }

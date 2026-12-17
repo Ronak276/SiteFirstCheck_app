@@ -21,7 +21,7 @@ import {
 import { TRANSLATIONS } from "@/locales/translations"
 import { ToastNotification, type ToastMessage } from "@/components/common/ToastNotification"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
-import { authService, submissionsService, crewService, jobsitesService, equipmentService } from "@/services"
+import { authService, submissionsService, crewService, jobsitesService, equipmentService, sendClaimAlertSms } from "@/services"
 import { sendBrandedAuditEmail, sendSubcontractorCoiExpiryAlert } from "@/services/brandedEmailService"
 import { checklistV4Service } from "@/services/checklistV4Service"
 import { getSubCoiExpiryStatus } from "@/lib/subcontractorCoiUtils"
@@ -1341,6 +1341,97 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return emailDispatched
   }
 
+  const smsInFlightRef = React.useRef(new Set<string>())
+
+  const triggerClaimSms = (record: SubmissionRecord) => {
+    if (record.moduleType !== "claim_alert" || !isSupabaseConfigured) return
+    if (record.smsStatus === "sent" || record.data?.smsStatus === "sent") return
+    if (smsInFlightRef.current.has(record.id)) return
+
+    smsInFlightRef.current.add(record.id)
+    void sendClaimAlertSms({
+      submissionId: record.id,
+      claimType: String(record.data?.claimType || "claim"),
+      companyId,
+      companyName: record.companyName,
+      jobSiteName: record.jobSiteName,
+      foremanName: record.foremanName,
+    })
+      .then((res) => {
+        if (res.skipped) {
+          setSubmissions((prev) =>
+            prev.map((s) =>
+              s.id === record.id
+                ? {
+                    ...s,
+                    smsStatus: "skipped",
+                    data: { ...(s.data || {}), smsStatus: "skipped" },
+                  }
+                : s
+            )
+          )
+          return
+        }
+
+        if (res.success) {
+          setSubmissions((prev) =>
+            prev.map((s) =>
+              s.id === record.id
+                ? {
+                    ...s,
+                    smsStatus: "sent",
+                    smsSid: res.sid,
+                    smsSentAt: res.sentAt,
+                    smsError: undefined,
+                    data: {
+                      ...(s.data || {}),
+                      smsStatus: "sent",
+                      smsSid: res.sid,
+                      smsSentAt: res.sentAt,
+                      smsError: undefined,
+                    },
+                  }
+                : s
+            )
+          )
+          return
+        }
+
+        const errMsg = res.error || "Unable to send Claim SMS alert"
+        console.warn("[AppContext] Claim SMS dispatch failed (non-blocking):", errMsg, res.code)
+        setSubmissions((prev) =>
+          prev.map((s) =>
+            s.id === record.id
+              ? {
+                  ...s,
+                  smsStatus: "failed",
+                  smsError: errMsg,
+                  data: {
+                    ...(s.data || {}),
+                    smsStatus: "failed",
+                    smsError: errMsg,
+                  },
+                }
+              : s
+          )
+        )
+        showToast(
+          language === "es" ? "Alerta SMS no enviada" : "SMS Alert Warning",
+          language === "es"
+            ? "El reclamo se guardó, pero falló la notificación por SMS."
+            : `Claim saved, but SMS alert failed: ${errMsg}`,
+          "warning"
+        )
+      })
+      .catch((err) => {
+        const errMsg = err instanceof Error ? err.message : "Unable to send Claim SMS alert"
+        console.warn("[AppContext] Unexpected Claim SMS error (non-blocking):", errMsg)
+      })
+      .finally(() => {
+        smsInFlightRef.current.delete(record.id)
+      })
+  }
+
   const addSubmission = async (
     recordData: Omit<
       SubmissionRecord,
@@ -1406,6 +1497,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         prev.map((r) => (r.id === newRecord.id ? syncedRecord : r))
       )
 
+      triggerClaimSms(syncedRecord)
+
       emailDispatched = await dispatchSubmissionEmail(syncedRecord, activeJob, true)
       if (emailDispatched) {
         showToast("Submission Processed", `${newRecord.title} recorded successfully`, "success")
@@ -1459,6 +1552,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       const syncedRecord: SubmissionRecord = { ...item, syncStatus: "synced" }
       setSubmissions((prev) => prev.map((r) => (r.id === id ? syncedRecord : r)))
+
+      triggerClaimSms(syncedRecord)
 
       if (item.emailStatus !== "sent") {
         const targetJob = jobsites.find((j) => j.id === item.jobSiteId) || activeJob

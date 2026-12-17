@@ -27,6 +27,10 @@ function mapSubmissionRow(row: any): SubmissionRecord {
     approvedBy: row.data?.approvedBy || "",
     approvedAt: row.data?.approvedAt || "",
     approvalNotes: row.data?.approvalNotes || "",
+    smsStatus: row.data?.smsStatus,
+    smsError: row.data?.smsError,
+    smsSid: row.data?.smsSid,
+    smsSentAt: row.data?.smsSentAt,
   }
 }
 

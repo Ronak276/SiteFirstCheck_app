@@ -2,7 +2,6 @@ import * as React from "react"
 import { useSearchParams } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { submissionsService } from "@/services/submissionsService"
-import { sendClaimAlertSms } from "@/services/smsService"
 import { validatePersonName } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -496,25 +495,9 @@ export function ClaimAlertModule() {
         setSendResult({ status: submitted.syncStatus === "pending" ? "pending" : "failed", message })
         showToast("Delivery unconfirmed", message, "warning")
       } else if (submitted.syncStatus === "synced") {
-        const smsResult = await sendClaimAlertSms({
-          submissionId: submitted.id,
-          claimType,
-          companyName: activeJob.companyName || submitted.companyName,
-          jobSiteName: activeJob.name,
-          foremanName: submitted.foremanName,
-        })
-        const smsNote = smsResult.success
-          ? smsResult.duplicateSkipped
-            ? " Immediate SMS already dispatched for this claim."
-            : ` Immediate SMS sent${smsResult.to ? ` to ${smsResult.to}` : ""}.`
-          : ` Immediate SMS not delivered (${smsResult.error || "provider not configured"}).`
-        const msg = `Your incident details were sent to John Grace, your insurance broker.${smsNote}`
+        const msg = "Your incident details were sent to John Grace, your insurance broker."
         setSendResult({ status: "synced", message: msg })
-        showToast(
-          smsResult.success ? "Sent to Broker & SMS" : "Email Sent (SMS Pending)",
-          msg,
-          smsResult.success ? "success" : "warning"
-        )
+        showToast("Sent to Broker", msg, "success")
       } else if (submitted.syncStatus === "pending") {
         const msg =
           "Queued offline: your incident notification is saved locally and has not been sent to John Grace yet. It will send when you are back online."
