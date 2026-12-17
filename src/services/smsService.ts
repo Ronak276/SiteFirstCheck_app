@@ -1,6 +1,22 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 
 const SENT_SMS_STORAGE_KEY = "rrm_sent_claim_sms_ids"
+export const CLAIM_SMS_UPDATED_EVENT = "rrm:claim-sms-updated"
+
+const smsStatusBySubmissionId = new Map<string, ClaimSmsResult>()
+
+export function getClaimSmsStatus(submissionId?: string): ClaimSmsResult | null {
+  if (!submissionId) return null
+  return smsStatusBySubmissionId.get(submissionId) ?? null
+}
+
+function recordSmsStatus(submissionId: string, result: ClaimSmsResult): ClaimSmsResult {
+  smsStatusBySubmissionId.set(submissionId, result)
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(CLAIM_SMS_UPDATED_EVENT, { detail: { submissionId, result } }))
+  }
+  return result
+}
 
 export interface ClaimSmsPayload {
   submissionId: string
@@ -51,7 +67,7 @@ export async function sendClaimAlertSms(payload: ClaimSmsPayload): Promise<Claim
   }
 
   if (getSentSmsIds().has(payload.submissionId)) {
-    return { success: true, duplicateSkipped: true }
+    return recordSmsStatus(payload.submissionId, { success: true, duplicateSkipped: true })
   }
 
   const targetPhone = (payload.to || import.meta.env.VITE_CLAIM_ALERT_SMS_TO || "").trim()
@@ -65,7 +81,10 @@ export async function sendClaimAlertSms(payload: ClaimSmsPayload): Promise<Claim
   ].join(" | ")
 
   if (!isSupabaseConfigured) {
-    return { success: false, error: "Supabase not configured for SMS dispatch." }
+    return recordSmsStatus(payload.submissionId, {
+      success: false,
+      error: "Supabase not configured for SMS dispatch.",
+    })
   }
 
   try {
@@ -78,24 +97,30 @@ export async function sendClaimAlertSms(payload: ClaimSmsPayload): Promise<Claim
     })
 
     if (error) {
-      return { success: false, error: error.message || "SMS function invocation failed." }
+      return recordSmsStatus(payload.submissionId, {
+        success: false,
+        error: error.message || "SMS function invocation failed.",
+      })
     }
 
     if (!data?.success) {
-      return { success: false, error: data?.error || "SMS delivery failed." }
+      return recordSmsStatus(payload.submissionId, {
+        success: false,
+        error: data?.error || "SMS delivery failed.",
+      })
     }
 
     markSmsSent(payload.submissionId)
-    return {
+    return recordSmsStatus(payload.submissionId, {
       success: true,
       sid: data.sid,
       to: data.to,
       sentAt: data.sentAt,
-    }
+    })
   } catch (err) {
-    return {
+    return recordSmsStatus(payload.submissionId, {
       success: false,
       error: err instanceof Error ? err.message : "Failed to invoke SMS service.",
-    }
+    })
   }
 }

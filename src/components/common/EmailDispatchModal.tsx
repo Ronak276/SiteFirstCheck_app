@@ -16,6 +16,7 @@ import {
   ArrowRight,
 } from "lucide-react"
 import { openReportPrintPreview } from "@/lib/pdfGenerator"
+import { CLAIM_SMS_UPDATED_EVENT, getClaimSmsStatus, type ClaimSmsResult } from "@/services/smsService"
 
 export function EmailDispatchModal() {
   const appState = useOptionalApp()
@@ -24,11 +25,28 @@ export function EmailDispatchModal() {
 
   const isEmailModalOpen = appState?.isEmailModalOpen ?? false
   const latestDispatchedEmail = appState?.latestDispatchedEmail ?? null
+  const [smsStatus, setSmsStatus] = React.useState<ClaimSmsResult | null>(() =>
+    getClaimSmsStatus(latestDispatchedEmail?.submissionId)
+  )
 
   React.useEffect(() => {
     setPdfLink(null)
     setIsGeneratingPdf(false)
-  }, [isEmailModalOpen, latestDispatchedEmail?.id])
+    setSmsStatus(getClaimSmsStatus(latestDispatchedEmail?.submissionId))
+  }, [isEmailModalOpen, latestDispatchedEmail?.id, latestDispatchedEmail?.submissionId])
+
+  React.useEffect(() => {
+    const subId = latestDispatchedEmail?.submissionId
+    if (!subId) return
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<{ submissionId: string; result: ClaimSmsResult }>).detail
+      if (detail?.submissionId === subId) {
+        setSmsStatus(detail.result)
+      }
+    }
+    window.addEventListener(CLAIM_SMS_UPDATED_EVENT, handler)
+    return () => window.removeEventListener(CLAIM_SMS_UPDATED_EVENT, handler)
+  }, [latestDispatchedEmail?.submissionId])
 
   if (!appState || !latestDispatchedEmail) return null
 
@@ -213,18 +231,48 @@ export function EmailDispatchModal() {
           </div>
         )}
 
-        {/* High Priority Claim Banner */}
+        {/* High Priority Claim SMS Status */}
         {isClaim && (
-          <div className="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-            <Bell className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div
+            className={`p-3 rounded-2xl border text-xs flex items-start gap-2.5 ${
+              smsStatus?.success
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
+                : smsStatus
+                  ? "border-rose-500/30 bg-rose-500/10 text-rose-900 dark:text-rose-200"
+                  : "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+            }`}
+          >
+            <Bell
+              className={`size-4 shrink-0 mt-0.5 ${
+                smsStatus?.success
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : smsStatus
+                    ? "text-rose-600 dark:text-rose-400"
+                    : "text-amber-600 dark:text-amber-400"
+              }`}
+            />
             <div>
               <p className="font-bold">
-                {language === "es" ? "Alerta SMS Prioritaria" : "High-Priority Alert Dispatched"}
+                {smsStatus?.success
+                  ? language === "es"
+                    ? "Alerta SMS Enviada"
+                    : "Immediate SMS Dispatched"
+                  : smsStatus
+                    ? language === "es"
+                      ? "SMS No Enviado"
+                      : "Immediate SMS Not Delivered"
+                    : language === "es"
+                      ? "Enviando Alerta SMS..."
+                      : "Dispatching Immediate SMS..."}
               </p>
               <p className="text-[11px] opacity-90 mt-0.5 leading-snug">
-                {language === "es"
-                  ? "Se envió un aviso urgente al Director de Seguridad."
-                  : "Urgent SMS notice routed to the Project Safety Director."}
+                {smsStatus?.success
+                  ? smsStatus.to
+                    ? `Sent to ${smsStatus.to}.`
+                    : "SMS notification confirmed by provider."
+                  : smsStatus
+                    ? smsStatus.error || "SMS provider failed or is not configured."
+                    : "Checking SMS delivery status..."}
               </p>
             </div>
           </div>
