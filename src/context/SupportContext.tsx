@@ -59,6 +59,7 @@ export function SupportProvider({ children }: { children: React.ReactNode }) {
     appState = null
   }
 
+  const isAuthenticated = Boolean(appState?.isAuthenticated)
   const companyName = appState?.companyName || "Titan Concrete & Masonry Contractors LLC"
   const role = appState?.role || "foreman"
   const foremanName = appState?.foremanName || "Carlos Vance"
@@ -80,7 +81,10 @@ export function SupportProvider({ children }: { children: React.ReactNode }) {
 
   // Fetch tickets for current company
   const refreshTickets = React.useCallback(async () => {
-    if (!companyName) return
+    if (!isAuthenticated || !companyName) {
+      setTickets([])
+      return
+    }
     setIsLoadingTickets(true)
     try {
       const data = await ticketService.getTickets({
@@ -92,10 +96,17 @@ export function SupportProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoadingTickets(false)
     }
-  }, [companyName,role,foremanEmail,activeJob?.name])
+  }, [isAuthenticated, companyName, role, foremanEmail, activeJob?.name])
 
   // Initial fetch and Realtime Company listener
   React.useEffect(() => {
+    if (!isAuthenticated) {
+      setTickets([])
+      setSelectedTicket(null)
+      setMessages([])
+      return
+    }
+
     refreshTickets()
 
     // Subscribe to live changes in company support tickets
@@ -130,11 +141,11 @@ export function SupportProvider({ children }: { children: React.ReactNode }) {
     return () => {
       unsubscribe()
     }
-  }, [companyName, refreshTickets])
+  }, [isAuthenticated, companyName, refreshTickets])
 
   // Fetch and subscribe to messages when a ticket is selected
   React.useEffect(() => {
-    if (!selectedTicket?.id) {
+    if (!isAuthenticated || !selectedTicket?.id) {
       setMessages([])
       return
     }
@@ -167,7 +178,7 @@ export function SupportProvider({ children }: { children: React.ReactNode }) {
       isMounted = false
       unsubscribe()
     }
-  }, [selectedTicket?.id])
+  }, [isAuthenticated, selectedTicket?.id])
 
   // Navigation sheet helpers
   const openCreateSheet = () => setActiveSheet("create")
