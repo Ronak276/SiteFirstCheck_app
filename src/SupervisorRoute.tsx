@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
-import { ArrowLeft, HardHat, LogOut } from "lucide-react"
+import { ArrowLeft, HardHat } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useApp } from "@/context/AppContext"
 import { supabase } from "@/lib/supabase"
@@ -119,7 +119,7 @@ export function SupervisorRoute({ children }: { children: React.ReactNode }) {
         <button onClick={app.logout}>Sign out</button>
       </div>
     )
-  if (page === "form" || page === "home") return <>{children}</>
+  if (page === "form" || page === "home" || page === "profile") return <>{children}</>
   if (page === "more") return <Navigate to="/?tab=modules" replace />
   const reportRows = submissions.filter((r) =>
     [
@@ -146,7 +146,7 @@ export function SupervisorRoute({ children }: { children: React.ReactNode }) {
       ? "Safety Reports"
       : page === "sync"
         ? "Sync Queue"
-        : "My Profile")
+        : "Site overview")
   const list = page === "sync" ? queue : reportRows
   return (
     <section className="space-y-4 px-4 py-4 pb-12 text-sm">
@@ -160,35 +160,6 @@ export function SupervisorRoute({ children }: { children: React.ReactNode }) {
         </p>
         <h1 className="text-xl font-black">{heading}</h1>
       </div>
-      {page === "profile" && (
-        <article className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-2xs">
-          <h2 className="font-semibold">{app.foremanName}</h2>
-          <p>{foremanEmail}</p>
-          <p>{app.companyName}</p>
-          <label>
-            Language{" "}
-            <select
-              className="rounded border bg-background p-2"
-              value={app.language}
-              onChange={(e) =>
-                app.setLanguage(e.target.value === "es" ? "es" : "en")
-              }
-            >
-              <option value="en">English</option>
-              <option value="es">Español</option>
-            </select>
-          </label>
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button variant="outline" onClick={() => navigate("/support")}>
-              Support
-            </Button>
-            <Button onClick={app.logout}>
-              <LogOut />
-              Sign out
-            </Button>
-          </div>
-        </article>
-      )}
       {page === "company-contacts" && (
         <article className="rounded-2xl border border-border/70 bg-card p-4 shadow-2xs">
           <h2 className="font-semibold">

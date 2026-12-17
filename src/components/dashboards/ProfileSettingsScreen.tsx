@@ -58,6 +58,7 @@ export function ProfileSettingsScreen() {
     t,
   } = useApp()
 
+  const isSuperintendent = role === "superintendent"
   const [isEditProfileOpen, setIsEditProfileOpen] = React.useState(false)
   const [editName, setEditName] = React.useState(foremanName)
   const [editCompany, setEditCompany] = React.useState(companyName)
@@ -77,7 +78,7 @@ export function ProfileSettingsScreen() {
       }
       return parts[0].slice(0, 2).toUpperCase()
     }
-    return role === "foreman" ? "SF" : role === "boss" ? "MG" : "AD"
+    return role === "foreman" ? "SF" : role === "boss" ? "MG" : role === "superintendent" ? "SU" : "AD"
   }
 
   const handleSaveProfile = (e: React.FormEvent) => {
@@ -141,12 +142,12 @@ export function ProfileSettingsScreen() {
               {getInitials()}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h2 className="text-sm sm:text-base font-black text-foreground tracking-tight leading-tight truncate">
                   {foremanName}
                 </h2>
                 <Badge className="bg-primary text-white text-[9.5px] font-bold px-2 py-0.5 shadow-2xs whitespace-nowrap">
-                  {role === "foreman" ? t.foreman : role === "boss" ? t.boss : t.superAdmin}
+                  {role === "foreman" ? t.foreman : role === "boss" ? t.boss : role === "superintendent" ? (language === "es" ? "Superintendente" : "Superintendent") : t.superAdmin}
                 </Badge>
               </div>
               <p className="text-[11px] text-muted-foreground font-medium truncate mt-0.5" title={companyName}>
@@ -158,28 +159,34 @@ export function ProfileSettingsScreen() {
 
         {/* Profile Meta & Actions: Email, ID & Edit Button */}
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <span className="text-[10px] font-mono text-muted-foreground shrink-0 bg-muted/60 px-1.5 py-0.5 rounded border border-border/50">
-              #SFC-9941
-            </span>
-            <span className="font-semibold text-foreground text-[10.5px] font-mono truncate" title={foremanEmail}>
-              {foremanEmail}
-            </span>
-          </div>
+          {isSuperintendent ? (
+            <span className="min-w-0 text-xs font-medium [overflow-wrap:anywhere]">{foremanEmail}</span>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <span className="text-[10px] font-mono text-muted-foreground shrink-0 bg-muted/60 px-1.5 py-0.5 rounded border border-border/50">
+                  #SFC-9941
+                </span>
+                <span className="font-semibold text-foreground text-[10.5px] font-mono truncate" title={foremanEmail}>
+                  {foremanEmail}
+                </span>
+              </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={() => setIsEditProfileOpen(!isEditProfileOpen)}
-            className="text-[10.5px] font-bold h-7 rounded-lg border-primary/30 text-primary hover:bg-primary/10 whitespace-nowrap px-2.5 shrink-0"
-          >
-            {isEditProfileOpen ? "Cancel" : "Edit Details"}
-          </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setIsEditProfileOpen(!isEditProfileOpen)}
+                className="text-[10.5px] font-bold h-7 rounded-lg border-primary/30 text-primary hover:bg-primary/10 whitespace-nowrap px-2.5 shrink-0"
+              >
+                {isEditProfileOpen ? "Cancel" : "Edit Details"}
+              </Button>
+            </>
+          )}
         </div>
 
         {/* Dynamic Inline Profile Editor */}
-        {isEditProfileOpen && (
+        {!isSuperintendent && isEditProfileOpen && (
           <form onSubmit={handleSaveProfile} className="p-3.5 rounded-2xl bg-background/95 border border-primary/30 space-y-3 animate-in fade-in duration-150">
             <h4 className="text-xs font-bold text-foreground">Edit Account & Contractor Details</h4>
             <div className="space-y-2">
@@ -486,7 +493,7 @@ export function ProfileSettingsScreen() {
               <h3 className="text-xs font-bold text-foreground">
                 {language === "es" ? "Cuenta y Sesión" : "Account & Authentication"}
               </h3>
-              <p className="text-[10.5px] text-muted-foreground">
+              <p className="text-[10.5px] text-muted-foreground [overflow-wrap:anywhere]">
                 {isAuthenticated ? foremanEmail : "Not authenticated"}
               </p>
             </div>
@@ -509,12 +516,14 @@ export function ProfileSettingsScreen() {
       </div>
 
       {/* Minimal Footer */}
-      <div className="pt-2 text-center text-xs text-muted-foreground space-y-0.5">
-        <p className="text-[11px] font-semibold text-foreground/80">SiteFirstCheck Field Hub v1.2.4 • Client #SFC-9941</p>
-        <p className="text-[10px] text-muted-foreground/70 font-mono">
-          Broker: John Grace at Reliable Risk Management • {brokerEmail}
-        </p>
-      </div>
+      {!isSuperintendent && (
+        <div className="pt-2 text-center text-xs text-muted-foreground space-y-0.5">
+          <p className="text-[11px] font-semibold text-foreground/80">SiteFirstCheck Field Hub v1.2.4 • Client #SFC-9941</p>
+          <p className="text-[10px] text-muted-foreground/70 font-mono">
+            Broker: John Grace at Reliable Risk Management • {brokerEmail}
+          </p>
+        </div>
+      )}
     </div>
   )
 }

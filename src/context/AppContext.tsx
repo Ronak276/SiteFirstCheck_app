@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from "react"
+import React, { useContext, useState, useEffect } from "react"
+import { AppContext } from "./appContextInstance"
 import { useNavigate, useLocation } from "react-router-dom"
 import type { User } from "@supabase/supabase-js"
 import type {
@@ -30,7 +31,7 @@ import { fetchSiteV4State } from "@/store/checklistSlice"
 
 type AppFontSize = "small" | "medium" | "large"
 
-interface AppContextType {
+export interface AppContextType {
   role: UserRole
   setRole: (role: UserRole) => void
   language: Language
@@ -164,7 +165,7 @@ interface AppContextType {
   restartOnboarding: (resetAuth?: boolean) => void
 }
 
-const AppContext = createContext<AppContextType | null>(null)
+
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate()

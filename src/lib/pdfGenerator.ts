@@ -99,18 +99,14 @@ export function buildCompliancePdfDoc(
     submission.data?.foremanName ||
     "Rohan"
 
-  const timestampDisplay =
-    submission.timestamp ||
-    ((submission as any).created_at
-      ? new Date((submission as any).created_at).toLocaleString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : new Date().toLocaleString())
-
+  const createdAt = "created_at" in submission ? submission.created_at : null
+  const recorded = [submission.timestamp, createdAt]
+    .map(value => String(value ?? "").trim())
+    .find(value => value && !/^(undefined|null|invalid date)$/i.test(value))
+  const date = recorded ? new Date(recorded) : null
+  const timestampDisplay = date && Number.isFinite(date.getTime()) && !/^\d{4}-\d{2}-\d{2}$/.test(recorded!)
+    ? date.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
+    : recorded || "Not recorded"
   const trade = submission.data?.trade || jobSite?.trade || "General Construction"
   const inspectingArea = submission.data?.inspectingArea || "Main Structural Zone"
   const jobName = submission.jobSiteName || jobSite?.name || "Active Jobsite"
@@ -138,66 +134,48 @@ export function buildCompliancePdfDoc(
   // PAGE 1: CLEAN EXECUTIVE WHITE HEADER & DOSSIER
   // ==========================================
 
-  // Top Accent Line (Safety Orange)
-  doc.setFillColor(234, 88, 12) // #ea580c
-  doc.rect(0, 0, pageWidth, 4, "F")
+  function drawAuditHeader(continued: boolean) {
+    const right = pageWidth - 32
+    doc.setFillColor(255, 91, 0)
+    doc.rect(0, 0, pageWidth, 3, "F")
+    try {
+      const logo = doc.getImageProperties(SITEFIRSTCHECK_LOGO_BASE64)
+      const height = 124 * logo.height / logo.width
+      doc.addImage(SITEFIRSTCHECK_LOGO_BASE64, "PNG", 32, 34 - height / 2, 124, height)
+    } catch {
+      doc.setTextColor(0, 24, 74)
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(16)
+      doc.text("SiteFirstCheck", 32, 39)
+    }
 
-  // SiteFirstCheck Logo (Width: 128pt, Height: 28pt - aspect ~4.57)
-  try {
-    doc.addImage(SITEFIRSTCHECK_LOGO_BASE64, "PNG", 32, 18, 128, 28)
-  } catch {
-    // Fallback badge if image fails
-    doc.setFillColor(0, 24, 74)
-    doc.roundedRect(32, 16, 36, 36, 4, 4, "F")
-    doc.setTextColor(255, 255, 255)
+    doc.setDrawColor(213, 222, 234)
+    doc.setLineWidth(0.7)
+    doc.line(172, 18, 172, 50)
     doc.setFont("helvetica", "bold")
-    doc.setFontSize(11)
-    doc.text("SFC", 38, 38)
+    doc.setFontSize(8)
+    doc.setTextColor(199, 69, 0)
+    doc.text("CAL/OSHA   /   FIELD AUDIT", 188, 28)
+    doc.setFontSize(13)
+    doc.setTextColor(0, 24, 74)
+    doc.text(continued ? "Checkpoints & Evidence" : "Safety & Risk Compliance", 188, 45)
+
+    const metadata = (label: string, value: string, baseline: number) => {
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(7.5)
+      doc.setTextColor(85, 101, 126)
+      doc.text(label, 372, baseline)
+      doc.setFont("helvetica", "normal")
+      doc.setTextColor(15, 35, 68)
+      doc.setFontSize(8.5)
+      doc.setFontSize(Math.min(8.5, 8.5 * (right - 418) / doc.getTextWidth(value)))
+      doc.text(value, right, baseline, { align: "right" })
+    }
+    metadata("AUDIT ID", submission.id ? "#" + submission.id : "Not assigned", 28)
+    metadata("DATE", timestampDisplay, 45)
+    doc.line(32, 66, right, 66)
   }
-
-  // Platform Title beside logo
-  doc.setTextColor(15, 23, 42) // #0f172a
-  doc.setFont("helvetica", "bold")
-  doc.setFontSize(12)
-  doc.text("SITEFIRSTCHECK", 172, 28)
-
-  doc.setFont("helvetica", "bold")
-  doc.setFontSize(8)
-  doc.setTextColor(234, 88, 12) // orange
-  doc.text("CAL/OSHA SAFETY & RISK COMPLIANCE AUDIT", 172, 41)
-
-  doc.setFont("helvetica", "normal")
-  doc.setFontSize(7)
-  doc.setTextColor(100, 116, 139)
-  doc.text("Occupational Safety & Field Risk Platform", 172, 52)
-
-  // Top-Right Verified Pill & Metadata
-  const pillW = 120
-  const pillX = pageWidth - 32 - pillW
-  doc.setFillColor(236, 253, 245)
-  doc.setDrawColor(16, 185, 129)
-  doc.roundedRect(pillX, 16, pillW, 18, 9, 9, "FD")
-
-  // Draw small green dot instead of unicode checkmark that breaks in standard fonts
-  doc.setFillColor(16, 185, 129)
-  doc.circle(pillX + 12, 25, 2.5, "F")
-
-  doc.setTextColor(4, 120, 87)
-  doc.setFontSize(7)
-  doc.setFont("helvetica", "bold")
-  doc.text("CAL/OSHA COMPLIANT", pillX + 19, 28)
-
-  doc.setTextColor(100, 116, 139)
-  doc.setFont("helvetica", "normal")
-  doc.setFontSize(7.5)
-  doc.text(`AUDIT ID: #${submission.id}`, pageWidth - 32, 45, { align: "right" })
-  doc.text(`DATE: ${submission.timestamp}`, pageWidth - 32, 56, { align: "right" })
-
-  // Clean horizontal divider
-  doc.setDrawColor(226, 232, 240)
-  doc.setLineWidth(0.8)
-  doc.line(32, 66, pageWidth - 32, 66)
-
+  drawAuditHeader(false)
   // Report Title (Wrapped properly to prevent clipping)
   let y = 84
   doc.setTextColor(15, 23, 42)
@@ -214,95 +192,93 @@ export function buildCompliancePdfDoc(
 
   // Project Dossier Box with clean margins and no text overflow
   y += 10
-  const dossierH = 56
+  const middle = pageWidth / 2
+  const left = 46
+  const right = middle + 14
+  const columnWidth = middle - left - 14
+  const companyStr = submission.companyName && submission.companyName !== "undefined"
+    ? submission.companyName : (jobSite?.gcCompany || "Not recorded")
+  const rows = [
+    ["PROJECT & CONTRACTOR DETAILS", "INSPECTION LEAD & ATTESTATION"],
+    ["Site: " + jobName, "Foreman: " + foreman],
+    ["Job #: " + jobNumber, "Company: " + companyStr],
+    ["Area: " + inspectingArea, "Trade: " + trade],
+  ].map(([project, lead], index) => {
+    const style = index < 2 ? "bold" : "normal"
+    const size = index === 0 ? 7 : index === 1 ? 9 : 8
+    doc.setFont("helvetica", style)
+    doc.setFontSize(size)
+    const projectLines = doc.splitTextToSize(project, columnWidth)
+    const leadLines = doc.splitTextToSize(lead, columnWidth)
+    const height = Math.max(projectLines.length, leadLines.length) * size * 1.2
+    return { style, size, projectLines, leadLines, height }
+  })
+  const dossierH = rows.reduce((h, row) => h + row.height, 36)
   doc.setFillColor(248, 250, 252)
   doc.setDrawColor(226, 232, 240)
   doc.roundedRect(32, y, pageWidth - 64, dossierH, 5, 5, "FD")
+  doc.line(middle, y + 11, middle, y + dossierH - 11)
+  let rowY = y + 11
+  rows.forEach(({ style, size, projectLines, leadLines, height }, index) => {
+    doc.setFont("helvetica", style)
+    doc.setFontSize(size)
+    if (index === 1) doc.setTextColor(15, 35, 68)
+    else doc.setTextColor(71, 85, 105)
+    doc.text(projectLines, left, rowY + size, { lineHeightFactor: 1.2 })
+    doc.text(leadLines, right, rowY + size, { lineHeightFactor: 1.2 })
+    rowY += height + (index === 0 ? 6 : 4)
+  })
 
-  const col2X = 300
-  const maxColW = pageWidth - 32 - col2X - 12
-
-  // Column 1 Headings & Values
-  doc.setFontSize(7)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(100, 116, 139)
-  doc.text("PROJECT & CONTRACTOR DETAILS", 44, y + 15)
-  doc.text("INSPECTION LEAD & ATTESTATION", col2X, y + 15)
-
-  doc.setFontSize(8)
-  doc.setTextColor(15, 23, 42)
-  const siteStr = `Site: ${jobName}`.slice(0, 42)
-  doc.text(siteStr, 44, y + 28)
-  doc.setFontSize(7)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(100, 116, 139)
-  doc.text(`Job #: ${jobNumber} • Area: ${inspectingArea}`.slice(0, 45), 44, y + 41)
-
-  // Column 2 (Right side) - carefully clipped and positioned
-  doc.setFontSize(8)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(15, 23, 42)
-  doc.text(`Foreman: ${foreman}`.slice(0, 36), col2X, y + 28)
-
-  doc.setFontSize(7)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(100, 116, 139)
-  const companyStr = submission.companyName && submission.companyName !== "undefined" ? submission.companyName : (jobSite?.gcCompany || "Titan Concrete & Masonry LLC");
-  const compLines = doc.splitTextToSize(`Company: ${companyStr}`, maxColW)
-  doc.text(compLines[0] || "", col2X, y + 39)
-  const tradeLines = doc.splitTextToSize(`Trade: ${trade}`, maxColW)
-  doc.text(tradeLines[0] || "", col2X, y + 49)
-
-  // Executive Scorecard
-  y += 56
+  // Leave a full gutter between the details and the four summary cards.
+  y += dossierH + 10
   const colW = (pageWidth - 64 - 24) / 4
 
   // Card 1: Total / Attendees
   doc.setFillColor(255, 255, 255)
   doc.setDrawColor(226, 232, 240)
-  doc.roundedRect(32, y, colW, 34, 5, 5, "FD")
-  doc.setFontSize(6.5)
+  doc.roundedRect(32, y, colW, 42, 5, 5, "FD")
+  doc.setFontSize(7)
   doc.setFont("helvetica", "bold")
   doc.setTextColor(100, 116, 139)
-  doc.text(isToolbox ? "CREW PRESENT" : "TOTAL ITEMS", 32 + colW / 2, y + 12, { align: "center" })
-  doc.setFontSize(12)
+  doc.text(isToolbox ? "CREW PRESENT" : "TOTAL ITEMS", 32 + colW / 2, y + 15, { align: "center" })
+  doc.setFontSize(11)
   doc.setTextColor(15, 23, 42)
-  doc.text(String(isToolbox ? (attendees.length || 1) : (items.length || passedCount)), 32 + colW / 2, y + 26, { align: "center" })
+  doc.text(String(isToolbox ? (attendees.length || 1) : (items.length || passedCount)), 32 + colW / 2, y + 31, { align: "center" })
 
   // Card 2: Passed / Verified
   doc.setFillColor(236, 253, 245)
   doc.setDrawColor(167, 243, 208)
-  doc.roundedRect(32 + colW + 8, y, colW, 34, 5, 5, "FD")
-  doc.setFontSize(6.5)
+  doc.roundedRect(32 + colW + 8, y, colW, 42, 5, 5, "FD")
+  doc.setFontSize(7)
   doc.setTextColor(6, 95, 70)
-  doc.text(isToolbox ? "ATTENDANCE" : "PASSED / OK", 32 + colW + 8 + colW / 2, y + 12, { align: "center" })
-  doc.setFontSize(12)
+  doc.text(isToolbox ? "ATTENDANCE" : "PASSED / OK", 32 + colW + 8 + colW / 2, y + 15, { align: "center" })
+  doc.setFontSize(11)
   doc.setTextColor(5, 150, 105)
-  doc.text(isToolbox ? "100% Attended" : String(passedCount), 32 + colW + 8 + colW / 2, y + 26, { align: "center" })
+  doc.text(isToolbox ? "100% Attended" : String(passedCount), 32 + colW + 8 + colW / 2, y + 31, { align: "center" })
 
   // Card 3: Deficiencies / Briefing
   doc.setFillColor(248, 250, 252)
   doc.setDrawColor(226, 232, 240)
-  doc.roundedRect(32 + (colW + 8) * 2, y, colW, 34, 5, 5, "FD")
-  doc.setFontSize(6.5)
+  doc.roundedRect(32 + (colW + 8) * 2, y, colW, 42, 5, 5, "FD")
+  doc.setFontSize(7)
   doc.setTextColor(100, 116, 139)
-  doc.text(isToolbox ? "BRIEFING DURATION" : "DEFICIENCIES", 32 + (colW + 8) * 2 + colW / 2, y + 12, { align: "center" })
-  doc.setFontSize(12)
+  doc.text(isToolbox ? "BRIEFING DURATION" : "DEFICIENCIES", 32 + (colW + 8) * 2 + colW / 2, y + 15, { align: "center" })
+  doc.setFontSize(11)
   doc.setTextColor(15, 23, 42)
-  doc.text(isToolbox ? "15 Minutes" : String(failedCount), 32 + (colW + 8) * 2 + colW / 2, y + 26, { align: "center" })
+  doc.text(isToolbox ? "15 Minutes" : String(failedCount), 32 + (colW + 8) * 2 + colW / 2, y + 31, { align: "center" })
 
   // Card 4: Compliance
   doc.setFillColor(255, 247, 237)
   doc.setDrawColor(254, 215, 170)
-  doc.roundedRect(32 + (colW + 8) * 3, y, colW, 34, 5, 5, "FD")
-  doc.setFontSize(6.5)
+  doc.roundedRect(32 + (colW + 8) * 3, y, colW, 42, 5, 5, "FD")
+  doc.setFontSize(7)
   doc.setTextColor(154, 52, 18)
-  doc.text("CAL/OSHA STATUS", 32 + (colW + 8) * 3 + colW / 2, y + 12, { align: "center" })
-  doc.setFontSize(12)
+  doc.text("CAL/OSHA STATUS", 32 + (colW + 8) * 3 + colW / 2, y + 15, { align: "center" })
+  doc.setFontSize(11)
   doc.setTextColor(234, 88, 12)
-  doc.text("100% Passed", 32 + (colW + 8) * 3 + colW / 2, y + 26, { align: "center" })
+  doc.text("100% Passed", 32 + (colW + 8) * 3 + colW / 2, y + 31, { align: "center" })
 
-  y += 50
+  y += 62
 
   // Deficiency Notice (if any)
   if (failedItems.length > 0) {
@@ -527,36 +503,14 @@ export function buildCompliancePdfDoc(
   // ==========================================
   doc.addPage()
 
-  // Top Accent Line
-  doc.setFillColor(234, 88, 12)
-  doc.rect(0, 0, pageWidth, 4, "F")
-
-  // Logo on Page 2
-  try {
-    doc.addImage(SITEFIRSTCHECK_LOGO_BASE64, "PNG", 32, 18, 100, 22)
-  } catch {
-    doc.setFillColor(0, 24, 74)
-    doc.roundedRect(32, 14, 30, 30, 4, 4, "F")
-    doc.setTextColor(255, 255, 255)
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(10)
-    doc.text("SFC", 37, 32)
-  }
-
-  doc.setTextColor(15, 23, 42)
-  doc.setFont("helvetica", "bold")
-  doc.setFontSize(11)
-  doc.text("PAGE 2: CONTINUED CHECKPOINTS & FIELD EVIDENCE", 142, 26)
+  drawAuditHeader(true)
+  let y2 = 82
   doc.setFont("helvetica", "normal")
-  doc.setFontSize(7.5)
-  doc.setTextColor(234, 88, 12)
-  doc.text(`AUDIT REF: #${submission.id} • ${jobName} (${jobNumber})`, 142, 38)
-
-  doc.setDrawColor(226, 232, 240)
-  doc.setLineWidth(0.8)
-  doc.line(32, 54, pageWidth - 32, 54)
-
-  let y2 = 70
+  doc.setFontSize(8)
+  doc.setTextColor(85, 101, 126)
+  const siteLines = doc.splitTextToSize(jobName + " (" + jobNumber + ")", pageWidth - 64)
+  doc.text(siteLines, 32, y2)
+  y2 += 10 * siteLines.length + 6
   const page2Items = items.slice(10, 20)
 
   if (page2Items.length > 0) {

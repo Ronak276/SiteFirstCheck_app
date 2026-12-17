@@ -460,18 +460,6 @@ export function ToolboxTalkModule() {
 
   return (
     <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">
-      {/* Top Header Navigation Bar */}
-      <div className="flex items-center justify-between pb-0.5">
-        <button
-          type="button"
-          onClick={() => (selectedTopic ? setSelectedTopic(null) : closeModule())}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60"
-        >
-          <ArrowLeft className="size-3.5" />
-          <span>{language === "es" ? "Volver" : "Back"}</span>
-        </button>
-      </div>
-
       {/* Screen Title Banner (Consistent Native Design) */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-card p-4 text-foreground shadow-2xs border border-primary/25 space-y-2">
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -492,15 +480,26 @@ export function ToolboxTalkModule() {
           </Badge>
         </div>
 
-        <div className="space-y-0.5">
-          <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-            {language === "es" ? "Pláticas de Seguridad Semanales" : "Weekly Toolbox Safety Talks"}
-          </h2>
-          <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-            {language === "es"
-              ? "15 min de charla semanal con registro de firmas"
-              : "15-minute weekly safety talk & crew attendance"}
-          </p>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={language === "es" ? "Volver" : "Back"}
+            title={language === "es" ? "Volver" : "Back"}
+            onClick={() => (selectedTopic ? setSelectedTopic(null) : closeModule())}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-background/90 text-primary transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+              {language === "es" ? "Pláticas de Seguridad Semanales" : "Weekly Toolbox Safety Talks"}
+            </h2>
+            <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+              {language === "es"
+                ? "15 min de charla semanal con registro de firmas"
+                : "15-minute weekly safety talk & crew attendance"}
+            </p>
+          </div>
         </div>
       </div>
 
