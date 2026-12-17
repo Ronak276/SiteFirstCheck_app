@@ -197,6 +197,7 @@ export interface SubmissionRecord {
   jobSiteName: string
   timestamp: string
   syncStatus: SyncStatus
+  emailStatus?: "pending" | "sent" | "failed"
   data: any
   recipients: string[]
   signatureUri?: string
