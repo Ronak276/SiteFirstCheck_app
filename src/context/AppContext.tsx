@@ -241,25 +241,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   const setToolboxPreferredDay = async (day: string) => {
-    setToolboxPreferredDayState(day)
-    try {
-      const key = `service-safety:toolbox-talk-day:${(foremanEmail || foremanName || "default").trim().toLowerCase()}`
-      localStorage.setItem(key, day)
-    } catch {}
-
-    let savedRemote = false
-    try {
-      const session = await authService.getCurrentSession()
-      if (session?.user) {
-        savedRemote = await authService.updateProfile(session.user.id, {
-          toolboxPreferredDay: day,
-        })
-      }
-    } catch (err) {
-      console.warn("[AppContext] toolboxPreferredDay cloud update:", err)
-    }
-
+    const userId = liveUser.current
+    const savedRemote = userId && await authService.saveToolboxDay(userId, day)
+    if (liveUser.current !== userId) return
     if (savedRemote) {
+      setToolboxPreferredDayState(day)
+      try {
+        const key = "service-safety:toolbox-talk-day:" + (foremanEmail || foremanName || "default").trim().toLowerCase()
+        localStorage.setItem(key, day)
+      } catch { /* The server already confirmed the preference. */ }
       showToast(
         language === "es" ? "Día Guardado" : "Toolbox Day Saved",
         language === "es"
@@ -269,11 +259,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       )
     } else {
       showToast(
-        language === "es" ? "Preferencia Local Guardada" : "Saved Locally",
-        language === "es"
-          ? `Día seleccionado (${day}). Se sincronizará cuando haya conexión.`
-          : `Selected ${day} saved locally.`,
-        "info"
+        language === "es" ? "No se guardó el día" : "Day not saved",
+        language === "es" ? "Comprueba tu conexión e inténtalo de nuevo." : "Your previous day is unchanged. Check your connection and try again.",
+        "error"
       )
     }
   }
@@ -418,6 +406,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           console.warn('[AppContext] Could not set up Realtime revocation listener:', e)
         }
         if (!isActive) return
+        // Restore the signed-in user's schedule before the role-specific branches.
+        const dayKey = "service-safety:toolbox-talk-day:" + (profile.email || user.email || profile.fullName || "default").trim().toLowerCase()
+        let preferred = profile.toolboxPreferredDay
+        try {
+          if (preferred) localStorage.setItem(dayKey, preferred)
+          else if (preferred === undefined) preferred = localStorage.getItem(dayKey)
+          else localStorage.removeItem(dayKey)
+        } catch { /* Storage may be disabled. */ }
+        setToolboxPreferredDayState(preferred || new Date().toLocaleDateString("en-US", { weekday: "long" }))
         if (profile.role === "superintendent") {
           const key = "rrm:supervisor:" + user.id + ":" + profile.companyId
           const [sites, roster, fleet, records] = await Promise.all([
@@ -481,13 +478,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setForemanEmail(profile.email || user.email || "")
           setCompanyId(profile.companyId || null)
           if (profile.companyName) setCompanyName(profile.companyName)
-          if (profile.toolboxPreferredDay) {
-            setToolboxPreferredDayState(profile.toolboxPreferredDay)
-            try {
-              const key = `service-safety:toolbox-talk-day:${(profile.email || user.email || profile.fullName || "default").trim().toLowerCase()}`
-              localStorage.setItem(key, profile.toolboxPreferredDay)
-            } catch {}
-          }
           if (profile.assignedJobsites && profile.assignedJobsites.length > 0) {
             setActiveJobId(profile.assignedJobsites[0])
           }

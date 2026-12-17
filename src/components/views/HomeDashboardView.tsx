@@ -130,6 +130,7 @@ export function HomeDashboardView() {
       foremanSiteCoiStats: { onSiteCount, missingCoiCount },
     }
   }, [role, submissions, activeJob?.id])
+  const [savingDay, setSavingDay] = React.useState(false)
   const toolboxTalkDay: ToolboxTalkWeekday = isToolboxTalkWeekday(toolboxPreferredDay)
     ? toolboxPreferredDay
     : getCurrentWeekday()
@@ -447,12 +448,13 @@ export function HomeDashboardView() {
             </p>
           </div>
           <select
-            id="toolbox-talk-day"
-            disabled={supervisor}
+            id="toolbox-talk-day" aria-busy={savingDay}
+            disabled={savingDay}
             value={toolboxTalkDay}
             onChange={(event) => {
               if (isToolboxTalkWeekday(event.target.value)) {
-                void setToolboxPreferredDay(event.target.value)
+                setSavingDay(true)
+                void setToolboxPreferredDay(event.target.value).finally(() => setSavingDay(false))
               }
             }}
             className="h-8 max-w-32 rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"

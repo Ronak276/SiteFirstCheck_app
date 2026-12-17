@@ -132,6 +132,22 @@ if (profileError) {
     return res
   },
 
+  async saveToolboxDay(userId: string, day: string): Promise<boolean> {
+    if (!isSupabaseConfigured) return false
+    try {
+      const session = await authService.getCurrentSession()
+      if (session?.user.id !== userId) return false
+      const { data, error } = await supabase.from("profiles")
+        .update({ toolbox_preferred_day: day })
+        .eq("id", userId)
+        .select("toolbox_preferred_day")
+        .single()
+      if (error) console.warn("[authService] Toolbox day update failed", error.message)
+      return !error && data?.toolbox_preferred_day === day
+    } catch {
+      return false
+    }
+  },
   async updateProfile(
     userId: string,
     data: { fullName?: string; companyName?: string; phone?: string; toolboxPreferredDay?: string }
