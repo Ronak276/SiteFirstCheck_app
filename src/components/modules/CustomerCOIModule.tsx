@@ -1,6 +1,10 @@
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { coiService } from "@/services/coiService"
+import {
+  getCustomerCoiRequestInbox,
+  sendCustomerCoiRequestToServiceInbox,
+} from "@/services/brandedEmailService"
 import { validateLegalEntityName } from "@/lib/utils"
 import { downloadAcord25Pdf } from "@/lib/acord25Generator"
 import type { CoiRequestRecord } from "@/types"
@@ -36,10 +40,12 @@ export function CustomerCOIModule() {
     companyName,
     foremanName,
     bossEmail,
+    brokerEmail,
     showToast,
     role,
     language,
   } = useApp()
+  const coiRequestInbox = getCustomerCoiRequestInbox(brokerEmail)
 
   // Tab State
   const [activeTab, setActiveTab] = React.useState<"new" | "history">(role === "boss" ? "history" : "new")
@@ -74,6 +80,7 @@ export function CustomerCOIModule() {
   )
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [showRequestConfirmation, setShowRequestConfirmation] = React.useState(false)
+  const [requestRoutingStatus, setRequestRoutingStatus] = React.useState<"routed" | "failed" | null>(null)
 
   // History State
   const [history, setHistory] = React.useState<CoiRequestRecord[]>([])
@@ -137,7 +144,7 @@ export function CustomerCOIModule() {
     setIsSubmitting(true)
 
     try {
-      await coiService.submitRequest({
+      const request = await coiService.submitRequest({
         companyName: companyName || "Titan Concrete & Masonry Contractors LLC",
         jobSiteId: activeJob.id || "TST-2026-TEST",
         jobSiteName: activeJob.name,
@@ -168,12 +175,20 @@ export function CustomerCOIModule() {
         notes: specialWording.trim(),
       })
 
+      const routed = await sendCustomerCoiRequestToServiceInbox(request, coiRequestInbox)
+      setRequestRoutingStatus(routed ? "routed" : "failed")
       showToast(
-        "COI Request Submitted",
-        language === "es"
-          ? "Esta es una solicitud. Nuestro equipo la revisará y dará seguimiento sobre la emisión y entrega del certificado."
-          : "This is a request. Our team will review it and follow up about certificate issuance and delivery.",
-        "success"
+        routed
+          ? (language === "es" ? "Solicitud enviada" : "Request Sent")
+          : (language === "es" ? "Solicitud guardada; envío fallido" : "Request Saved; Delivery Failed"),
+        routed
+          ? (language === "es"
+            ? "Nuestro equipo se comunicará contigo pronto."
+            : "Our team will be in touch shortly.")
+          : (language === "es"
+            ? "La solicitud está guardada, pero no se pudo enviar la notificación. Contacta al soporte."
+            : "The request is saved, but the notification could not be sent. Please contact support."),
+        routed ? "success" : "error"
       )
 
       setShowRequestConfirmation(true)
@@ -293,10 +308,24 @@ export function CustomerCOIModule() {
       {showRequestConfirmation && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300"
+          className={`flex items-center gap-2 rounded-2xl border p-3 text-xs font-semibold ${
+            requestRoutingStatus === "routed"
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+              : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+          }`}
         >
-          <CheckCircle2 className="size-4 shrink-0" />
-          <span>Request sent. Nothing has been sent to the certificate holder.</span>
+          {requestRoutingStatus === "routed"
+            ? <CheckCircle2 className="size-4 shrink-0" />
+            : <AlertTriangle className="size-4 shrink-0" />}
+          <span>
+            {requestRoutingStatus === "routed"
+              ? (language === "es"
+                ? "Solicitud enviada. Nuestro equipo se comunicará contigo pronto."
+                : "Request sent. Our team will be in touch shortly.")
+              : (language === "es"
+                ? "La solicitud está guardada, pero no se pudo enviar la notificación. Contacta al soporte."
+                : "Request saved, but the notification could not be sent. Please contact support.")}
+          </span>
         </div>
       )}
 
@@ -458,7 +487,7 @@ export function CustomerCOIModule() {
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-foreground flex items-center gap-1">
-                  <Mail className="size-3 text-primary shrink-0" /> Delivery Email *
+                  <Mail className="size-3 text-primary shrink-0" /> Requested Certificate Delivery Email *
                 </label>
                 <Input
                   type="email"
@@ -467,14 +496,20 @@ export function CustomerCOIModule() {
                   placeholder="jthornton@henselphelps.com"
                   className="text-xs h-10 rounded-xl font-mono"
                 />
+                <p className="text-[10px] text-muted-foreground">
+                  Recorded for service review only; no email is sent to this address.
+                </p>
               </div>
             </div>
 
             {/* CC List */}
             <div className="space-y-1.5 pt-1">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                <Users className="size-3 text-muted-foreground shrink-0" /> CC Recipients
+                <Users className="size-3 text-muted-foreground shrink-0" /> Requested CC Recipients
               </label>
+              <p className="text-[10px] text-muted-foreground">
+                Stored as request details only; no email is sent to these recipients.
+              </p>
               <div className="flex gap-2">
                 <Input
                   type="email"
@@ -635,6 +670,12 @@ export function CustomerCOIModule() {
 
           {/* Submit Action */}
           <div className="space-y-2 pt-1 pb-4">
+            <div className="rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-[11px]">
+              <div className="font-bold text-foreground">COI requests go to the configured service inbox</div>
+              <p className="text-muted-foreground mt-0.5">
+                Only this inbox receives an email. Certificate holder and CC addresses are not emailed.
+              </p>
+            </div>
             <Button
               type="button"
               onClick={handleSubmitCOI}
@@ -644,12 +685,12 @@ export function CustomerCOIModule() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  <span>Transmitting to Underwriter...</span>
+                  <span>Routing to Service Inbox...</span>
                 </>
               ) : (
                 <>
                   <Send className="size-4" />
-                  <span>Send COI Request</span>
+                  <span>Route Request to Service Inbox</span>
                 </>
               )}
             </Button>
@@ -747,11 +788,11 @@ export function CustomerCOIModule() {
 
                   <div className="text-[11px] text-muted-foreground space-y-0.5 border-t border-border/40 pt-2">
                     <div>
-                      Delivery Email: <span className="font-semibold text-foreground font-mono">{req.holderEmail}</span>
+                      Requested holder email (not emailed): <span className="font-semibold text-foreground font-mono">{req.holderEmail}</span>
                     </div>
                     {req.ccEmails?.length > 0 && (
                       <div>
-                        CC: <span className="font-mono">{req.ccEmails.join(", ")}</span>
+                        Requested CC (not emailed): <span className="font-mono">{req.ccEmails.join(", ")}</span>
                       </div>
                     )}
                   </div>

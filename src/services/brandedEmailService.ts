@@ -2,7 +2,7 @@ import { buildCompliancePdfDoc } from "@/lib/pdfGenerator"
 import { buildDvirPdfFromSubmission } from "@/lib/equipmentInspectionPdfGenerator"
 import { createMeetingIcsBase64 } from "@/lib/icsGenerator"
 import type { SubCoiExpiryInfo } from "@/lib/subcontractorCoiUtils"
-import type { SubmissionRecord, ChecklistItem, JobSite } from "@/types"
+import type { SubmissionRecord, ChecklistItem, JobSite, CoiRequestRecord } from "@/types"
 
 /**
  * Generates an official, clean branded HTML email template for safety audit dispatches
@@ -358,6 +358,23 @@ export function generateMeetingEmailHTML(
 
 const EMAIL_ENDPOINT = import.meta.env.VITE_EMAIL_API_URL || "/api/send-email"
 
+export function getCustomerCoiRequestInbox(fallbackInbox: string): string {
+  return import.meta.env.VITE_COI_REQUEST_INBOX?.trim() || fallbackInbox.trim()
+}
+
+function escapeEmailHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }
+    return entities[char]
+  })
+}
+
 async function postEmailRequest(
   payload: Record<string, unknown>,
   logPrefix: string
@@ -388,6 +405,68 @@ async function postEmailRequest(
 
   console.log(`${logPrefix} Server response:`, parsed ?? rawText)
   return parsed?.success === true
+}
+
+export async function sendCustomerCoiRequestToServiceInbox(
+  request: CoiRequestRecord,
+  serviceInbox: string
+): Promise<boolean> {
+  const recipient = serviceInbox.trim()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+    console.error("[sendCustomerCoiRequestToServiceInbox] Invalid service inbox address")
+    return false
+  }
+
+  const rows: Array<[string, string]> = [
+    ["Company", request.companyName],
+    ["Jobsite", request.jobSiteName],
+    ["Job number", request.jobNumber || "Not provided"],
+    ["Requested by", `${request.requestedByName} (${request.requestedByRole})`],
+    ["Certificate holder", request.holderName],
+    ["Holder address", request.holderAddress || "Not provided"],
+    ["Holder contact", request.holderContactName || "Not provided"],
+    ["Requested certificate delivery email", request.holderEmail],
+    ["Requested CC recipients (not emailed)", request.ccEmails.join(", ") || "None"],
+    ["Priority", request.urgency === "crew_stopped" ? "Crew stopped on site" : "Standard"],
+    ["Coverage requested", [
+      request.coverages.gl && "General Liability",
+      request.coverages.wc && "Workers' Compensation",
+      request.coverages.auto && "Automobile Liability",
+      request.coverages.umbrella && "Umbrella / Excess",
+    ].filter(Boolean).join(", ") || "None specified"],
+    ["Endorsements", [
+      request.endorsements.additionalInsured && "Additional Insured",
+      request.endorsements.waiverSubrogation && "Waiver of Subrogation",
+      request.endorsements.primaryNonContributory && "Primary and Non-Contributory",
+    ].filter(Boolean).join(", ") || "None specified"],
+    ["Special instructions", request.notes || "None"],
+  ]
+
+  const html = `<!doctype html>
+<html>
+  <body style="font-family:Arial,sans-serif;color:#0f172a;line-height:1.5">
+    <h2>Customer COI request for review</h2>
+    <p>This request is routed to the service inbox for review. No email was sent to the certificate holder or requested CC recipients.</p>
+    <table cellpadding="6" cellspacing="0" style="border-collapse:collapse">
+      ${rows.map(([label, value]) => `<tr><th align="left" style="vertical-align:top">${escapeEmailHtml(label)}</th><td>${escapeEmailHtml(value)}</td></tr>`).join("")}
+    </table>
+    <p>Request reference: ${escapeEmailHtml(request.id)}</p>
+  </body>
+</html>`
+
+  try {
+    return await postEmailRequest(
+      {
+        to: [recipient],
+        subject: `[Customer COI Request] ${request.holderName} — ${request.jobSiteName}`,
+        html,
+      },
+      "[sendCustomerCoiRequestToServiceInbox]"
+    )
+  } catch (err) {
+    console.error("[sendCustomerCoiRequestToServiceInbox] Failed to route request:", err)
+    return false
+  }
 }
 
 /**
