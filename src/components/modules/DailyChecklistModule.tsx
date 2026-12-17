@@ -89,6 +89,8 @@ export function DailyChecklistModule() {
     showToast,
     submissions,
     foremanName,
+    foremanEmail,
+    companyName,
   } = useApp()
 
   // 1. Check all daily_checklist submissions completed today for this jobsite
@@ -118,14 +120,42 @@ export function DailyChecklistModule() {
   // Filter for view-only submitted items
   const [viewFilter, setViewFilter] = React.useState<"all" | "fail" | "pass" | "na">("all")
 
+  const draftStorageKey = React.useMemo(
+    () =>
+      `service_safety_draft_daily_checklist:${(foremanEmail || "").trim().toLowerCase()}:${(companyName || "").trim().toLowerCase()}`,
+    [foremanEmail, companyName]
+  )
+
   // Saved offline draft recovery state
   const [savedDraft, setSavedDraft] = React.useState<any>(() => {
     try {
-      const raw = localStorage.getItem("service_safety_draft_daily_checklist")
+      const raw = localStorage.getItem(draftStorageKey)
       if (raw) return JSON.parse(raw)
     } catch { }
     return null
   })
+  const [resumedDraftId, setResumedDraftId] = React.useState<string | null>(() => {
+    const idParam = searchParams.get("draftId")
+    return idParam || null
+  })
+
+  React.useEffect(() => {
+    const draftIdParam = searchParams.get("draftId")
+    if (draftIdParam) {
+      const found = submissions.find((s) => s.id === draftIdParam && s.syncStatus === "draft")
+      if (found) {
+        setSavedDraft(found)
+        setResumedDraftId(found.id)
+        return
+      }
+    }
+    try {
+      const raw = localStorage.getItem(draftStorageKey)
+      setSavedDraft(raw ? JSON.parse(raw) : null)
+    } catch {
+      setSavedDraft(null)
+    }
+  }, [draftStorageKey, searchParams, submissions])
 
   const [draftRecovered, setDraftRecovered] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -337,9 +367,10 @@ export function DailyChecklistModule() {
 
   const handleDiscardDraft = () => {
     try {
-      localStorage.removeItem("service_safety_draft_daily_checklist")
+      localStorage.removeItem(draftStorageKey)
     } catch { }
     setSavedDraft(null)
+    setResumedDraftId(null)
     setDraftRecovered(false)
     dispatch(resetInspection())
     if (activeJob?.id) {
@@ -369,7 +400,7 @@ export function DailyChecklistModule() {
     })
 
     const draftPayload = {
-      id: `draft-${Date.now()}`,
+      id: resumedDraftId || `draft-${Date.now()}`,
       moduleType: "daily_checklist" as const,
       title: `Draft: Daily Job Safety Checklist (${failedCount} Flagged) - ${activeJob.name}`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ", " + new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }),
@@ -393,14 +424,15 @@ export function DailyChecklistModule() {
       syncStatus: "draft" as const,
     }
 
+    const draftRecord = await addSubmission(draftPayload, true)
+    const persistedDraft = { ...draftPayload, id: draftRecord.id }
     try {
-      localStorage.setItem("service_safety_draft_daily_checklist", JSON.stringify(draftPayload))
+      localStorage.setItem(draftStorageKey, JSON.stringify(persistedDraft))
     } catch (e) {
       console.warn("Could not write draft to localStorage", e)
     }
-
-    const draftRecord = await addSubmission(draftPayload, true)
-    setSavedDraft(draftPayload)
+    setResumedDraftId(draftRecord.id)
+    setSavedDraft(persistedDraft)
     setIsSubmitting(false)
     showToast(
       "Local Draft Saved",
@@ -478,7 +510,7 @@ export function DailyChecklistModule() {
 
     await addSubmission(
       {
-        ...(subId ? { id: subId } : {}),
+        ...(subId ? { id: subId } : resumedDraftId ? { id: resumedDraftId } : {}),
         moduleType: "daily_checklist",
         title: `Daily Safety Inspection Checklist (${items.length} Items Verified) - ${activeJob.name}`,
         data: {
@@ -513,8 +545,10 @@ export function DailyChecklistModule() {
     )
 
     try {
-      localStorage.removeItem("service_safety_draft_daily_checklist")
+      localStorage.removeItem(draftStorageKey)
     } catch { }
+    setSavedDraft(null)
+    setResumedDraftId(null)
 
     setIsSubmitting(false)
     if (isRevising) {

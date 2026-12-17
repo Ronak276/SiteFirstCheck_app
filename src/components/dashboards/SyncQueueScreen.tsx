@@ -28,15 +28,19 @@ export function SyncQueueScreen() {
     submissions,
     syncSingleItem,
     syncAllPending,
+    retrySubmissionEmail,
     pendingCount,
     language,
     t,
   } = useApp()
 
-  const [filterStatus, setFilterStatus] = React.useState<"all" | "pending" | "synced" | "draft">("all")
+  const [filterStatus, setFilterStatus] = React.useState<"all" | "pending" | "failed" | "synced" | "draft">("all")
+
+  const failedCount = submissions.filter((s) => s.syncStatus === "failed").length
 
   const filtered = submissions.filter((s) => {
     if (filterStatus === "pending") return s.syncStatus === "pending"
+    if (filterStatus === "failed") return s.syncStatus === "failed"
     if (filterStatus === "synced") return s.syncStatus === "synced"
     if (filterStatus === "draft") return s.syncStatus === "draft"
     return true
@@ -137,6 +141,17 @@ export function SyncQueueScreen() {
         </button>
         <button
           type="button"
+          onClick={() => setFilterStatus("failed")}
+          className={`flex-1 py-1.5 rounded-xl text-center transition-all cursor-pointer ${
+            filterStatus === "failed"
+              ? "bg-background text-destructive shadow-xs font-bold"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Failed{failedCount > 0 ? ` (${failedCount})` : ""}
+        </button>
+        <button
+          type="button"
           onClick={() => setFilterStatus("draft")}
           className={`flex-1 py-1.5 rounded-xl text-center transition-all cursor-pointer ${
             filterStatus === "draft"
@@ -172,14 +187,18 @@ export function SyncQueueScreen() {
         ) : (
           filtered.map((item) => {
             const isPending = item.syncStatus === "pending"
+            const isFailed = item.syncStatus === "failed"
             const isDraft = item.syncStatus === "draft"
             const isSynced = item.syncStatus === "synced"
+            const isEmailFailed = isSynced && item.emailStatus === "failed"
 
             return (
               <div
                 key={item.id}
                 className={`p-3.5 rounded-2xl border transition-all space-y-2.5 text-xs ${
-                  isPending
+                  isFailed
+                    ? "border-destructive/40 bg-destructive/5 shadow-xs"
+                    : isPending
                     ? "border-amber-500/40 bg-amber-500/5 shadow-xs"
                     : isDraft
                     ? "border-primary/40 bg-primary/5"
@@ -193,6 +212,10 @@ export function SyncQueueScreen() {
                         <Badge variant="success" className="text-[9px] gap-1">
                           <CheckCircle2 className="size-2.5" /> Synced to Server
                         </Badge>
+                      ) : isFailed ? (
+                        <Badge variant="destructive" className="text-[9px] gap-1">
+                          <AlertCircle className="size-2.5" /> Upload Failed
+                        </Badge>
                       ) : isPending ? (
                         <Badge variant="warning" className="text-[9px] gap-1 animate-pulse">
                           <Clock className="size-2.5" /> Pending Sync Queue
@@ -200,6 +223,11 @@ export function SyncQueueScreen() {
                       ) : (
                         <Badge variant="outline" className="text-[9px] gap-1 border-primary/30 text-primary font-bold">
                           <Database className="size-2.5" /> Local Draft Saved
+                        </Badge>
+                      )}
+                      {isEmailFailed && (
+                        <Badge variant="warning" className="text-[9px] gap-1">
+                          <AlertCircle className="size-2.5" /> Email Failed
                         </Badge>
                       )}
                       <span className="text-[10px] font-mono text-muted-foreground">
@@ -219,7 +247,7 @@ export function SyncQueueScreen() {
                         size="xs"
                         onClick={() => {
                           if (item.moduleType === "daily_checklist") {
-                            navigate("/modules/daily-checklist?resumeDraft=true")
+                            navigate(`/modules/daily-checklist?resumeDraft=true&draftId=${encodeURIComponent(item.id)}`)
                           } else if (item.moduleType === "toolbox_talk") {
                             navigate(`/modules/toolbox-talk?draftId=${encodeURIComponent(item.id)}`)
                           }
@@ -233,13 +261,27 @@ export function SyncQueueScreen() {
 
                     {!isSynced && !isDraft && isOnline && (
                       <Button
-                        variant="outline"
+                        variant={isFailed ? "destructive" : "outline"}
                         size="xs"
                         onClick={() => syncSingleItem(item.id)}
-                        className="text-xs h-7 gap-1 border-primary/30 text-primary hover:bg-primary/10 shrink-0 cursor-pointer"
+                        className={`text-xs h-7 gap-1 shrink-0 cursor-pointer ${
+                          isFailed ? "" : "border-primary/30 text-primary hover:bg-primary/10"
+                        }`}
                       >
                         <RefreshCw className="size-3" />
-                        Sync
+                        {isFailed ? "Retry" : "Sync"}
+                      </Button>
+                    )}
+
+                    {isEmailFailed && isOnline && (
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => retrySubmissionEmail(item.id)}
+                        className="text-xs h-7 gap-1 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 shrink-0 cursor-pointer"
+                      >
+                        <RefreshCw className="size-3" />
+                        Retry Email
                       </Button>
                     )}
 

@@ -92,8 +92,9 @@ interface AppContextType {
     >,
     isDraft?: boolean
   ) => Promise<SubmissionRecord & { emailDispatched?: boolean }>
-  syncSingleItem: (id: string) => void
-  syncAllPending: () => void
+  syncSingleItem: (id: string) => Promise<void>
+  syncAllPending: () => Promise<void>
+  retrySubmissionEmail: (id: string) => Promise<boolean>
   updateSubmission: (id: string, updatedFields: Partial<SubmissionRecord>) => Promise<void>
   removeSubmission: (id: string) => void
   pendingCount: number
@@ -335,8 +336,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const applyProfileAndLoadData = async (user: User) => {
       try {
         const request = ++generation
-        const profile = await authService.getUserProfile(user.id)
+        let profile = await authService.getUserProfile(user.id)
         if (!isActive || request !== generation) return
+        if (!profile && typeof navigator !== "undefined" && !navigator.onLine && savedSession?.foremanEmail === user.email) {
+          profile = {
+            id: user.id,
+            email: user.email || savedSession.foremanEmail,
+            fullName: savedSession.foremanName || user.email?.split("@")[0] || "Foreman",
+            role: (savedSession.role as UserRole) || "foreman",
+            companyId: undefined,
+            companyName: savedSession.companyName || "",
+            status: "active",
+          } as any
+        }
         if (!profile || !["boss","foreman","superintendent","super_admin"].includes(profile.role)) {
           setIsAuthenticated(false)
           return
@@ -441,8 +453,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIsAuthenticated(true)
         const compName = profile?.companyName || ""
         try {
-          const local=JSON.parse(localStorage.getItem("service_safety_submissions") || "[]")
-          if(Array.isArray(local)) setSubmissions(local.filter(r=>r?.foremanEmail===user.email && ["pending","draft"].includes(r.syncStatus)))
+          const emailKey = (user.email || profile?.email || "").trim().toLowerCase()
+          const localKey = `rrm:submissions:${emailKey}:${compName.trim().toLowerCase()}`
+          const scopedRaw = localStorage.getItem(localKey)
+          const legacyRaw = localStorage.getItem("service_safety_submissions")
+          const parsedScoped = scopedRaw ? JSON.parse(scopedRaw) : []
+          const parsedLegacy = legacyRaw ? JSON.parse(legacyRaw) : []
+          const combined = [
+            ...(Array.isArray(parsedScoped) ? parsedScoped : []),
+            ...(Array.isArray(parsedLegacy) ? parsedLegacy : []),
+          ]
+          const seen = new Set<string>()
+          const filtered = combined.filter((r: any) => {
+            if (!r || typeof r.id !== "string" || seen.has(r.id)) return false
+            if (r.foremanEmail?.toLowerCase() !== emailKey) return false
+            if (compName && r.companyName && r.companyName !== compName) return false
+            if (!["pending", "draft", "failed"].includes(r.syncStatus)) return false
+            seen.add(r.id)
+            return true
+          })
+          setSubmissions(filtered)
         } catch { /* Skip malformed cache */ }
         if (profile) {
           setRoleState(profile.role)
@@ -599,23 +629,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsDarkMode((prev) => (typeof enable === "boolean" ? enable : !prev))
   }
 
-  const [isOnline, setIsOnline] = useState<boolean>(true)
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  )
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>(() => {
+    if (isSupabaseConfigured) return []
     try {
-      const raw = localStorage.getItem("service_safety_submissions")
+      const emailKey = (savedSession?.foremanEmail || "").trim().toLowerCase()
+      const compKey = (savedSession?.companyName || "").trim().toLowerCase()
+      const scopedKey = emailKey ? `rrm:submissions:${emailKey}:${compKey}` : ""
+      const raw = (scopedKey && localStorage.getItem(scopedKey)) || localStorage.getItem("service_safety_submissions")
       if (!raw) return []
       const parsed = JSON.parse(raw)
       if (!Array.isArray(parsed)) return []
       return parsed.filter(
         (s): s is SubmissionRecord =>
-          Boolean(s && typeof s.id === "string" && (s.syncStatus === "draft" || s.syncStatus === "pending"))
+          Boolean(
+            s &&
+              typeof s.id === "string" &&
+              ["draft", "pending", "failed"].includes(s.syncStatus) &&
+              (!emailKey || s.foremanEmail?.toLowerCase() === emailKey) &&
+              (!compKey || !s.companyName || s.companyName.toLowerCase() === compKey)
+          )
       )
     } catch {
       return []
     }
   })
 
-  // Keep local drafts and offline-pending submissions persisted across page refreshes
+  // Keep local drafts, offline-pending, and failed submissions persisted per user & company
   useEffect(() => {
     try {
       if (supervisor) {
@@ -624,16 +666,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return
       }
       if(isSupabaseConfigured && !isAuthenticated) return
+      const emailKey = foremanEmail.trim().toLowerCase()
+      const compKey = companyName.trim().toLowerCase()
       const localItems = submissions.filter(
-        (s) => s.syncStatus === "draft" || s.syncStatus === "pending"
+        (s) =>
+          ["draft", "pending", "failed"].includes(s.syncStatus) &&
+          (!emailKey || s.foremanEmail?.toLowerCase() === emailKey) &&
+          (!compKey || !s.companyName || s.companyName.toLowerCase() === compKey)
       )
+      if (emailKey) {
+        localStorage.setItem(`rrm:submissions:${emailKey}:${compKey}`, JSON.stringify(localItems))
+      }
       const stored=JSON.parse(localStorage.getItem("service_safety_submissions") || "[]")
-      const others = isSupabaseConfigured && Array.isArray(stored) ? stored.filter(r=>r?.foremanEmail!==foremanEmail) : []
+      const others = isSupabaseConfigured && Array.isArray(stored) ? stored.filter(r=>r?.foremanEmail?.toLowerCase()!==emailKey) : []
       localStorage.setItem("service_safety_submissions", JSON.stringify([...others,...localItems]))
     } catch (err) {
       console.warn("[AppContext] Failed to persist local submissions:", err)
     }
-  }, [submissions, supervisor, supervisorKey, isAuthenticated, foremanEmail])
+  }, [submissions, supervisor, supervisorKey, isAuthenticated, foremanEmail, companyName])
 
   // Cloud sync of submissions: Uses Supabase Realtime instead of aggressive 4s polling
   useEffect(() => {
@@ -956,6 +1006,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.removeItem("service_safety_session")
     } catch {}
+    setSubmissions([])
+    setEmailLogs([])
+    setCrew([])
+    setActiveCrewIds([])
     setIsAuthenticated(false)
     setIsSettingsOpen(false)
     navigate("/login")
@@ -1032,7 +1086,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 
   const t = TRANSLATIONS[language]
-  const pendingCount = submissions.filter((s) => s.syncStatus === "pending" || s.syncStatus === "draft").length
+  const pendingCount = submissions.filter((s) => s.syncStatus === "pending" || s.syncStatus === "failed").length
 
   // Determine activeTab from route pathname or query
   const getActiveTab = () => {
@@ -1232,6 +1286,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })
   }
 
+  const dispatchSubmissionEmail = async (
+    record: SubmissionRecord,
+    targetJob: JobSite,
+    showSuccessModal = true
+  ): Promise<boolean> => {
+    let emailDispatched = false
+    try {
+      emailDispatched = await sendBrandedAuditEmail(record, targetJob)
+    } catch (err) {
+      console.warn("[AppContext] Failed to send branded email:", err)
+      emailDispatched = false
+    }
+
+    setSubmissions((prev) =>
+      prev.map((s) =>
+        s.id === record.id
+          ? { ...s, emailStatus: emailDispatched ? "sent" : "failed" }
+          : s
+      )
+    )
+
+    if (emailDispatched) {
+      const titleClean = record.title.includes(targetJob.name)
+        ? record.title
+        : `${record.title} - ${targetJob.name}`
+
+      const dispatchLog: EmailDispatchLog = {
+        id: `email-${Date.now()}`,
+        submissionId: record.id,
+        to: record.recipients.length ? record.recipients : [bossEmail],
+        cc: [brokerEmail],
+        subject: `[SAFETY COMPLIANCE] ${titleClean}`,
+        bodySummary: `Foreman ${record.foremanName || foremanName} submitted safety audit for project ${targetJob.name}. Certified digital report dispatched.`,
+        timestamp: "Just now",
+        priority: record.moduleType === "claim_alert" ? "critical" : "normal",
+        type: record.moduleType,
+      }
+      setEmailLogs((prev) => [dispatchLog, ...prev])
+      if (showSuccessModal) {
+        setLatestDispatchedEmail(dispatchLog)
+        setIsEmailModalOpen(true)
+      }
+    } else {
+      showToast(
+        language === "es" ? "Error al Enviar Correo" : "Email Dispatch Failed",
+        language === "es"
+          ? "El registro se guardó, pero el correo falló. Puede reintentar desde Sync."
+          : "Record saved, but email delivery failed. You can retry from Sync.",
+        "warning"
+      )
+    }
+
+    return emailDispatched
+  }
+
   const addSubmission = async (
     recordData: Omit<
       SubmissionRecord,
@@ -1240,6 +1349,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     isDraft = false
   ): Promise<SubmissionRecord & { emailDispatched?: boolean }> => {
     if(supervisor && !jobsites.some(j=>j.id===activeJob.id)) throw new Error("No assigned site")
+    const actuallyOnline = isOnline && (typeof navigator === "undefined" || navigator.onLine)
     const newRecord: SubmissionRecord = {
       ...recordData,
       id: (recordData as any).id || `sub-${Date.now()}`,
@@ -1249,7 +1359,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       jobSiteId: activeJob.id,
       jobSiteName: activeJob.name,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", month: "short", day: "numeric" }),
-      syncStatus: isDraft ? "draft" : isOnline ? "synced" : "pending",
+      syncStatus: isDraft ? "draft" : "pending",
+      emailStatus: isDraft ? undefined : "pending",
       pdfGenerated: true,
       createdAt: (recordData as any).createdAt || new Date().toISOString(),
     }
@@ -1266,59 +1377,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     let emailDispatched: boolean | undefined
 
-    if (isOnline && !isDraft) {
-      if (supervisor) {
-        if (!await submissionsService.insertSubmission(newRecord, true)) {
-          setSubmissions(prev=>prev.map(r=>r.id===newRecord.id?{...r,syncStatus:"failed"}:r))
+    if (actuallyOnline && !isDraft) {
+      let insertOk = false
+      try {
+        insertOk = await submissionsService.insertSubmission(newRecord, supervisor)
+      } catch (err) {
+        console.warn("[AppContext] Supabase insertion error:", err)
+        insertOk = false
+      }
+
+      if (!insertOk) {
+        setSubmissions((prev) =>
+          prev.map((r) => (r.id === newRecord.id ? { ...r, syncStatus: "failed" } : r))
+        )
+        if (supervisor) {
           throw new Error("Upload failed. Check your assignment and retry from Queue.")
         }
-      } else {
-      // Persist to Supabase in the background
-      submissionsService.insertSubmission(newRecord).catch((err) => {
-        console.warn("[AppContext] Supabase insertion error:", err)
-      })
-
-      }
-      // Wait for official branded email dispatch before showing success confirmation
-      try {
-        emailDispatched = await sendBrandedAuditEmail(newRecord, activeJob)
-      } catch (err) {
-        console.warn("[AppContext] Failed to send branded email:", err)
-        emailDispatched = false
-      }
-
-      if (emailDispatched) {
-        console.log("[AppContext] Branded email with PDF sent successfully")
-
-        const titleClean = newRecord.title.includes(activeJob.name)
-          ? newRecord.title
-          : `${newRecord.title} - ${activeJob.name}`
-
-        const dispatchLog: EmailDispatchLog = {
-          id: `email-${Date.now()}`,
-          submissionId: newRecord.id,
-          to: newRecord.recipients.length ? newRecord.recipients : [bossEmail],
-          cc: [brokerEmail],
-          subject: `[SAFETY COMPLIANCE] ${titleClean}`,
-          bodySummary: `Foreman ${foremanName} submitted safety audit for project ${activeJob.name}. Certified digital report dispatched.`,
-          timestamp: "Just now",
-          priority: newRecord.moduleType === "claim_alert" ? "critical" : "normal",
-          type: newRecord.moduleType,
-        }
-        setEmailLogs((prev) => [dispatchLog, ...prev])
-        setLatestDispatchedEmail(dispatchLog)
-        setIsEmailModalOpen(true)
-        showToast("Submission Processed", `${newRecord.title} recorded successfully`, "success")
-      } else {
-        console.warn("[AppContext] Branded email dispatch returned false")
         showToast(
-          language === "es" ? "Error al Enviar Correo" : "Email Dispatch Failed",
-          language === "es"
-            ? "No se pudo enviar el correo. Por favor intente de nuevo."
-            : "Email dispatch failed. Please try again.",
+          "Upload Failed",
+          `${newRecord.title} saved locally as Failed. Retry from Sync Queue.`,
           "error"
         )
+        return { ...newRecord, syncStatus: "failed", emailDispatched: false }
       }
+
+      const syncedRecord: SubmissionRecord = { ...newRecord, syncStatus: "synced" }
+      setSubmissions((prev) =>
+        prev.map((r) => (r.id === newRecord.id ? syncedRecord : r))
+      )
+
+      emailDispatched = await dispatchSubmissionEmail(syncedRecord, activeJob, true)
+      if (emailDispatched) {
+        showToast("Submission Processed", `${newRecord.title} recorded successfully`, "success")
+      }
+      return { ...syncedRecord, emailStatus: emailDispatched ? "sent" : "failed", emailDispatched }
     } else if (isDraft) {
       showToast("Draft Saved", `${newRecord.title} saved to local storage`, "info")
     } else {
@@ -1331,79 +1423,118 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const syncing = React.useRef(new Set<string>())
   const syncSingleItem = async (id: string) => {
     const item = submissions.find((s) => s.id === id)
-    if (supervisor) {
-      if (!item || item.jobSiteId!==activeJob.id || item.foremanEmail!==foremanEmail || !["pending","failed"].includes(item.syncStatus)) return
-      if (syncing.current.has(id)) return
-      syncing.current.add(id)
+    if (!item || !["pending", "failed"].includes(item.syncStatus)) return
+    if (supervisor && (item.jobSiteId !== activeJob.id || item.foremanEmail !== foremanEmail)) return
+    if (syncing.current.has(id)) return
+
+    syncing.current.add(id)
+    try {
+      if (supervisor) {
+        const profile = await authService.getUserProfile(liveUser.current)
+        const allowed =
+          profile?.role === "superintendent" &&
+          profile.status === "active" &&
+          profile.companyId === companyId &&
+          profile.assignedJobsites?.includes(item.jobSiteId)
+        if (!allowed) {
+          setSubmissions((prev) => prev.map((r) => (r.id === id ? { ...r, syncStatus: "failed" } : r)))
+          showToast("Upload blocked", "Check site access and connection.", "error")
+          return
+        }
+      }
+
+      let ok = false
       try {
-        const profile=await authService.getUserProfile(liveUser.current)
-        const allowed=profile?.role==="superintendent" && profile.status==="active" && profile.companyId===companyId && profile.assignedJobsites?.includes(item.jobSiteId)
-        const ok=allowed && await submissionsService.insertSubmission(item, true)
-        setSubmissions(prev=>prev.map(r=>r.id===id ? {...r,syncStatus:ok?"synced":"failed"}:r))
-        if(ok) showToast("Record synced","Upload complete. Notification delivery is unverified.","info")
-        if(!ok) showToast("Upload blocked","Check site access and connection.","error")
-      } finally {syncing.current.delete(id)}
-      return
-    }
-    if (item) {
-      const updated = { ...item, syncStatus: "synced" as SyncStatus }
-      await submissionsService.insertSubmission(updated)
-      setSubmissions((prev) =>
-        prev.map((s) => (s.id === id ? updated : s))
-      )
-      showToast("Record Synced", "Item uploaded to cloud server", "success")
+        ok = await submissionsService.insertSubmission({ ...item, syncStatus: "synced" }, supervisor)
+      } catch (err) {
+        console.warn("[AppContext] Sync upload failed:", err)
+        ok = false
+      }
+
+      if (!ok) {
+        setSubmissions((prev) => prev.map((r) => (r.id === id ? { ...r, syncStatus: "failed" } : r)))
+        showToast("Upload Failed", `${item.title} failed to upload. Tap Retry in Sync Queue.`, "error")
+        return
+      }
+
+      const syncedRecord: SubmissionRecord = { ...item, syncStatus: "synced" }
+      setSubmissions((prev) => prev.map((r) => (r.id === id ? syncedRecord : r)))
+
+      if (item.emailStatus !== "sent") {
+        const targetJob = jobsites.find((j) => j.id === item.jobSiteId) || activeJob
+        const emailOk = await dispatchSubmissionEmail(syncedRecord, targetJob, false)
+        if (emailOk) {
+          showToast("Record Synced", `${item.title} uploaded and emailed`, "success")
+        }
+      } else {
+        showToast("Record Synced", `${item.title} uploaded to cloud server`, "success")
+      }
+    } finally {
+      syncing.current.delete(id)
     }
   }
 
   const syncAllPending = async () => {
-    if(supervisor) {
-      for (const r of submissions) if(r.syncStatus==="pending") await syncSingleItem(r.id)
-      return
-    }
-    const pendingItems = submissions.filter(
-      (s) => s.syncStatus === "pending" || s.syncStatus === "draft"
-    )
+    const pendingItems = submissions.filter((s) => s.syncStatus === "pending")
     for (const item of pendingItems) {
-      await submissionsService.insertSubmission({ ...item, syncStatus: "synced" })
+      await syncSingleItem(item.id)
     }
-    setSubmissions((prev) =>
-      prev.map((s) =>
-        s.syncStatus === "pending" || s.syncStatus === "draft"
-          ? { ...s, syncStatus: "synced" as SyncStatus }
-          : s
-      )
-    )
-    showToast("Sync Complete", "All pending records uploaded", "success")
   }
 
-  useEffect(()=>{
-    if(!supervisor || !isAuthenticated) return
-    const update=()=>setIsOnline(navigator.onLine)
-    const refresh=async()=>{
-      if(!navigator.onLine) return
-      const profile=await authService.getUserProfile(liveUser.current)
-      if(!profile || profile.status!=="active" || profile.role!=="superintendent" || profile.companyId!==companyId ||
-        jobsites.some(j=>!profile.assignedJobsites?.includes(j.id))) {
+  const retrySubmissionEmail = async (id: string): Promise<boolean> => {
+    const item = submissions.find((s) => s.id === id)
+    if (!item || item.syncStatus !== "synced") return false
+    const targetJob = jobsites.find((j) => j.id === item.jobSiteId) || activeJob
+    const ok = await dispatchSubmissionEmail(item, targetJob, true)
+    if (ok) {
+      showToast("Email Sent", `PDF report for ${item.title} dispatched`, "success")
+    }
+    return ok
+  }
+
+  useEffect(() => {
+    if (!isAuthenticated) return
+    const update = () => setIsOnline(navigator.onLine)
+    const refresh = async () => {
+      if (!navigator.onLine || !supervisor) return
+      const profile = await authService.getUserProfile(liveUser.current)
+      if (
+        !profile ||
+        profile.status !== "active" ||
+        profile.role !== "superintendent" ||
+        profile.companyId !== companyId ||
+        jobsites.some((j) => !profile.assignedJobsites?.includes(j.id))
+      ) {
         setJobsites([])
         setActiveCrewIds([])
-        showToast("Access changed","Sign in again to verify assigned sites.","warning")
+        showToast("Access changed", "Sign in again to verify assigned sites.", "warning")
       }
     }
     update()
-    window.addEventListener("online",update)
-    window.addEventListener("offline",update)
-    window.addEventListener("focus",refresh)
-    window.addEventListener("online",refresh)
-    return ()=>{
-      window.removeEventListener("online",update)
-      window.removeEventListener("offline",update)
-      window.removeEventListener("focus",refresh)
-      window.removeEventListener("online",refresh)
+    window.addEventListener("online", update)
+    window.addEventListener("offline", update)
+    if (supervisor) {
+      window.addEventListener("focus", refresh)
+      window.addEventListener("online", refresh)
     }
-  },[supervisor,isAuthenticated,jobsites,companyId])
-  useEffect(()=>{
-    if(supervisor && isAuthenticated && isOnline && navigator.onLine && activeJob.id) void syncAllPending()
-  },[supervisor,isAuthenticated,isOnline,activeJob.id,submissions])
+    return () => {
+      window.removeEventListener("online", update)
+      window.removeEventListener("offline", update)
+      if (supervisor) {
+        window.removeEventListener("focus", refresh)
+        window.removeEventListener("online", refresh)
+      }
+    }
+  }, [supervisor, isAuthenticated, jobsites, companyId])
+
+  useEffect(() => {
+    if (!isAuthenticated || !isOnline || (typeof navigator !== "undefined" && !navigator.onLine)) return
+    if (supervisor && !activeJob.id) return
+    const hasPending = submissions.some((s) => s.syncStatus === "pending")
+    if (hasPending) {
+      void syncAllPending()
+    }
+  }, [supervisor, isAuthenticated, isOnline, activeJob.id, submissions])
   const updateSubmission = async (id: string, updatedFields: Partial<SubmissionRecord>) => {
     const item = submissions.find((s) => s.id === id)
     if (!item) return
@@ -1698,6 +1829,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addSubmission,
         syncSingleItem,
         syncAllPending,
+        retrySubmissionEmail,
         updateSubmission,
         removeSubmission,
         pendingCount,
