@@ -637,8 +637,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const emailKey = (savedSession?.foremanEmail || "").trim().toLowerCase()
       const compKey = (savedSession?.companyName || "").trim().toLowerCase()
-      const scopedKey = emailKey ? `rrm:submissions:${emailKey}:${compKey}` : ""
-      const raw = (scopedKey && localStorage.getItem(scopedKey)) || localStorage.getItem("service_safety_submissions")
+      if (!emailKey) return []
+      const scopedKey = `rrm:submissions:${emailKey}:${compKey}`
+      const raw = localStorage.getItem(scopedKey) || localStorage.getItem("service_safety_submissions")
       if (!raw) return []
       const parsed = JSON.parse(raw)
       if (!Array.isArray(parsed)) return []
@@ -648,7 +649,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             s &&
               typeof s.id === "string" &&
               ["draft", "pending", "failed"].includes(s.syncStatus) &&
-              (!emailKey || s.foremanEmail?.toLowerCase() === emailKey) &&
+              s.foremanEmail?.toLowerCase() === emailKey &&
               (!compKey || !s.companyName || s.companyName.toLowerCase() === compKey)
           )
       )
@@ -875,6 +876,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setForemanName(finalName)
         setForemanEmail(email)
         setCompanyName(finalCompany)
+        try {
+          const emailKey = email.trim().toLowerCase()
+          const compKey = finalCompany.trim().toLowerCase()
+          const raw = localStorage.getItem(`rrm:submissions:${emailKey}:${compKey}`)
+          const parsed = raw ? JSON.parse(raw) : []
+          setSubmissions(
+            Array.isArray(parsed)
+              ? parsed.filter((r: any) => r?.foremanEmail?.toLowerCase() === emailKey && ["draft", "pending", "failed"].includes(r.syncStatus))
+              : []
+          )
+        } catch {
+          setSubmissions([])
+        }
         setIsAuthenticated(true)
 
         localStorage.setItem("service_safety_session", JSON.stringify({
@@ -902,6 +916,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setForemanName(finalName)
     setForemanEmail(email)
     setCompanyName(finalCompany)
+    try {
+      const emailKey = email.trim().toLowerCase()
+      const compKey = finalCompany.trim().toLowerCase()
+      const raw = localStorage.getItem(`rrm:submissions:${emailKey}:${compKey}`)
+      const parsed = raw ? JSON.parse(raw) : []
+      setSubmissions(
+        Array.isArray(parsed)
+          ? parsed.filter((r: any) => r?.foremanEmail?.toLowerCase() === emailKey && ["draft", "pending", "failed"].includes(r.syncStatus))
+          : []
+      )
+    } catch {
+      setSubmissions([])
+    }
 
     localStorage.setItem("service_safety_session", JSON.stringify({
       role: finalRole,
@@ -1608,6 +1635,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     update()
     window.addEventListener("online", update)
     window.addEventListener("offline", update)
+    window.addEventListener("focus", update)
+    document.addEventListener("visibilitychange", update)
+    const netTimer = window.setInterval(() => {
+      setIsOnline((prev) => (prev !== navigator.onLine ? navigator.onLine : prev))
+    }, 1500)
     if (supervisor) {
       window.addEventListener("focus", refresh)
       window.addEventListener("online", refresh)
@@ -1615,6 +1647,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.removeEventListener("online", update)
       window.removeEventListener("offline", update)
+      window.removeEventListener("focus", update)
+      document.removeEventListener("visibilitychange", update)
+      window.clearInterval(netTimer)
       if (supervisor) {
         window.removeEventListener("focus", refresh)
         window.removeEventListener("online", refresh)
