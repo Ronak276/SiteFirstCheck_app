@@ -596,7 +596,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           generation++
           liveUser.current = ""
           setIsAuthenticated(false)
-          setSubmissions([])
+          syncedIdsRef.current.clear()
+    setSubmissions([])
           setJobsites([])
           setCrew([])
           setActiveCrewIds([])
@@ -887,7 +888,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               : []
           )
         } catch {
-          setSubmissions([])
+          syncedIdsRef.current.clear()
+    setSubmissions([])
         }
         setIsAuthenticated(true)
 
@@ -927,7 +929,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : []
       )
     } catch {
-      setSubmissions([])
+      syncedIdsRef.current.clear()
+    setSubmissions([])
     }
 
     localStorage.setItem("service_safety_session", JSON.stringify({
@@ -1033,6 +1036,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.removeItem("service_safety_session")
     } catch {}
+    syncedIdsRef.current.clear()
     setSubmissions([])
     setEmailLogs([])
     setCrew([])
@@ -1541,11 +1545,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   const syncing = React.useRef(new Set<string>())
+  const syncedIdsRef = React.useRef(new Set<string>())
   const syncSingleItem = async (id: string) => {
     const item = submissions.find((s) => s.id === id)
     if (!item || !["pending", "failed"].includes(item.syncStatus)) return
     if (supervisor && (item.jobSiteId !== activeJob.id || item.foremanEmail !== foremanEmail)) return
-    if (syncing.current.has(id)) return
+    if (syncing.current.has(id) || syncedIdsRef.current.has(id)) return
 
     syncing.current.add(id)
     try {
@@ -1577,6 +1582,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return
       }
 
+      syncedIdsRef.current.add(id)
       const syncedRecord: SubmissionRecord = { ...item, syncStatus: "synced" }
       setSubmissions((prev) => prev.map((r) => (r.id === id ? syncedRecord : r)))
 

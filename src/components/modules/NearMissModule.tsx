@@ -279,7 +279,7 @@ export function NearMissModule() {
     try {
       const resolutionStatus = resolvedInField ? "resolved_on_site" : "pending_boss_action"
 
-      await addSubmission({
+      const created = await addSubmission({
         moduleType: "near_miss",
         title: `Near-Miss: ${hazardCategory} (${activeJob?.name || "Active Jobsite"})`,
         data: {
@@ -323,13 +323,15 @@ export function NearMissModule() {
         }
       }
 
-      showToast(
-        resolvedInField ? "Near-Miss Logged & Remediation Synced" : "Hazard Escalated to Boss",
-        resolvedInField
-          ? "Proactive hazard mitigation recorded and counted toward jobsite safety score."
-          : "Hazard alert dispatched to the Safety Team, Company Boss, and Project Superintendent.",
-        "success"
-      )
+      if (created.syncStatus === "synced") {
+        showToast(
+          resolvedInField ? "Near-Miss Logged & Remediation Synced" : "Hazard Escalated to Boss",
+          resolvedInField
+            ? "Proactive hazard mitigation recorded and counted toward jobsite safety score."
+            : "Hazard alert dispatched to the Safety Team, Company Boss, and Project Superintendent.",
+          "success"
+        )
+      }
 
       // Reset form
       setDescription("")

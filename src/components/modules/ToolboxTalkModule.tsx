@@ -428,8 +428,14 @@ export function ToolboxTalkModule() {
         setResumedDraftId(null)
       }
 
-      // 5. Update topic in Supabase as covered today
-      if(role!=="superintendent") await toolboxService.markTopicCovered(selectedTopic.id, recordedTimestamp.toISOString())
+      // 5. Update topic in Supabase as covered today (non-blocking when offline)
+      try {
+        if (role !== "superintendent" && (typeof navigator === "undefined" || navigator.onLine)) {
+          await toolboxService.markTopicCovered(selectedTopic.id, recordedTimestamp.toISOString())
+        }
+      } catch (topicErr) {
+        console.warn("[ToolboxTalkModule] markTopicCovered warning:", topicErr)
+      }
 
       if(role==="superintendent"){
         showToast("Toolbox Talk",submittedTalk.syncStatus==="pending"?"Queued offline":submittedTalk.emailDispatched?"Saved and emailed":"Saved. Delivery unconfirmed.","info")

@@ -361,6 +361,9 @@ export function DailyChecklistModule() {
         geofenceStatus: "verified",
       })
     }
+    if (savedDraft.id) {
+      setResumedDraftId(savedDraft.id)
+    }
     setDraftRecovered(true)
     showToast("Draft Restored", "Your previous inspection progress has been loaded.", "success")
   }
