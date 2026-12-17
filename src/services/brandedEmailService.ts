@@ -465,10 +465,15 @@ export async function sendBrandedAuditEmail(
     const html = generateBrandedAuditEmailHTML(submission, jobSite)
     const pdfBase64 = createAuditPdfBase64(submission, jobSite)
 
+    const ccRecipients =
+      submission.moduleType === "claim_alert"
+        ? undefined
+        : ["service@reliableriskmgmt.com"].filter((e) => !recipients.includes(e))
+
     return await postEmailRequest(
       {
         to: recipients,
-        cc: ["service@reliableriskmgmt.com"],
+        cc: ccRecipients && ccRecipients.length > 0 ? ccRecipients : undefined,
         subject: `[SAFETY COMPLIANCE] ${cleanTitle}`,
         html,
         attachments: [

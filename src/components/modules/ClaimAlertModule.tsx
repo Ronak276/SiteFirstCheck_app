@@ -2,6 +2,7 @@ import * as React from "react"
 import { useSearchParams } from "react-router-dom"
 import { useApp } from "@/context/AppContext"
 import { submissionsService } from "@/services/submissionsService"
+import { sendClaimAlertSms } from "@/services/smsService"
 import { validatePersonName } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -116,11 +117,14 @@ export function ClaimAlertModule() {
   const [description, setDescription] = React.useState("")
 
   // Category-Specific Dynamic State
+  const formatClinicSummary = (uc?: { name?: string; address?: string }) =>
+    [uc?.name, uc?.address].filter(Boolean).join(" — ")
+
   // 1. Workers' Comp fields
   const [injuredWorker, setInjuredWorker] = React.useState("")
   const [bodyPart, setBodyPart] = React.useState("Right Ankle / Foot")
   const [treatmentFacility, setTreatmentFacility] = React.useState(
-    activeJob.urgentCare?.name || ""
+    formatClinicSummary(activeJob.urgentCare)
   )
   const [facilityPhone, setFacilityPhone] = React.useState(
     activeJob.urgentCare?.phone || ""
@@ -196,9 +200,9 @@ export function ClaimAlertModule() {
 
   React.useEffect(() => {
     setIncidentLocation(activeJob ? `${activeJob.name} - Work Zone / Gate 2` : "Main Work Zone")
-    setTreatmentFacility(activeJob.urgentCare?.name || "")
+    setTreatmentFacility(formatClinicSummary(activeJob.urgentCare))
     setFacilityPhone(activeJob.urgentCare?.phone || "")
-  }, [activeJob?.id, activeJob?.urgentCare?.name, activeJob?.urgentCare?.phone])
+  }, [activeJob?.id, activeJob?.urgentCare?.name, activeJob?.urgentCare?.address, activeJob?.urgentCare?.phone])
 
   const handleVoiceDescription = () => {
     openVoiceModal("Claim Incident Summary", (transcript) => {
@@ -400,6 +404,22 @@ export function ClaimAlertModule() {
       return
     }
 
+    const approvedRecipients = Array.from(
+      new Set(
+        [brokerEmail, bossEmail]
+          .map((e) => e?.trim())
+          .filter((e): e is string => Boolean(e && e.includes("@")))
+      )
+    )
+    if (approvedRecipients.length === 0) {
+      showToast(
+        "Missing Recipients",
+        "Please configure an insurance broker or designated company contact email before submitting.",
+        "error"
+      )
+      return
+    }
+
     setIsSubmitting(true)
 
     // Build category-specific data payload
@@ -463,27 +483,38 @@ export function ClaimAlertModule() {
               : {}),
             brokerDisclaimerAccepted: isDisclaimerAcknowledged,
           },
-          dispatchedRecipients: [
-            brokerEmail || "claims@reliableriskmgmt.com",
-            bossEmail,
-            "claims-hotline@reliableriskmgmt.com",
-          ],
+          dispatchedRecipients: approvedRecipients,
         },
-        recipients: [
-          brokerEmail || "claims@reliableriskmgmt.com",
-          bossEmail,
-          "claims-hotline@reliableriskmgmt.com",
-        ],
+        recipients: approvedRecipients,
       })
 
-      if(role==="superintendent" && !submitted.emailDispatched) {
-        const message = submitted.syncStatus==="pending" ? "Saved offline. Notify the office directly for urgent incidents." : "Report saved. Email delivery is unconfirmed. Contact the office."
-        setSendResult({status:submitted.syncStatus==="pending"?"pending":"failed",message})
-        showToast("Delivery unconfirmed",message,"warning")
+      if (role === "superintendent" && !submitted.emailDispatched) {
+        const message =
+          submitted.syncStatus === "pending"
+            ? "Saved offline. Notify the office directly for urgent incidents."
+            : "Report saved. Email delivery is unconfirmed. Contact the office."
+        setSendResult({ status: submitted.syncStatus === "pending" ? "pending" : "failed", message })
+        showToast("Delivery unconfirmed", message, "warning")
       } else if (submitted.syncStatus === "synced") {
-        const msg = "Your incident details were sent to John Grace, your insurance broker."
+        const smsResult = await sendClaimAlertSms({
+          submissionId: submitted.id,
+          claimType,
+          companyName: activeJob.companyName || submitted.companyName,
+          jobSiteName: activeJob.name,
+          foremanName: submitted.foremanName,
+        })
+        const smsNote = smsResult.success
+          ? smsResult.duplicateSkipped
+            ? " Immediate SMS already dispatched for this claim."
+            : ` Immediate SMS sent${smsResult.to ? ` to ${smsResult.to}` : ""}.`
+          : ` Immediate SMS not delivered (${smsResult.error || "provider not configured"}).`
+        const msg = `Your incident details were sent to John Grace, your insurance broker.${smsNote}`
         setSendResult({ status: "synced", message: msg })
-        showToast("Sent to Broker", msg, "success")
+        showToast(
+          smsResult.success ? "Sent to Broker & SMS" : "Email Sent (SMS Pending)",
+          msg,
+          smsResult.success ? "success" : "warning"
+        )
       } else if (submitted.syncStatus === "pending") {
         const msg =
           "Queued offline: your incident notification is saved locally and has not been sent to John Grace yet. It will send when you are back online."

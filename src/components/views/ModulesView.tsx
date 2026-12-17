@@ -214,6 +214,25 @@ export function ModulesView() {
     },
   ]
 
+  if (role === "boss") {
+    categories.unshift({
+      titleEn: "Jobsite & Clinic Setup",
+      titleEs: "Obras y Clínica",
+      modules: [
+        {
+          id: "my_jobsites",
+          nameEn: "My Jobsites",
+          nameEs: "Mis obras",
+          descEn: "Manage active jobsites & designate occupational clinics",
+          descEs: "Administrar obras y designar clínicas ocupacionales",
+          icon: Activity,
+          iconBg: "bg-primary/10",
+          iconColor: "text-primary",
+        },
+      ],
+    })
+  }
+
   if (role === "superintendent") {
     categories.unshift({
       titleEn: "My site", titleEs: "Mi obra",

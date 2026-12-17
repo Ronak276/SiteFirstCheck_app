@@ -67,8 +67,8 @@ export function AddEquipmentModule() {
   const [plateEvidenceError, setPlateEvidenceError] = React.useState<string>("")
 
   const [deliveryPhotoUri, setDeliveryPhotoUri] = React.useState<string | null>(null)
-  const [deliveryPhotoName, setDeliveryPhotoName] = React.useState<string>("Delivery_Condition_CAT289.jpg")
-  const [deliveryPhotoSize, setDeliveryPhotoSize] = React.useState<string>("3.2 MB")
+  const [deliveryPhotoName, setDeliveryPhotoName] = React.useState<string>("")
+  const [deliveryPhotoSize, setDeliveryPhotoSize] = React.useState<string>("")
   const [isProcessingDelivery, setIsProcessingDelivery] = React.useState<boolean>(false)
 
   // Photo Zoom Preview Modal State
@@ -887,17 +887,34 @@ export function AddEquipmentModule() {
               </div>
             </div>
 
-            {platePhotoUri && (
-              <div className="p-2.5 rounded-2xl bg-muted/30 border border-border/40 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Camera className="size-3.5 text-primary" />
-                  <span className="text-xs font-semibold text-foreground">Attached Photo Evidence:</span>
-                </div>
-                <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[9px] font-bold">
-                  Plate Attached
-                </Badge>
+            <div className="p-2.5 rounded-2xl bg-muted/30 border border-border/40 space-y-2">
+              <div className="flex items-center gap-2">
+                <Camera className="size-3.5 text-primary" />
+                <span className="text-xs font-semibold text-foreground">Photo Evidence Status:</span>
               </div>
-            )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {[
+                  { label: "VIN / Serial Plate", attached: Boolean(platePhotoUri) },
+                  { label: "Delivery / Condition", attached: Boolean(deliveryPhotoUri) },
+                ].map(({ label, attached }) => (
+                  <div
+                    key={label}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-background/70 border border-border/40"
+                  >
+                    <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
+                    <Badge
+                      className={
+                        attached
+                          ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30 text-[9px] font-bold"
+                          : "bg-muted text-muted-foreground border-border/60 text-[9px] font-bold"
+                      }
+                    >
+                      {attached ? "Attached" : "Not attached"}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Card B: EXHIBIT A8 COMPLIANT Underwriting Non-Binding Review Notice */}

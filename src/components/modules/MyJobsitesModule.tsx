@@ -5,6 +5,7 @@ import { useAppSelector } from "@/store"
 import { parseAssignedTrades } from "@/data/checklistV4Constants"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import {
   ArrowLeft,
   Building2,
@@ -14,6 +15,8 @@ import {
   ClipboardCheck,
   ShieldAlert,
   User,
+  Stethoscope,
+  Pencil,
 } from "lucide-react"
 
 export function MyJobsitesModule() {
@@ -27,10 +30,48 @@ export function MyJobsitesModule() {
     jobsites,
     activeJob,
     setActiveJobId,
+    saveJobsite,
+    role,
     companyName,
     language,
     showToast,
   } = useApp()
+
+  const canManageClinic = role === "boss"
+  const [editingClinicSiteId, setEditingClinicSiteId] = React.useState<string | null>(null)
+  const [clinicName, setClinicName] = React.useState("")
+  const [clinicAddress, setClinicAddress] = React.useState("")
+  const [clinicPhone, setClinicPhone] = React.useState("")
+  const [isSavingClinic, setIsSavingClinic] = React.useState(false)
+
+  const startEditingClinic = (site: (typeof jobsites)[number]) => {
+    setEditingClinicSiteId(site.id)
+    setClinicName(site.urgentCare?.name || "")
+    setClinicAddress(site.urgentCare?.address || "")
+    setClinicPhone(site.urgentCare?.phone || "")
+  }
+
+  const handleSaveClinic = async (site: (typeof jobsites)[number]) => {
+    if (!canManageClinic) return
+    if (!clinicName.trim()) {
+      showToast("Clinic Name Required", "Please enter the occupational clinic name.", "error")
+      return
+    }
+    setIsSavingClinic(true)
+    const ok = await saveJobsite({
+      ...site,
+      urgentCare: {
+        name: clinicName.trim(),
+        address: clinicAddress.trim(),
+        phone: clinicPhone.trim(),
+      },
+    })
+    setIsSavingClinic(false)
+    if (ok) {
+      showToast("Occupational Clinic Saved", `${clinicName.trim()} linked to ${site.name}.`, "success")
+      setEditingClinicSiteId(null)
+    }
+  }
 
   const handleActivate = (jobId: string, jobName: string) => {
     setActiveJobId(jobId)
@@ -171,6 +212,84 @@ export function MyJobsitesModule() {
                   )}
                 </div>
               )}
+
+              {/* Occupational Clinic Designation */}
+              <div className="pt-2 border-t border-border/50 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                    <Stethoscope className="size-3.5 text-primary shrink-0" />
+                    <span>Occupational Clinic</span>
+                  </span>
+                  {canManageClinic && editingClinicSiteId !== site.id && (
+                    <button
+                      type="button"
+                      onClick={() => startEditingClinic(site)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                    >
+                      <Pencil className="size-3" />
+                      <span>{site.urgentCare?.name ? "Edit Clinic" : "Set Clinic"}</span>
+                    </button>
+                  )}
+                </div>
+
+                {editingClinicSiteId === site.id && canManageClinic ? (
+                  <div className="rounded-2xl bg-muted/40 border border-border/60 p-3 space-y-2">
+                    <Input
+                      value={clinicName}
+                      onChange={(e) => setClinicName(e.target.value)}
+                      placeholder="Clinic name (e.g. Concentra Urgent Care)"
+                      className="h-9 text-xs bg-background"
+                    />
+                    <Input
+                      value={clinicAddress}
+                      onChange={(e) => setClinicAddress(e.target.value)}
+                      placeholder="Clinic street address"
+                      className="h-9 text-xs bg-background"
+                    />
+                    <Input
+                      value={clinicPhone}
+                      onChange={(e) => setClinicPhone(e.target.value)}
+                      placeholder="Clinic phone number"
+                      className="h-9 text-xs bg-background"
+                    />
+                    <div className="flex items-center gap-2 pt-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isSavingClinic}
+                        onClick={() => void handleSaveClinic(site)}
+                        className="flex-1 h-8 rounded-xl text-xs font-bold cursor-pointer"
+                      >
+                        {isSavingClinic ? "Saving..." : "Save Clinic"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isSavingClinic}
+                        onClick={() => setEditingClinicSiteId(null)}
+                        className="h-8 rounded-xl text-xs font-bold cursor-pointer"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : site.urgentCare?.name ? (
+                  <div className="text-[11px] space-y-0.5 pl-5">
+                    <p className="font-semibold text-foreground">{site.urgentCare.name}</p>
+                    {site.urgentCare.address && (
+                      <p className="text-muted-foreground">{site.urgentCare.address}</p>
+                    )}
+                    {site.urgentCare.phone && (
+                      <p className="text-primary font-semibold">{site.urgentCare.phone}</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground pl-5">
+                    Not designated yet{canManageClinic ? " — tap Set Clinic to configure." : "."}
+                  </p>
+                )}
+              </div>
 
               <div className="flex items-center gap-2 pt-1">
                 {!isActive ? (
