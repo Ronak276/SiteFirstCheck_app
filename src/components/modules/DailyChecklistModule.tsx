@@ -667,40 +667,40 @@ export function DailyChecklistModule() {
         </div>
 
         {/* Screen Title Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-card p-4 text-foreground shadow-2xs border border-emerald-500/25 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="size-2 rounded-full bg-emerald-500" />
-                <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                  Daily Checklist Completed
-                </h2>
-              </div>
-              <p className="text-xs text-muted-foreground font-medium leading-relaxed mt-0.5">
-                {activeJob.name} • Submitted Today at {formatTime(todaySubmission.createdAt)}
-              </p>
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-card p-4 text-foreground shadow-2xs border border-emerald-500/25 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
+              <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
+                Daily Checklist Completed
+              </h2>
             </div>
-            <div className="size-9 rounded-2xl bg-emerald-500/20 text-emerald-600 flex items-center justify-center shrink-0">
+            <div className="size-9 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <CheckCircle2 className="size-5" />
             </div>
           </div>
-          <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80 leading-snug pt-1">
+
+          <p className="text-xs text-muted-foreground font-medium leading-snug">
+            {activeJob.name} • Submitted Today at {formatTime(todaySubmission.createdAt)}
+          </p>
+
+          <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80 leading-relaxed pt-2 border-t border-emerald-500/20">
             Inspection finished and archived. Only one checklist submission is permitted per workday shift.
           </p>
         </div>
 
         {uncoveredV4Items.length > 0 && (
           <div className="rounded-3xl border border-indigo-500/40 bg-indigo-500/10 p-4 space-y-2.5 shadow-2xs">
-            <div className="flex items-start justify-between gap-2">
-              <div className="space-y-0.5">
-                <h4 className="text-xs font-black text-indigo-950 dark:text-indigo-100">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="space-y-0.5 min-w-0 flex-1">
+                <h4 className="text-xs font-black leading-snug text-indigo-950 dark:text-indigo-100">
                   Additional Active-Trade / Event Checks Due
                 </h4>
-                <p className="text-[11px] text-indigo-800/90 dark:text-indigo-200/90">
+                <p className="text-[11px] leading-snug text-indigo-800/90 dark:text-indigo-200/90">
                   {uncoveredV4Items.length} new trade or operation-triggered item(s) became active today after your earlier submission.
                 </p>
               </div>
-              <Badge className="bg-indigo-600 text-white text-[9.5px] font-bold shrink-0">
+              <Badge className="bg-indigo-600 text-white text-[9.5px] font-bold shrink-0 whitespace-nowrap px-2.5 py-0.5">
                 {uncoveredV4Items.length} New
               </Badge>
             </div>
@@ -719,21 +719,21 @@ export function DailyChecklistModule() {
            ========================================================================= */}
         {approvalStatus === "approved" && (
           <div className="rounded-3xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3 shadow-2xs">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 <div className="size-9 rounded-2xl bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
                   <ShieldCheck className="size-5" />
                 </div>
-                <div>
-                  <h4 className="text-xs font-black text-emerald-950 dark:text-emerald-100">
-                    Approved & Certified by Admin
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-xs font-black leading-snug text-emerald-950 dark:text-emerald-100">
+                    Approved &amp; Certified by Admin
                   </h4>
-                  <p className="text-[11px] text-emerald-800 dark:text-emerald-200 font-medium">
+                  <p className="text-[11px] leading-snug text-emerald-800 dark:text-emerald-200 font-medium mt-0.5">
                     Reviewed by {approvedBy} {approvedAt ? `• ${formatTime(approvedAt)}` : ""}
                   </p>
                 </div>
               </div>
-              <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-bold text-[9.5px]">
+              <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-bold text-[9.5px] shrink-0 whitespace-nowrap px-2.5 py-0.5">
                 CERTIFIED
               </Badge>
             </div>
@@ -753,21 +753,21 @@ export function DailyChecklistModule() {
 
         {approvalStatus === "revision_requested" && (
           <div className="rounded-3xl border-2 border-amber-500/60 bg-amber-500/15 p-4 space-y-3 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 <div className="size-9 rounded-2xl bg-amber-500/30 text-amber-700 dark:text-amber-200 flex items-center justify-center shrink-0 shadow-2xs">
                   <AlertTriangle className="size-5 animate-pulse" />
                 </div>
-                <div>
-                  <h4 className="text-xs font-black text-amber-950 dark:text-amber-100">
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-xs font-black leading-snug text-amber-950 dark:text-amber-100">
                     Action Required: Revision Requested
                   </h4>
-                  <p className="text-[11px] text-amber-800 dark:text-amber-200 font-medium">
+                  <p className="text-[11px] leading-snug text-amber-800 dark:text-amber-200 font-medium mt-0.5">
                     Requested by {approvedBy}
                   </p>
                 </div>
               </div>
-              <Badge className="bg-amber-600 hover:bg-amber-600 text-white font-bold text-[9.5px] animate-pulse">
+              <Badge className="bg-amber-600 hover:bg-amber-600 text-white font-bold text-[9.5px] shrink-0 whitespace-nowrap px-2.5 py-0.5 animate-pulse">
                 REVISION NEEDED
               </Badge>
             </div>
@@ -794,21 +794,21 @@ export function DailyChecklistModule() {
 
         {approvalStatus === "rejected" && (
           <div className="rounded-3xl border border-rose-500/40 bg-rose-500/10 p-4 space-y-3 shadow-2xs">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 <div className="size-9 rounded-2xl bg-rose-500/20 text-rose-600 flex items-center justify-center shrink-0">
                   <XCircle className="size-5" />
                 </div>
-                <div>
-                  <h4 className="text-xs font-black text-rose-950 dark:text-rose-100">
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-xs font-black leading-snug text-rose-950 dark:text-rose-100">
                     Audit Rejected by Compliance
                   </h4>
-                  <p className="text-[11px] text-rose-800 dark:text-rose-200 font-medium">
+                  <p className="text-[11px] leading-snug text-rose-800 dark:text-rose-200 font-medium mt-0.5">
                     Reviewed by {approvedBy}
                   </p>
                 </div>
               </div>
-              <Badge className="bg-rose-600 hover:bg-rose-600 text-white font-bold text-[9.5px]">
+              <Badge className="bg-rose-600 hover:bg-rose-600 text-white font-bold text-[9.5px] shrink-0 whitespace-nowrap px-2.5 py-0.5">
                 REJECTED
               </Badge>
             </div>
@@ -827,28 +827,27 @@ export function DailyChecklistModule() {
         )}
 
         {approvalStatus === "pending_approval" && (
-          <div className="rounded-3xl border border-sky-500/30 bg-sky-500/10 p-4 space-y-2 shadow-2xs">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-2xl bg-sky-500/20 text-sky-600 flex items-center justify-center shrink-0">
+          <div className="rounded-3xl border border-sky-500/30 bg-sky-500/10 p-4 space-y-3 shadow-2xs">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="size-9 rounded-2xl bg-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
                   <Clock className="size-5" />
                 </div>
-                <div>
-                  <h4 className="text-xs font-black text-sky-950 dark:text-sky-100">
-                    Pending Admin Review & Sign-Off
-                  </h4>
-                  <p className="text-[11px] text-sky-800/90 dark:text-sky-200/90 font-medium mt-0.5">
-                    Your completed checklist is queued in the compliance portal. Admin feedback and approval will appear here automatically.
-                  </p>
-                </div>
+                <h4 className="text-xs font-black leading-snug text-sky-950 dark:text-sky-100">
+                  Pending Admin Review &amp; Sign-Off
+                </h4>
               </div>
-              <Badge className="bg-sky-600 hover:bg-sky-600 text-white font-bold text-[9.5px]">
+              <Badge className="bg-sky-600 hover:bg-sky-600 text-white font-bold text-[9.5px] shrink-0 whitespace-nowrap px-2.5 py-0.5">
                 IN QUEUE
               </Badge>
             </div>
 
-            <div className="flex items-center gap-1.5 text-[10px] text-sky-700 dark:text-sky-300 font-medium pt-1">
-              <Radio className="size-3 text-sky-600 animate-pulse" />
+            <p className="text-[11px] leading-relaxed text-sky-800/90 dark:text-sky-200/90 font-medium">
+              Your completed checklist is queued in the compliance portal. Admin feedback and approval will appear here automatically.
+            </p>
+
+            <div className="flex items-start gap-2 text-[10.5px] leading-snug text-sky-700 dark:text-sky-300 font-medium pt-2 border-t border-sky-500/20">
+              <Radio className="size-3.5 text-sky-600 dark:text-sky-400 animate-pulse shrink-0 mt-0.5" />
               <span>Live Cloud Sync Active — automatically refreshes on admin review</span>
             </div>
           </div>

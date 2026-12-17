@@ -467,51 +467,65 @@ export function HomeDashboardView() {
 
         {/* Morning Strip: Active Trades & Operations Today (Foreman V4) */}
         {(role === "foreman" || supervisor) && (isV4Site || displayTrades.length > 0) && (
-          <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.04] p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <HardHat className="size-3.5 text-indigo-600 shrink-0" />
-                <span className="text-[11px] font-black text-foreground truncate">
+          <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.04] p-3 sm:p-3.5 space-y-2.5 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="size-6 rounded-lg bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <HardHat className="size-3.5" />
+                </div>
+                <span className="text-xs font-bold leading-tight text-foreground">
                   Active Trades Today
                 </span>
               </div>
               <button
                 type="button"
+                aria-expanded={showOpsPicker}
                 onClick={() => setShowOpsPicker((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-500/10 hover:bg-indigo-500/20 px-2 py-1 rounded-full cursor-pointer shrink-0"
+                className={`inline-flex min-h-7 items-center justify-center gap-1.5 text-[11px] leading-none font-semibold px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                  showOpsPicker
+                    ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                    : "text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border-indigo-500/20"
+                }`}
               >
-                <SlidersHorizontal className="size-3" />
-                <span>
-                  + Ops / Events
-                  {v4DailySummary.activeOperations.length > 0
-                    ? ` (${v4DailySummary.activeOperations.length})`
-                    : ""}
-                </span>
+                <SlidersHorizontal className="size-3 shrink-0" />
+                <span>Ops / Events</span>
+                {v4DailySummary.activeOperations.length > 0 && (
+                  <span
+                    className={`inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full text-[10px] font-bold leading-none ${
+                      showOpsPicker
+                        ? "bg-white/20 text-white"
+                        : "bg-indigo-600 text-white dark:bg-indigo-400 dark:text-slate-950"
+                    }`}
+                  >
+                    {v4DailySummary.activeOperations.length}
+                  </span>
+                )}
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-stretch gap-1.5">
               {displayTrades.map((ta) => {
                 const pendingCountForTrade = v4SetupStats.pendingByTrade.get(ta.trade) || 0
                 return (
                   <button
                     key={ta.trade}
                     type="button"
+                    aria-pressed={ta.isActiveToday}
                     disabled={togglingTrade === ta.trade}
                     onClick={() => void handleToggleTradeToday(ta.trade, ta.isActiveToday)}
-                    className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-all flex items-center gap-1 cursor-pointer ${
+                    className={`max-w-full min-w-0 min-h-8 px-2.5 py-1.5 rounded-xl text-left text-[11.5px] leading-snug font-semibold border transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                       ta.isActiveToday
                         ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
-                        : "bg-card text-muted-foreground border-border hover:text-foreground"
+                        : "bg-card text-muted-foreground border-border/80 hover:text-foreground hover:border-border"
                     }`}
                   >
-                    <span>{ta.trade}</span>
+                    <span className="min-w-0 break-words">{ta.trade}</span>
                     {pendingCountForTrade > 0 && (
                       <span
-                        className={`text-[9px] px-1 rounded-full font-black ${
+                        className={`shrink-0 inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] leading-none font-bold whitespace-nowrap ${
                           ta.isActiveToday
                             ? "bg-amber-400 text-slate-950"
-                            : "bg-amber-500/20 text-amber-700"
+                            : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
                         }`}
                         title="Pre-work setup incomplete"
                       >
@@ -524,7 +538,7 @@ export function HomeDashboardView() {
             </div>
 
             {showOpsPicker && (
-              <div className="pt-1.5 border-t border-indigo-500/20 space-y-1.5">
+              <div className="pt-2.5 border-t border-indigo-500/20 space-y-2">
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
                   Operations &amp; Events Happening Today
                 </span>
@@ -535,8 +549,9 @@ export function HomeDashboardView() {
                       <button
                         key={op.key}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => void handleToggleOperationToday(op.key)}
-                        className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer ${
+                        className={`max-w-full min-h-7 px-2.5 py-1 rounded-lg text-left text-[11px] leading-snug font-semibold border transition-colors cursor-pointer break-words ${
                           active
                             ? "bg-amber-500 text-white border-amber-500 shadow-2xs"
                             : "bg-background text-muted-foreground border-border/80 hover:text-foreground"
