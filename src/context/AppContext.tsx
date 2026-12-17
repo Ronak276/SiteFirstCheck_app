@@ -1540,13 +1540,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const syncSingleItem = async (id: string) => {
     const item = submissions.find((s) => s.id === id)
     if (!item || !["pending", "failed"].includes(item.syncStatus)) return
-    if (supervisor && (item.jobSiteId !== activeJob.id || item.foremanEmail !== foremanEmail)) return
+    if (supervisor && (item.jobSiteId !== activeJob.id || item.foremanEmail?.toLowerCase() !== foremanEmail?.toLowerCase())) return
     if (syncing.current.has(id) || syncedIdsRef.current.has(id)) return
 
     syncing.current.add(id)
     try {
       if (supervisor) {
-        const profile = await authService.getUserProfile(liveUser.current)
+        let profile = await authService.getUserProfile(liveUser.current)
+        if (!profile && typeof navigator !== "undefined" && navigator.onLine) {
+          await new Promise((r) => setTimeout(r, 1200))
+          profile = await authService.getUserProfile(liveUser.current)
+        }
         const allowed =
           profile?.role === "superintendent" &&
           profile.status === "active" &&
@@ -1658,9 +1662,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!isAuthenticated || !isOnline || (typeof navigator !== "undefined" && !navigator.onLine)) return
     if (supervisor && !activeJob.id) return
     const hasPending = submissions.some((s) => s.syncStatus === "pending")
-    if (hasPending) {
-      void syncAllPending()
-    }
+    if (!hasPending) return
+    const timer = window.setTimeout(() => {
+      if (typeof navigator === "undefined" || navigator.onLine) {
+        void syncAllPending()
+      }
+    }, 1000)
+    return () => window.clearTimeout(timer)
   }, [supervisor, isAuthenticated, isOnline, activeJob.id, submissions])
   const updateSubmission = async (id: string, updatedFields: Partial<SubmissionRecord>) => {
     const item = submissions.find((s) => s.id === id)
