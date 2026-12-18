@@ -92,6 +92,7 @@ export function DailyChecklistModule() {
     foremanEmail,
     companyName,
   } = useApp()
+  const isEs = language === "es"
 
   // 1. Check all daily_checklist submissions completed today for this jobsite
   const todaySubmissions = React.useMemo(() => {
@@ -658,7 +659,7 @@ export function DailyChecklistModule() {
               className="text-[9px] gap-1 text-slate-700 dark:text-slate-300 bg-slate-500/10 border-slate-500/20 font-bold whitespace-nowrap shrink-0"
             >
               <Lock className="size-2.5 text-slate-500 shrink-0" />
-              Locked (View Only)
+              {isEs ? "Bloqueado (Solo Lectura)" : "Locked (View Only)"}
             </Badge>
             <Badge className="bg-primary/15 text-primary border border-primary/30 text-[9.5px] font-bold whitespace-nowrap shrink-0">
               OSHA 1926
@@ -672,7 +673,7 @@ export function DailyChecklistModule() {
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
               <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                Daily Checklist Completed
+                {isEs ? "Checklist Diario Completado" : "Daily Checklist Completed"}
               </h2>
             </div>
             <div className="size-9 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -681,11 +682,13 @@ export function DailyChecklistModule() {
           </div>
 
           <p className="text-xs text-muted-foreground font-medium leading-snug">
-            {activeJob.name} • Submitted Today at {formatTime(todaySubmission.createdAt)}
+            {activeJob.name} • {isEs ? "Enviado hoy a las" : "Submitted Today at"} {formatTime(todaySubmission.createdAt)}
           </p>
 
           <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80 leading-relaxed pt-2 border-t border-emerald-500/20">
-            Inspection finished and archived. Only one checklist submission is permitted per workday shift.
+            {isEs
+              ? "Inspección finalizada y archivada. Solo se permite un envío de checklist por turno laboral."
+              : "Inspection finished and archived. Only one checklist submission is permitted per workday shift."}
           </p>
         </div>
 
@@ -1022,19 +1025,19 @@ export function DailyChecklistModule() {
                       </div>
 
                       <p className="text-xs font-semibold text-foreground mt-1 leading-snug">
-                        {item.labelEn}
+                        {(isEs && (item as any).labelEs) ? (item as any).labelEs : item.labelEn}
                       </p>
                     </div>
 
                     <div className="shrink-0">
                       {isPass && (
                         <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-bold text-[9px] gap-1">
-                          <CheckCircle2 className="size-2.5" /> Pass
+                          <CheckCircle2 className="size-2.5" /> {isEs ? "Aprobado" : "Pass"}
                         </Badge>
                       )}
                       {isFail && (
                         <Badge className="bg-rose-600 hover:bg-rose-600 text-white font-bold text-[9px] gap-1">
-                          <AlertTriangle className="size-2.5" /> Deficient
+                          <AlertTriangle className="size-2.5" /> {isEs ? "Deficiente" : "Deficient"}
                         </Badge>
                       )}
                       {!isPass && !isFail && (
@@ -1166,7 +1169,7 @@ export function DailyChecklistModule() {
             {language === "es" ? "Checklist Diario de Seguridad" : "Daily Site Safety Checklist"}
           </h2>
           <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-            {items.length}-Item Digital Inspection • {activeJob.name}
+            {isEs ? `Inspección Digital de ${items.length} Puntos` : `${items.length}-Item Digital Inspection`} • {activeJob.name}
           </p>
         </div>
       </div>
@@ -1195,14 +1198,14 @@ export function DailyChecklistModule() {
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
               <Database className="size-4 text-amber-600" />
-              Saved Local Draft Recovered
+              {isEs ? "Borrador Local Recuperado" : "Saved Local Draft Recovered"}
             </span>
             <Badge className="bg-amber-600 text-white text-[9.5px] font-bold">
-              Local Storage
+              {isEs ? "Memoria Local" : "Local Storage"}
             </Badge>
           </div>
           <p className="text-[11px] text-amber-900/90 dark:text-amber-200/90 leading-relaxed font-medium">
-            An unfinished draft from <strong>{savedDraft.timestamp}</strong> was found in your device queue.
+            {isEs ? "Se encontró un borrador sin terminar de las" : "An unfinished draft from"} <strong>{savedDraft.timestamp}</strong> {isEs ? "en tu dispositivo." : "was found in your device queue."}
           </p>
           <div className="flex items-center gap-2 pt-0.5">
             <Button
@@ -1212,7 +1215,7 @@ export function DailyChecklistModule() {
               className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold gap-1 rounded-xl shadow-xs cursor-pointer"
             >
               <RotateCcw className="size-3" />
-              Resume Saved Draft
+              {isEs ? "Reanudar Borrador" : "Resume Saved Draft"}
             </Button>
             <Button
               type="button"
@@ -1221,7 +1224,7 @@ export function DailyChecklistModule() {
               onClick={handleDiscardDraft}
               className="text-xs text-muted-foreground border-border rounded-xl cursor-pointer"
             >
-              Start Clean
+              {isEs ? "Empezar Nuevo" : "Start Clean"}
             </Button>
           </div>
         </div>
@@ -1230,7 +1233,7 @@ export function DailyChecklistModule() {
       {/* Inspection Area Input */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs font-bold text-foreground">
-          <label>Work Zone / Inspection Location</label>
+          <label>{isEs ? "Zona de Trabajo / Ubicación de Inspección" : "Work Zone / Inspection Location"}</label>
           <span className="text-[10px] text-muted-foreground font-mono">{inspectingArea.length}/100</span>
         </div>
         <div className="relative">
@@ -1239,7 +1242,7 @@ export function DailyChecklistModule() {
             value={inspectingArea}
             maxLength={100}
             onChange={(e) => dispatch(setInspectingArea(e.target.value))}
-            placeholder="e.g. Level 3 Pour Area, Grid Lines C-G"
+            placeholder={isEs ? "Ej. Área de Colado Nivel 3, Ejes C-G" : "e.g. Level 3 Pour Area, Grid Lines C-G"}
             className={`rounded-2xl text-xs h-10 border-border/80 shadow-2xs ${inspectingArea ? "pr-9" : ""}`}
           />
           {inspectingArea && (
@@ -1265,15 +1268,15 @@ export function DailyChecklistModule() {
           <span className="text-sm font-black text-foreground mt-0.5 block">{items.length}</span>
         </div>
         <div className="p-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-center shadow-2xs">
-          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block">Passed</span>
+          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block">{isEs ? "Aprobados" : "Passed"}</span>
           <span className="text-sm font-black text-emerald-700 dark:text-emerald-400 mt-0.5 block">{passedCount}</span>
         </div>
         <div className="p-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-center shadow-2xs">
-          <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase block">Deficient</span>
+          <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase block">{isEs ? "Deficientes" : "Deficient"}</span>
           <span className="text-sm font-black text-rose-700 dark:text-rose-400 mt-0.5 block">{failedCount}</span>
         </div>
         <div className="p-2.5 rounded-2xl border border-border/80 bg-muted/40 text-center shadow-2xs">
-          <span className="text-[10px] font-bold text-muted-foreground uppercase block">Pending</span>
+          <span className="text-[10px] font-bold text-muted-foreground uppercase block">{isEs ? "Pendientes" : "Pending"}</span>
           <span className="text-sm font-black text-foreground mt-0.5 block">{unansweredCount}</span>
         </div>
       </div>
@@ -1287,7 +1290,7 @@ export function DailyChecklistModule() {
           className="w-full text-xs font-bold gap-1.5 h-9 rounded-2xl border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer shadow-2xs"
         >
           <CheckCircle2 className="size-3.5 text-emerald-600" />
-          Mark Remaining Unanswered as Pass / OK ({unansweredCount})
+          {isEs ? `Marcar Restantes como Aprobados (${unansweredCount})` : `Mark Remaining Unanswered as Pass / OK (${unansweredCount})`}
         </Button>
       )}
 
@@ -1302,10 +1305,10 @@ export function DailyChecklistModule() {
             onClick={() => dispatch(setActivePage(safeActivePage - 1))}
             className="text-xs h-8 rounded-xl font-bold cursor-pointer"
           >
-            &larr; Prev
+            &larr; {isEs ? "Ant." : "Prev"}
           </Button>
           <span className="text-xs font-bold text-foreground">
-            Page {safeActivePage} of {totalPages}
+            {isEs ? `Página ${safeActivePage} de ${totalPages}` : `Page ${safeActivePage} of ${totalPages}`}
           </span>
           <Button
             type="button"
@@ -1315,7 +1318,7 @@ export function DailyChecklistModule() {
             onClick={() => dispatch(setActivePage(safeActivePage + 1))}
             className="text-xs h-8 rounded-xl font-bold cursor-pointer"
           >
-            Next &rarr;
+            {isEs ? "Sig." : "Next"} &rarr;
           </Button>
         </div>
       )}
@@ -1383,7 +1386,7 @@ export function DailyChecklistModule() {
                       )}
                     </div>
                     <p className="text-xs font-semibold text-foreground mt-0.5 leading-snug">
-                      {item.labelEn}
+                      {(isEs && (item as any).labelEs) ? (item as any).labelEs : item.labelEn}
                     </p>
                   </div>
                 </div>
@@ -1399,7 +1402,7 @@ export function DailyChecklistModule() {
                       }`}
                   >
                     <CheckCircle2 className="size-3.5" />
-                    Pass
+                    {isEs ? "Aprobar" : "Pass"}
                   </button>
 
                   <button
@@ -1411,7 +1414,7 @@ export function DailyChecklistModule() {
                       }`}
                   >
                     <AlertTriangle className="size-3.5" />
-                    Fail
+                    {isEs ? "Falla" : "Fail"}
                   </button>
 
                   <button
@@ -1435,7 +1438,7 @@ export function DailyChecklistModule() {
                         value={item.notes || ""}
                         maxLength={250}
                         onChange={(e) => handleNotesChange(item.id, e.target.value)}
-                        placeholder="Add deficiency notes or remediation action..."
+                        placeholder={isEs ? "Agregar notas de deficiencia o acción correctiva..." : "Add deficiency notes or remediation action..."}
                         className="text-xs h-8 rounded-xl flex-1 border-border/70"
                       />
                       <Button
@@ -1454,7 +1457,7 @@ export function DailyChecklistModule() {
                     <div className="flex items-center gap-2">
                       <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-border/80 bg-muted/40 hover:bg-muted text-xs font-medium text-foreground cursor-pointer transition-colors shadow-2xs">
                         <Camera className="size-3.5 text-primary" />
-                        <span>{item.photoUri ? "Replace Photo" : "Add Photo"}</span>
+                        <span>{item.photoUri ? (isEs ? "Reemplazar Foto" : "Replace Photo") : (isEs ? "Agregar Foto" : "Add Photo")}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -1525,7 +1528,7 @@ export function DailyChecklistModule() {
             onClick={() => dispatch(setActivePage(safeActivePage - 1))}
             className="text-xs font-bold rounded-2xl h-10 px-4 cursor-pointer"
           >
-            &larr; Previous Page
+            &larr; {isEs ? "Página Anterior" : "Previous Page"}
           </Button>
         ) : <div />}
 
@@ -1535,7 +1538,7 @@ export function DailyChecklistModule() {
             onClick={() => dispatch(setActivePage(safeActivePage + 1))}
             className="text-xs font-bold rounded-2xl h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer shadow-xs ml-auto"
           >
-            Continue to Page {safeActivePage + 1} &rarr;
+            {isEs ? `Continuar a Página ${safeActivePage + 1}` : `Continue to Page ${safeActivePage + 1}`} &rarr;
           </Button>
         )}
       </div>
@@ -1548,13 +1551,15 @@ export function DailyChecklistModule() {
               <div className="flex items-center justify-between">
                 <div>
                   <h5 className="text-xs font-bold text-foreground">
-                    Foreman Inspection Verification
+                    {isEs ? "Verificación de Inspección del Capataz" : "Foreman Inspection Verification"}
                   </h5>
                   <p className="text-[11px] text-muted-foreground">
-                    I certify that this {items.length}-item safety audit was conducted in the field today.
+                    {isEs
+                      ? `Certifico que esta auditoría de seguridad de ${items.length} puntos se realizó hoy en campo.`
+                      : `I certify that this ${items.length}-item safety audit was conducted in the field today.`}
                   </p>
                 </div>
-                <Badge variant="outline" className="text-[9.5px] font-bold">OSHA Attestation</Badge>
+                <Badge variant="outline" className="text-[9.5px] font-bold">{isEs ? "Atestación OSHA" : "OSHA Attestation"}</Badge>
               </div>
 
               <SignaturePad onSave={(sig) => dispatch(setSignatureData(sig))} />
@@ -1572,7 +1577,7 @@ export function DailyChecklistModule() {
                 className="flex-1 text-xs gap-1.5 h-11 rounded-2xl cursor-pointer"
               >
                 <Save className="size-3.5" />
-                Save Offline Draft
+                {isEs ? "Guardar Borrador" : "Save Offline Draft"}
               </Button>
             )}
 
@@ -1583,7 +1588,9 @@ export function DailyChecklistModule() {
               className="flex-1 text-xs gap-1.5 font-bold shadow-md h-11 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
             >
               <Send className="size-3.5" />
-              {isRevising ? "Resubmit Revised Inspection" : "Complete & Send Notice"}
+              {isRevising
+                ? (isEs ? "Reenviar Inspección Revisada" : "Resubmit Revised Inspection")
+                : (isEs ? "Completar y Enviar Aviso" : "Complete & Send Notice")}
             </Button>
           </div>
         </div>

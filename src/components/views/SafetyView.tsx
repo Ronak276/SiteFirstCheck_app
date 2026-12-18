@@ -36,6 +36,7 @@ export function SafetyView() {
     foremanName,
     language,
   } = useApp()
+  const isEs = language === "es"
 
   const [activeStep, setActiveStep] = React.useState<1 | 2>(1)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -70,19 +71,19 @@ export function SafetyView() {
       case "pass":
         return (
           <Badge className="bg-emerald-500/15 text-emerald-800 border-0 text-[9.5px] font-bold px-2 py-0.5 whitespace-nowrap shrink-0">
-            PASSED
+            {isEs ? "APROBADO" : "PASSED"}
           </Badge>
         )
       case "flag":
         return (
           <Badge className="bg-rose-500/20 text-rose-800 border-0 text-[9.5px] font-bold px-2 py-0.5 whitespace-nowrap shrink-0 animate-pulse">
-            FLAGGED
+            {isEs ? "MARCADO" : "FLAGGED"}
           </Badge>
         )
       case "corrected":
         return (
           <Badge className="bg-amber-500/20 text-amber-900 border-0 text-[9.5px] font-bold px-2 py-0.5 whitespace-nowrap shrink-0">
-            CORRECTED
+            {isEs ? "CORREGIDO" : "CORRECTED"}
           </Badge>
         )
       case "na":
@@ -117,7 +118,7 @@ export function SafetyView() {
                 : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
-            <Check className="size-3.5" /> PASS
+            <Check className="size-3.5" /> {isEs ? "APROBAR" : "PASS"}
           </button>
 
           {/* FLAG / CORRECTED BUTTON */}
@@ -142,11 +143,11 @@ export function SafetyView() {
           >
             {currentStatus === "corrected" ? (
               <>
-                <CheckCircle2 className="size-3.5 shrink-0" /> CORRECTED
+                <CheckCircle2 className="size-3.5 shrink-0" /> {isEs ? "CORREGIDO" : "CORRECTED"}
               </>
             ) : (
               <>
-                <Flag className="size-3.5 shrink-0" /> FLAG
+                <Flag className="size-3.5 shrink-0" /> {isEs ? "MARCAR" : "FLAG"}
               </>
             )}
           </button>
@@ -170,14 +171,14 @@ export function SafetyView() {
           <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs flex items-center justify-between text-rose-950 animate-in fade-in duration-200">
             <span className="flex items-center gap-2 font-medium min-w-0 pr-2">
               <AlertTriangle className="size-4 text-rose-600 shrink-0" />
-              <span className="truncate leading-snug">Hazard flagged. Tap when resolved.</span>
+              <span className="truncate leading-snug">{isEs ? "Riesgo marcado. Toca al resolver." : "Hazard flagged. Tap when resolved."}</span>
             </span>
             <Button
               size="xs"
               onClick={() => onChange("corrected")}
               className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-7 px-3 text-[10.5px] rounded-lg shrink-0 active:scale-95 shadow-2xs"
             >
-              Mark Fixed
+              {isEs ? "Marcar Corregido" : "Mark Fixed"}
             </Button>
           </div>
         )}
@@ -187,13 +188,13 @@ export function SafetyView() {
           <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1.5 text-amber-950 animate-in fade-in duration-200 shadow-2xs">
             <div className="flex items-center gap-1.5 font-bold text-amber-900">
               <AlertTriangle className="size-4 text-amber-600 shrink-0" />
-              <span>Logged On-Site Correction:</span>
+              <span>{isEs ? "Corrección Registrada en Sitio:" : "Logged On-Site Correction:"}</span>
             </div>
             <p className="text-[11px] leading-relaxed">
-              <span className="font-bold text-rose-600">Flagged:</span> {defaultRemediation.flagged}
+              <span className="font-bold text-rose-600">{isEs ? "Marcado:" : "Flagged:"}</span> {defaultRemediation.flagged}
             </p>
             <p className="text-[11px] leading-relaxed">
-              <span className="font-bold text-emerald-700">Fixed:</span> {defaultRemediation.fixed}
+              <span className="font-bold text-emerald-700">{isEs ? "Corregido:" : "Fixed:"}</span> {defaultRemediation.fixed}
             </p>
           </div>
         )}
@@ -256,7 +257,7 @@ export function SafetyView() {
           </div>
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-800 border border-emerald-500/25 text-[10px] font-mono font-bold shrink-0">
             <span className="size-1.5 rounded-full bg-emerald-600 animate-pulse" />
-            <span>LIVE SYNC ACTIVE</span>
+            <span>{isEs ? "SINCRONIZACIÓN ACTIVA" : "LIVE SYNC ACTIVE"}</span>
           </div>
         </div>
 
@@ -269,9 +270,9 @@ export function SafetyView() {
         <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border/60 pt-2.5 font-medium">
           <span className="flex items-center gap-1.5">
             <Clock className="size-3.5 text-primary" />
-            Shift: Active Day Shift
+            {isEs ? "Turno: Turno Diurno Activo" : "Shift: Active Day Shift"}
           </span>
-          <span className="text-primary font-bold">Assigned: #{activeJob.jobNumber}</span>
+          <span className="text-primary font-bold">{isEs ? `Asignado: #${activeJob.jobNumber}` : `Assigned: #${activeJob.jobNumber}`}</span>
         </div>
       </div>
 
@@ -291,14 +292,14 @@ export function SafetyView() {
           </div>
           <div>
             <h4 className="text-xs font-bold text-foreground leading-tight group-hover:text-amber-700 transition-colors">
-              Report Near-Miss
+              {isEs ? "Reportar Casi Accidente" : "Report Near-Miss"}
             </h4>
             <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
-              Capture & correct hazards
+              {isEs ? "Capturar y corregir riesgos" : "Capture & correct hazards"}
             </p>
           </div>
           <div className="flex items-center gap-1 text-[10.5px] font-bold text-amber-700 dark:text-amber-400 pt-0.5">
-            <span>Log Hazard</span>
+            <span>{isEs ? "Registrar Riesgo" : "Log Hazard"}</span>
             <ChevronRight className="size-3 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </div>
@@ -319,7 +320,7 @@ export function SafetyView() {
             <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
               1
             </span>
-            <span className="text-xs text-left leading-tight font-bold">PPE & Hazards</span>
+            <span className="text-xs text-left leading-tight font-bold">{isEs ? "EPP y Riesgos" : "PPE & Hazards"}</span>
           </div>
           <Badge className={`border-0 text-[9.5px] h-4.5 px-2 font-bold ${
             step1Flagged > 0 ? "bg-rose-500/20 text-rose-800" : "bg-emerald-500/15 text-emerald-800"
@@ -341,7 +342,7 @@ export function SafetyView() {
             <span className="flex size-5.5 items-center justify-center rounded-full bg-primary text-[10.5px] font-bold text-white shadow-2xs">
               2
             </span>
-            <span className="text-xs text-left leading-tight font-bold">Heavy Equip</span>
+            <span className="text-xs text-left leading-tight font-bold">{isEs ? "Equipo Pesado" : "Heavy Equip"}</span>
           </div>
           <Badge variant="outline" className="text-[9.5px] h-4.5 px-2 text-amber-700 border-amber-500/30 font-bold bg-amber-500/5">
             {step2Passed}/4
@@ -355,18 +356,18 @@ export function SafetyView() {
           <ShieldCheck className="size-4.5 text-primary shrink-0" />
           <span className="text-xs font-bold text-foreground truncate">
             {activeStep === 1
-              ? "STEP 1 OF 2: PPE, SITE HAZARDS & SHORING"
-              : "STEP 2 OF 2: EQUIPMENT & SITE LOGISTICS"}
+              ? (isEs ? "PASO 1 DE 2: EPP, RIESGOS Y APUNTALAMIENTO" : "STEP 1 OF 2: PPE, SITE HAZARDS & SHORING")
+              : (isEs ? "PASO 2 DE 2: EQUIPO Y LOGÍSTICA DE OBRA" : "STEP 2 OF 2: EQUIPMENT & SITE LOGISTICS")}
           </span>
         </div>
         <Badge className="bg-primary text-white text-[10px] font-bold px-2.5 py-1 shadow-2xs whitespace-nowrap shrink-0">
           {activeStep === 1
             ? step1Flagged > 0
-              ? `${step1Flagged} Flagged`
-              : `${step1Percent}% Complete`
+              ? `${step1Flagged} ${isEs ? "Marcados" : "Flagged"}`
+              : `${step1Percent}% ${isEs ? "Completo" : "Complete"}`
             : step2Flagged > 0
-            ? `${step2Flagged} Flagged`
-            : `${step2Percent}% Complete`}
+            ? `${step2Flagged} ${isEs ? "Marcados" : "Flagged"}`
+            : `${step2Percent}% ${isEs ? "Completo" : "Complete"}`}
         </Badge>
       </div>
 
@@ -381,9 +382,9 @@ export function SafetyView() {
                   <HardHat className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-foreground">1. Personal Protective Equipment</h4>
+                  <h4 className="text-xs font-bold text-foreground">{isEs ? "1. Equipo de Protección Personal (EPP)" : "1. Personal Protective Equipment"}</h4>
                   <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                    Mandatory Level B site compliance for all 8 crew
+                    {isEs ? "Cumplimiento Nivel B obligatorio para toda la cuadrilla" : "Mandatory Level B site compliance for all 8 crew"}
                   </p>
                 </div>
               </div>
@@ -423,9 +424,9 @@ export function SafetyView() {
                   <Shield className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-foreground">2. Fall Protection & Perimeter</h4>
+                  <h4 className="text-xs font-bold text-foreground">{isEs ? "2. Protección contra Caídas y Perímetro" : "2. Fall Protection & Perimeter"}</h4>
                   <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                    Deck B perimeter cables & deck hatch covers
+                    {isEs ? "Cables perimetrales y cubiertas de aberturas" : "Deck B perimeter cables & deck hatch covers"}
                   </p>
                 </div>
               </div>
@@ -450,9 +451,9 @@ export function SafetyView() {
                   <Wrench className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-foreground">3. Formwork & Shoring</h4>
+                  <h4 className="text-xs font-bold text-foreground">{isEs ? "3. Cimbra y Apuntalamiento" : "3. Formwork & Shoring"}</h4>
                   <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                    Pre-pour structural load & bracing audit
+                    {isEs ? "Auditoría de carga estructural y arriostramiento previo al colado" : "Pre-pour structural load & bracing audit"}
                   </p>
                 </div>
               </div>
@@ -488,9 +489,9 @@ export function SafetyView() {
                   <Layers className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-foreground">4. Scaffold & Access Ladders</h4>
+                  <h4 className="text-xs font-bold text-foreground">{isEs ? "4. Andamios y Escaleras de Acceso" : "4. Scaffold & Access Ladders"}</h4>
                   <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                    East stair tower & rolling pump scaffold
+                    {isEs ? "Torre de escalera este y andamio rodante" : "East stair tower & rolling pump scaffold"}
                   </p>
                 </div>
               </div>
@@ -519,7 +520,7 @@ export function SafetyView() {
                   <Truck className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-foreground">5. Concrete Pump & Delivery Trucks</h4>
+                  <h4 className="text-xs font-bold text-foreground">{isEs ? "5. Bomba de Concreto y Camiones" : "5. Concrete Pump & Delivery Trucks"}</h4>
                   <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">Pumping Station North • Putzmeister 38Z</p>
                 </div>
               </div>
@@ -551,7 +552,7 @@ export function SafetyView() {
                   <Activity className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-foreground">6. Crane Swing & Overhead Clearance</h4>
+                  <h4 className="text-xs font-bold text-foreground">{isEs ? "6. Giro de Grúa y Libramiento Aéreo" : "6. Crane Swing & Overhead Clearance"}</h4>
                   <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">Tower Crane #2 • 50ft Powerline Buffer</p>
                 </div>
               </div>
@@ -583,7 +584,7 @@ export function SafetyView() {
                   <Sparkles className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-foreground">7. Housekeeping & Slurry Containment</h4>
+                  <h4 className="text-xs font-bold text-foreground">{isEs ? "7. Orden, Limpieza y Control de Lechada" : "7. Housekeeping & Slurry Containment"}</h4>
                   <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">Deck Egress Paths & Washout Pit</p>
                 </div>
               </div>
@@ -615,7 +616,7 @@ export function SafetyView() {
                   <Wrench className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-foreground">8. Formwork Shoring Pin & Wedges</h4>
+                  <h4 className="text-xs font-bold text-foreground">{isEs ? "8. Pasadores y Cuñas de Apuntalamiento" : "8. Formwork Shoring Pin & Wedges"}</h4>
                   <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">Final Walk • Bay 4 North Decking</p>
                 </div>
               </div>
@@ -635,14 +636,16 @@ export function SafetyView() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Camera className="size-4.5 text-primary" />
-            <h4 className="text-xs font-bold text-foreground">Hazard & Site Photos (Optional)</h4>
+            <h4 className="text-xs font-bold text-foreground">{isEs ? "Fotos de Riesgos y Obra (Opcional)" : "Hazard & Site Photos (Optional)"}</h4>
           </div>
           <Badge variant="outline" className="text-[10px] font-bold px-2 py-0.5">
-            {photoCount} Attached
+            {photoCount} {isEs ? "Adjuntas" : "Attached"}
           </Badge>
         </div>
         <p className="text-[11px] text-muted-foreground leading-snug">
-          Snap timestamped pictures of shore pins, perimeter cables, or flagged pinch points.
+          {isEs
+            ? "Toma fotos con hora y fecha de apuntalamientos, cables perimetrales o riesgos marcados."
+            : "Snap timestamped pictures of shore pins, perimeter cables, or flagged pinch points."}
         </p>
 
         <div className="grid grid-cols-2 gap-3 pt-1">
@@ -667,8 +670,8 @@ export function SafetyView() {
             className="rounded-2xl border border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 flex flex-col items-center justify-center p-3 text-center transition-all cursor-pointer aspect-video active:scale-98"
           >
             <Camera className="size-5 text-primary mb-1" />
-            <span className="text-xs font-bold text-foreground">Add Hazard Photo</span>
-            <span className="text-[9.5px] text-muted-foreground">GPS & Time Tagged</span>
+            <span className="text-xs font-bold text-foreground">{isEs ? "Agregar Foto de Riesgo" : "Add Hazard Photo"}</span>
+            <span className="text-[9.5px] text-muted-foreground">{isEs ? "Con GPS y Hora" : "GPS & Time Tagged"}</span>
           </button>
         </div>
       </div>
@@ -678,10 +681,10 @@ export function SafetyView() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4.5 text-emerald-600" />
-            <h4 className="text-xs font-bold text-foreground">Foreman Sign-off & GPS Lock</h4>
+            <h4 className="text-xs font-bold text-foreground">{isEs ? "Firma del Capataz y Bloqueo GPS" : "Foreman Sign-off & GPS Lock"}</h4>
           </div>
           <Badge className="bg-emerald-500/15 text-emerald-800 border-0 text-[10px] font-bold px-2.5 py-0.5">
-            GEOFENCE VALID
+            {isEs ? "GEOCERCA VÁLIDA" : "GEOFENCE VALID"}
           </Badge>
         </div>
 
@@ -695,7 +698,7 @@ export function SafetyView() {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-foreground">{foremanName || "Foreman"} (Electronic Signature)</span>
+            <span className="font-semibold text-foreground">{foremanName || (isEs ? "Capataz" : "Foreman")} ({isEs ? "Firma Electrónica" : "Electronic Signature"})</span>
             <span className="text-muted-foreground text-[10.5px] font-mono">OSHA ID: #28192-CA</span>
           </div>
           <SignaturePad onSave={setSignatureData} />
@@ -719,7 +722,7 @@ export function SafetyView() {
         </Button>
 
         <p className="text-center text-[10.5px] text-muted-foreground">
-          Recipient: <span className="font-semibold text-foreground">{bossEmail}</span> (Safety Director)
+          {isEs ? "Destinatario:" : "Recipient:"} <span className="font-semibold text-foreground">{bossEmail}</span> ({isEs ? "Director de Seguridad" : "Safety Director"})
         </p>
 
         <Button
@@ -731,7 +734,7 @@ export function SafetyView() {
           className="w-full h-10 text-xs text-muted-foreground hover:text-foreground gap-1.5 rounded-xl"
         >
           <Save className="size-3.5" />
-          Save Offline Draft
+          {isEs ? "Guardar Borrador sin Conexión" : "Save Offline Draft"}
         </Button>
       </div>
     </div>

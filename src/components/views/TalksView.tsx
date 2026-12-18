@@ -55,6 +55,7 @@ export function TalksView() {
   } = useApp()
 
   const isBoss = role === "boss"
+  const isEs = language === "es"
   const [selectedSiteFilter, setSelectedSiteFilter] = React.useState<string>("all")
   const [expandedLogId, setExpandedLogId] = React.useState<string | null>(null)
 
@@ -128,14 +129,14 @@ export function TalksView() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Badge className="bg-primary text-white border-0 text-[9.5px] font-bold px-2 py-0.5">
-                  FIELD ATTENDANCE
+                  {isEs ? "ASISTENCIA EN OBRA" : "FIELD ATTENDANCE"}
                 </Badge>
                 <span className="text-[10px] text-muted-foreground font-semibold">
-                  Daily Safety Sign-ins
+                  {isEs ? "Registros Diarios de Seguridad" : "Daily Safety Sign-ins"}
                 </span>
               </div>
               <span className="text-[10.5px] font-mono text-muted-foreground font-bold shrink-0">
-                {jobsites.length} Sites
+                {jobsites.length} {isEs ? "Obras" : "Sites"}
               </span>
             </div>
 
@@ -147,7 +148,7 @@ export function TalksView() {
                   onChange={(e) => setSelectedSiteFilter(e.target.value)}
                   className="w-full appearance-none rounded-xl border border-border/80 bg-background/95 px-3 py-2 text-xs font-bold text-foreground shadow-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20 pr-8 cursor-pointer truncate"
                 >
-                  <option value="all">🌐 All Projects</option>
+                  <option value="all">{isEs ? "🌐 Todos los Proyectos" : "🌐 All Projects"}</option>
                   {jobsites.map((site) => (
                     <option key={site.id} value={site.id}>
                       #{site.jobNumber} - {site.name}
@@ -165,7 +166,7 @@ export function TalksView() {
                   onClick={() => setSelectedSiteFilter("all")}
                   className="h-8 rounded-xl text-[11px] font-bold border-border/70 text-primary hover:bg-primary/5 shrink-0 px-2.5"
                 >
-                  Show All
+                  {isEs ? "Mostrar Todos" : "Show All"}
                 </Button>
               )}
             </div>
@@ -232,11 +233,11 @@ export function TalksView() {
                       {hasMeetingToday ? (
                         <Badge className="bg-emerald-600 text-white font-bold text-[9.5px] px-2 py-0.5 shrink-0 flex items-center gap-1 shadow-2xs">
                           <CheckCircle2 className="size-3" />
-                          <span>{attendees.length} Present</span>
+                          <span>{attendees.length} {isEs ? "Presentes" : "Present"}</span>
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="text-[9.5px] font-bold text-muted-foreground border-border/80 shrink-0">
-                          Pending Today
+                          {isEs ? "Pendiente Hoy" : "Pending Today"}
                         </Badge>
                       )}
                     </div>
@@ -263,7 +264,7 @@ export function TalksView() {
                       </div>
                     ) : (
                       <div className="p-2 rounded-xl bg-muted/20 border border-dashed border-border/70 text-center">
-                        <p className="text-[10.5px] text-muted-foreground">No safety meeting today</p>
+                        <p className="text-[10.5px] text-muted-foreground">{isEs ? "Sin charla de seguridad hoy" : "No safety meeting today"}</p>
                       </div>
                     )}
 
@@ -277,7 +278,7 @@ export function TalksView() {
                         className="w-full h-8 rounded-xl text-[11px] font-bold gap-1.5 border-border/80 text-foreground hover:bg-primary/5 hover:text-primary hover:border-primary/30 cursor-pointer"
                       >
                         <Users className="size-3 text-primary" />
-                        <span>{isExpanded ? "Hide Roster" : `View Roster (${attendees.length})`}</span>
+                        <span>{isExpanded ? (isEs ? "Ocultar Lista" : "Hide Roster") : `${isEs ? "Ver Lista" : "View Roster"} (${attendees.length})`}</span>
                         {isExpanded ? <ChevronUp className="size-3 ml-auto" /> : <ChevronDown className="size-3 ml-auto" />}
                       </Button>
                     )}
@@ -337,11 +338,11 @@ export function TalksView() {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <Badge className="bg-amber-600 text-white font-bold text-[10px] px-2.5 py-0.5 shadow-2xs">
-                Topic #{activeTopic?.number || 14}
+                {isEs ? `Tema #${activeTopic?.number || 14}` : `Topic #${activeTopic?.number || 14}`}
               </Badge>
               <div className="flex items-center gap-1.5 text-sky-800 bg-sky-500/15 border border-sky-500/25 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
                 <Clock className="size-3 text-sky-700" />
-                <span>15 MIN PROTOCOL</span>
+                <span>{isEs ? "PROTOCOLO 15 MIN" : "15 MIN PROTOCOL"}</span>
               </div>
             </div>
 
@@ -366,7 +367,7 @@ export function TalksView() {
               }`}
             >
               <BookOpen className="size-4 text-primary shrink-0" />
-              <span className="truncate">Safety Guide</span>
+              <span className="truncate">{isEs ? "Guía de Seguridad" : "Safety Guide"}</span>
             </button>
 
             <button
@@ -379,7 +380,7 @@ export function TalksView() {
               }`}
             >
               <Users className="size-4 text-primary shrink-0" />
-              <span className="truncate">Attendance</span>
+              <span className="truncate">{isEs ? "Asistencia" : "Attendance"}</span>
               <Badge className="bg-emerald-600 text-white text-[9.5px] h-4.5 px-1.5 ml-0.5 shrink-0 font-bold">
                 {attendingCrew.length}/{crew.length}
               </Badge>
@@ -397,9 +398,9 @@ export function TalksView() {
 
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border/60 text-xs">
                 <div>
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold">OSHA Standard</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold">{isEs ? "Norma OSHA" : "OSHA Standard"}</p>
                   <p className="font-bold text-foreground text-xs">{activeTopic?.oshaStandard || "29 CFR 1926.1153"}</p>
-                  <p className="text-[10px] text-muted-foreground">Respirable Silica</p>
+                  <p className="text-[10px] text-muted-foreground">{isEs ? "Sílice Respirable" : "Respirable Silica"}</p>
                 </div>
                 <Badge variant="outline" className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] font-bold">
                   REF: T-14B
@@ -408,15 +409,15 @@ export function TalksView() {
 
               <div className="flex items-center justify-between p-3 rounded-2xl bg-primary/10 border border-primary/20 gap-2">
                 <div className="text-xs min-w-0">
-                  <p className="font-bold text-foreground">Meeting guide reviewed?</p>
-                  <p className="text-[10px] text-muted-foreground truncate">Next step: Record crew attendance</p>
+                  <p className="font-bold text-foreground">{isEs ? "¿Guía de reunión revisada?" : "Meeting guide reviewed?"}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{isEs ? "Siguiente paso: Registrar asistencia" : "Next step: Record crew attendance"}</p>
                 </div>
                 <Button
                   size="sm"
                   onClick={() => setTalkTab("attendance")}
                   className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1 shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  GO TO ROSTER
+                  {isEs ? "IR A LISTA" : "GO TO ROSTER"}
                   <ArrowRight className="size-3.5" />
                 </Button>
               </div>
@@ -425,7 +426,7 @@ export function TalksView() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-foreground">
-                  Crew Sign-off ({attendingCrew.length} Present)
+                  {isEs ? `Firma de Cuadrilla (${attendingCrew.length} Presentes)` : `Crew Sign-off (${attendingCrew.length} Present)`}
                 </span>
 
               </div>
@@ -498,7 +499,7 @@ export function TalksView() {
                         onClick={() => setShowAllPool(true)}
                         className="text-[11px] font-bold text-primary border-primary/30 h-7"
                       >
-                        Show All Company Workers ({crew.length})
+                        {isEs ? "Mostrar Todos" : "Show All"} Company Workers ({crew.length})
                       </Button>
                     )}
                   </div>
@@ -549,7 +550,7 @@ export function TalksView() {
                   }
                   className="text-xs font-bold gap-1.5 text-primary border-primary/30 h-9 rounded-xl"
                 >
-                  <Mic className="size-3.5" /> Voice Attendance
+                  <Mic className="size-3.5" /> {isEs ? "Asistencia por Voz" : "Voice Attendance"}
                 </Button>
                 <Button
                   type="button"
@@ -558,13 +559,13 @@ export function TalksView() {
                   onClick={() => setShowQRModal(true)}
                   className="text-xs font-bold gap-1.5 ml-auto h-9 rounded-xl"
                 >
-                  <QrCode className="size-3.5" /> QR Sign-In
+                  <QrCode className="size-3.5" /> {isEs ? "Registro QR" : "QR Sign-In"}
                 </Button>
               </div>
 
               <div className="space-y-2 pt-2">
                 <label className="text-xs font-bold text-muted-foreground block">
-                  Foreman Meeting Attestation Signature:
+                  {isEs ? "Firma de Atestación del Capataz:" : "Foreman Meeting Attestation Signature:"}
                 </label>
                 <SignaturePad onSave={setSignatureData} />
               </div>
@@ -578,7 +579,7 @@ export function TalksView() {
             className="w-full min-h-12 py-3 px-3 text-xs sm:text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md gap-2 rounded-2xl active:scale-98 transition-transform whitespace-normal text-center leading-snug flex items-center justify-center cursor-pointer"
           >
             <Send className="size-4 shrink-0" />
-            <span>FINISH MEETING & SEND NOTICE TO BOSS</span>
+            <span>{isEs ? "FINALIZAR CHARLA Y ENVIAR AL JEFE" : "FINISH MEETING & SEND NOTICE TO BOSS"}</span>
           </Button>
         </div>
       )}
@@ -587,17 +588,17 @@ export function TalksView() {
       <div className="space-y-3.5 pt-2">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-black uppercase tracking-wider text-muted-foreground">
-            Concrete Topics Library (OSHA 1926 Standard)
+            {isEs ? "Biblioteca de Temas de Concreto (OSHA 1926)" : "Concrete Topics Library (OSHA 1926 Standard)"}
           </h3>
           <Badge variant="outline" className="text-[10px] font-bold px-2 py-0.5">
-            26 Topics
+            {isEs ? "26 Temas" : "26 Topics"}
           </Badge>
         </div>
 
         <div className="relative">
           <Search className="absolute left-3.5 top-3 size-4 text-muted-foreground" />
           <Input
-            placeholder="Search topics by standard or keyword..."
+            placeholder={isEs ? "Buscar temas por norma o palabra clave..." : "Search topics by standard or keyword..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9.5 h-10 text-xs rounded-xl"
@@ -643,14 +644,14 @@ export function TalksView() {
                   </span>
                 </div>
 
-                <h4 className="text-xs font-bold text-foreground leading-snug">{topic.titleEn}</h4>
+                <h4 className="text-xs font-bold text-foreground leading-snug">{isEs ? topic.titleEs : topic.titleEn}</h4>
                 <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
                   {topic.keyHazards.join(" • ")}
                 </p>
 
                 <div className="flex items-center justify-between pt-2.5 border-t border-border/50">
                   <span className="text-[10.5px] text-muted-foreground">
-                    Last: {topic.lastCovered || "3 months ago"}
+                    {isEs ? "Última:" : "Last:"} {topic.lastCovered || (isEs ? "Hace 3 meses" : "3 months ago")}
                   </span>
                   <Button
                     size="xs"
@@ -664,7 +665,7 @@ export function TalksView() {
                         : "bg-primary/10 text-primary hover:bg-primary/20"
                     }`}
                   >
-                    {isCurrent ? "Active Talk" : "Launch Talk"}
+                    {isCurrent ? (isEs ? "Charla Activa" : "Active Talk") : (isEs ? "Iniciar Charla" : "Launch Talk")}
                   </Button>
                 </div>
               </div>

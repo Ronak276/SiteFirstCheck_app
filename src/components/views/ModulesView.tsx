@@ -38,6 +38,7 @@ interface ModuleItem {
 
 export function ModulesView() {
   const { openModule, language, activeJob, role } = useApp()
+  const isEs = language === "es"
   const [search, setSearch] = React.useState("")
 
   const categories: { titleEn: string; titleEs: string; modules: ModuleItem[] }[] = [
@@ -51,7 +52,7 @@ export function ModulesView() {
           nameEs: "Checklist Diario de Seguridad",
           descEn: "2-page digital OSHA inspection with signatures & deficiency photos",
           descEs: "Inspección digital de 2 páginas con firmas y fotos",
-          badge: "Required",
+          badge: isEs ? "Requerido" : "Required",
           icon: ClipboardCheck,
           iconBg: "bg-primary/10",
           iconColor: "text-primary",
@@ -62,7 +63,7 @@ export function ModulesView() {
           nameEs: "Charla Semanal de Seguridad",
           descEn: "26 Trade topics with crew sign-in & touchless QR signatures",
           descEs: "26 temas de oficio con firmas digitales y código QR",
-          badge: "26 Topics",
+          badge: isEs ? "26 Temas" : "26 Topics",
           icon: MessageSquare,
           iconBg: "bg-sky-500/10",
           iconColor: "text-sky-600",
@@ -100,7 +101,7 @@ export function ModulesView() {
           nameEs: "Notificar al Corredor de un Posible Reclamo",
           descEn: "Instant first report of injury with broker notification",
           descEs: "Notificación inmediata de lesiones al corredor",
-          badge: "Urgent",
+          badge: isEs ? "Urgente" : "Urgent",
           icon: ShieldAlert,
           iconBg: "bg-rose-500/15",
           iconColor: "text-rose-700",
@@ -127,7 +128,7 @@ export function ModulesView() {
           nameEs: "Asistencia y Fichaje de Personal",
           descEn: "Daily digital crew punch log, calendar and worker hours",
           descEs: "Registro de asistencia y horas de cuadrilla",
-          badge: "Daily Log",
+          badge: isEs ? "Registro Diario" : "Daily Log",
           icon: Calendar,
           iconBg: "bg-indigo-500/10",
           iconColor: "text-indigo-600",
@@ -174,7 +175,7 @@ export function ModulesView() {
           nameEs: "Solicitud de Certificado COI",
           descEn: "Request proof of insurance for general contractors and owners",
           descEs: "Solicitar certificado de póliza para el contratista",
-          badge: "Fast Dispatch",
+          badge: isEs ? "Envío Rápido" : "Fast Dispatch",
           icon: FileSpreadsheet,
           iconBg: "bg-primary/10",
           iconColor: "text-primary",
@@ -274,7 +275,7 @@ export function ModulesView() {
           </p>
         </div>
         <Badge variant="outline" className="text-[10px] font-mono border-primary/30 text-primary bg-primary/5 font-bold">
-          14 Modules
+          {isEs ? "14 Módulos" : "14 Modules"}
         </Badge>
       </div>
 

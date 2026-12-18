@@ -32,6 +32,7 @@ import {
 export interface InspectionCheckItem {
   id: string
   label: string
+  labelEs?: string
   status: "pass" | "fail"
   notes: string
   photoUri?: string
@@ -57,15 +58,15 @@ export function EquipmentInspectionModule() {
   const [hoursMilesError, setHoursMilesError] = React.useState("")
 
   const defaultInspectionItems: InspectionCheckItem[] = [
-    { id: "ei-1", label: "Tires, Tracks, Wheels & Lug Nuts condition", status: "pass", notes: "" },
-    { id: "ei-2", label: "Brakes, Parking Brake & Emergency Cutoff", status: "pass", notes: "" },
-    { id: "ei-3", label: "Headlights, Tail Lights, Strobes & Work Lights", status: "pass", notes: "" },
-    { id: "ei-4", label: "Audible Reverse Backup Alarm & Horn Function", status: "pass", notes: "" },
-    { id: "ei-5", label: "Seat Belt & Operator Restraint Harness intact", status: "pass", notes: "" },
-    { id: "ei-6", label: "Windshield, Mirrors & Forward Dash Camera", status: "pass", notes: "" },
-    { id: "ei-7", label: "Hydraulic Fluid, Engine Oil, Coolant (No Leaks)", status: "pass", notes: "" },
-    { id: "ei-8", label: "Fire Extinguisher mounted and charged in cab", status: "pass", notes: "" },
-    { id: "ei-9", label: "Structural Boom / Chute / Outrigger pins locked", status: "pass", notes: "" },
+    { id: "ei-1", label: "Tires, Tracks, Wheels & Lug Nuts condition", labelEs: "Estado de Llantas, Orugas, Ruedas y Birlos", status: "pass", notes: "" },
+    { id: "ei-2", label: "Brakes, Parking Brake & Emergency Cutoff", labelEs: "Frenos, Freno de Estacionamiento y Corte de Emergencia", status: "pass", notes: "" },
+    { id: "ei-3", label: "Headlights, Tail Lights, Strobes & Work Lights", labelEs: "Faros, Luces Traseras, Estrobos y Luces de Trabajo", status: "pass", notes: "" },
+    { id: "ei-4", label: "Audible Reverse Backup Alarm & Horn Function", labelEs: "Alarma Audible de Reversa y Claxon", status: "pass", notes: "" },
+    { id: "ei-5", label: "Seat Belt & Operator Restraint Harness intact", labelEs: "Cinturón de Seguridad y Arnés del Operador Intactos", status: "pass", notes: "" },
+    { id: "ei-6", label: "Windshield, Mirrors & Forward Dash Camera", labelEs: "Parabrisas, Espejos y Cámara Frontal", status: "pass", notes: "" },
+    { id: "ei-7", label: "Hydraulic Fluid, Engine Oil, Coolant (No Leaks)", labelEs: "Fluido Hidráulico, Aceite y Refrigerante (Sin Fugas)", status: "pass", notes: "" },
+    { id: "ei-8", label: "Fire Extinguisher mounted and charged in cab", labelEs: "Extintor Montado y Cargado en Cabina", status: "pass", notes: "" },
+    { id: "ei-9", label: "Structural Boom / Chute / Outrigger pins locked", labelEs: "Pasadores de Pluma / Canaleta / Estabilizadores Bloqueados", status: "pass", notes: "" },
   ]
 
   const [items, setItems] = React.useState<InspectionCheckItem[]>(defaultInspectionItems)
@@ -339,10 +340,12 @@ export function EquipmentInspectionModule() {
         <div className="rounded-2xl border-2 border-rose-500 bg-rose-500/10 p-3.5 space-y-1.5 animate-in slide-in-from-top-2 duration-150">
           <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-black text-xs">
             <AlertTriangle className="size-4 shrink-0" />
-            <span>CRITICAL DEFECT DETECTED — OUT OF SERVICE LOCKOUT (LOTO)</span>
+            <span>{language === "es" ? "DEFECTO CRÍTICO DETECTADO — BLOQUEO FUERA DE SERVICIO (LOTO)" : "CRITICAL DEFECT DETECTED — OUT OF SERVICE LOCKOUT (LOTO)"}</span>
           </div>
           <p className="text-[11px] text-rose-600 dark:text-rose-300 leading-relaxed font-medium">
-            Submitting with flagged defects will immediately tag Unit #{selectedEquipment.unitNumber} as <strong>OUT OF SERVICE</strong>, dispatch a priority maintenance work order to the fleet shop, and generate a Cal/OSHA Lockout Attestation.
+            {language === "es"
+              ? `Enviar con defectos etiquetará la Unidad #${selectedEquipment.unitNumber} como FUERA DE SERVICIO y generará una orden de mantenimiento prioritaria.`
+              : <>Submitting with flagged defects will immediately tag Unit #{selectedEquipment.unitNumber} as <strong>OUT OF SERVICE</strong>, dispatch a priority maintenance work order to the fleet shop, and generate a Cal/OSHA Lockout Attestation.</>}
           </p>
         </div>
       )}
@@ -351,7 +354,7 @@ export function EquipmentInspectionModule() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-            Select Fleet Machine to Inspect
+            {language === "es" ? "Seleccionar Maquinaria a Inspeccionar" : "Select Fleet Machine to Inspect"}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 pt-0 text-xs">
@@ -410,7 +413,7 @@ export function EquipmentInspectionModule() {
               </p>
             </div>
             <div>
-              <span className="text-[10px] text-muted-foreground">Operating Hours / Odometer:</span>
+              <span className="text-[10px] text-muted-foreground">{language === "es" ? "Horas de Operación / Odómetro:" : "Operating Hours / Odometer:"}</span>
               <Input
                 type="text"
                 inputMode="decimal"
@@ -454,7 +457,7 @@ export function EquipmentInspectionModule() {
       {/* Inspection Items */}
       <div className="space-y-2.5">
         <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center justify-between">
-          <span>Daily Safety & Mechanical Items (9-Point Check)</span>
+          <span>{language === "es" ? "Puntos de Seguridad y Mecánica (9 Puntos)" : "Daily Safety & Mechanical Items (9-Point Check)"}</span>
           <span className="text-[10px] text-muted-foreground font-normal">Cal/OSHA Title 8 § 1597</span>
         </h3>
 
@@ -469,7 +472,7 @@ export function EquipmentInspectionModule() {
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-xs font-bold text-foreground leading-snug">
-                  {idx + 1}. {item.label}
+                  {idx + 1}. {language === "es" && item.labelEs ? item.labelEs : item.label}
                 </span>
 
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -482,7 +485,7 @@ export function EquipmentInspectionModule() {
                         : "bg-muted text-muted-foreground hover:bg-muted/80"
                     }`}
                   >
-                    <CheckCircle2 className="size-3" /> Pass
+                    <CheckCircle2 className="size-3" /> {language === "es" ? "Bien" : "Pass"}
                   </button>
                   <button
                     type="button"
@@ -493,7 +496,7 @@ export function EquipmentInspectionModule() {
                         : "bg-muted text-muted-foreground hover:bg-muted/80"
                     }`}
                   >
-                    <XCircle className="size-3" /> Defect
+                    <XCircle className="size-3" /> {language === "es" ? "Defecto" : "Defect"}
                   </button>
                 </div>
               </div>
@@ -502,11 +505,11 @@ export function EquipmentInspectionModule() {
                 <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 space-y-2.5 animate-in fade-in-50">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[10px] text-rose-700 dark:text-rose-300 font-semibold">
-                      <span>Defect Description <span className="text-rose-500">*</span>:</span>
+                      <span>{language === "es" ? "Descripción del Defecto" : "Defect Description"} <span className="text-rose-500">*</span>:</span>
                       <span className="font-mono text-muted-foreground">{item.notes?.length || 0}/250</span>
                     </div>
                     <Input
-                      placeholder="Describe mechanical defect and maintenance action required..."
+                      placeholder={language === "es" ? "Describe el defecto mecánico y mantenimiento requerido..." : "Describe mechanical defect and maintenance action required..."}
                       value={item.notes}
                       maxLength={250}
                       onChange={(e) => handleNotesChange(item.id, e.target.value)}
@@ -518,13 +521,13 @@ export function EquipmentInspectionModule() {
                   <div className="flex items-center justify-between text-xs text-rose-700 dark:text-rose-400 font-semibold gap-2">
                     <span className="flex items-center gap-1 text-[11px]">
                       <AlertTriangle className="size-3.5 text-rose-600 shrink-0" />
-                      <span>Needs Shop Repair</span>
+                      <span>{language === "es" ? "Requiere Reparación en Taller" : "Needs Shop Repair"}</span>
                     </span>
 
                     <div className="flex items-center gap-2">
                       <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-700 dark:text-rose-300 bg-background hover:bg-muted px-2.5 py-1 rounded-xl border border-rose-500/30 shadow-2xs">
                         <Camera className="size-3.5 text-rose-600" />
-                        <span>{item.photoUri ? "Retake Photo" : "Snap Defect Photo"}</span>
+                        <span>{item.photoUri ? (language === "es" ? "Retomar Foto" : "Retake Photo") : (language === "es" ? "Foto del Defecto" : "Snap Defect Photo")}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -575,10 +578,12 @@ export function EquipmentInspectionModule() {
         <CardContent className="p-4 space-y-3">
           <div className="space-y-1">
             <h5 className="text-xs font-black text-foreground uppercase tracking-wider">
-              Operator Daily Pre-Shift Attestation
+              {language === "es" ? "Atestación Diaria del Operador" : "Operator Daily Pre-Shift Attestation"}
             </h5>
             <p className="text-[11px] text-muted-foreground font-medium leading-relaxed">
-              I certify that I have conducted a physical walkaround inspection of Unit #{selectedEquipment.unitNumber} and faithfully reported all mechanical and safety items.
+              {language === "es"
+                ? `Certifico que realicé una inspección física de la Unidad #${selectedEquipment.unitNumber} y reporté fielmente todos los puntos mecánicos y de seguridad.`
+                : `I certify that I have conducted a physical walkaround inspection of Unit #${selectedEquipment.unitNumber} and faithfully reported all mechanical and safety items.`}
             </p>
           </div>
           <SignaturePad onSave={setSignatureData} />
@@ -598,17 +603,17 @@ export function EquipmentInspectionModule() {
           {isSubmitting ? (
             <>
               <RefreshCw className="size-4 animate-spin" />
-              <span>Transmitting Inspection & Generating PDF...</span>
+              <span>{language === "es" ? "Enviando Inspección y Generando PDF..." : "Transmitting Inspection & Generating PDF..."}</span>
             </>
           ) : hasDefects ? (
             <>
               <Lock className="size-4" />
-              <span>Submit & Enforce Out-of-Service Lockout (LOTO)</span>
+              <span>{language === "es" ? "Enviar y Aplicar Bloqueo Fuera de Servicio (LOTO)" : "Submit & Enforce Out-of-Service Lockout (LOTO)"}</span>
             </>
           ) : (
             <>
               <Send className="size-4" />
-              <span>Submit & Export Passed DVIR Report</span>
+              <span>{language === "es" ? "Enviar y Exportar Reporte DVIR Aprobado" : "Submit & Export Passed DVIR Report"}</span>
             </>
           )}
         </Button>

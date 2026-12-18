@@ -321,12 +321,12 @@ export function AddEquipmentModule() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer bg-muted/60 hover:bg-muted active:scale-95 px-3 py-1.5 rounded-full border border-border/60 shadow-2xs"
         >
           <ArrowLeft className="size-3.5" />
-          <span>{currentStep === 1 ? (language === "es" ? "Volver" : "Back") : `Step ${currentStep - 1}`}</span>
+          <span>{currentStep === 1 ? (language === "es" ? "Volver" : "Back") : `${language === "es" ? "Paso" : "Step"} ${currentStep - 1}`}</span>
         </button>
 
         {/* Step Counter Badge */}
         <div className="flex items-center gap-1.5 bg-muted/50 border border-border/60 px-2.5 py-1 rounded-full text-[11px] font-bold text-muted-foreground">
-          <span className="text-primary font-black">Step {currentStep}</span>
+          <span className="text-primary font-black">{language === "es" ? "Paso" : "Step"} {currentStep}</span>
           <span className="text-muted-foreground/60">/</span>
           <span>3</span>
         </div>
@@ -352,7 +352,7 @@ export function AddEquipmentModule() {
             ) : (
               <span className="size-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">1</span>
             )}
-            <span className="truncate">Evidence</span>
+            <span className="truncate">{language === "es" ? "Evidencia" : "Evidence"}</span>
           </button>
 
           {/* Step 2 Pill */}
@@ -378,7 +378,7 @@ export function AddEquipmentModule() {
             ) : (
               <span className="size-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">2</span>
             )}
-            <span className="truncate">Specs</span>
+            <span className="truncate">{language === "es" ? "Datos" : "Specs"}</span>
           </button>
 
           {/* Step 3 Pill */}
@@ -407,7 +407,7 @@ export function AddEquipmentModule() {
             }`}
           >
             <span className="size-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">3</span>
-            <span className="truncate">Review</span>
+            <span className="truncate">{language === "es" ? "Revisión" : "Review"}</span>
           </button>
         </div>
 
@@ -429,18 +429,18 @@ export function AddEquipmentModule() {
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="text-sm font-black text-foreground tracking-tight leading-snug">
-                {currentStep === 1 && "Step 1: Photo & Arrival Evidence"}
-                {currentStep === 2 && "Step 2: Machinery Specifications"}
-                {currentStep === 3 && "Step 3: Exhibit A8 Review & Sign-Off"}
+                {currentStep === 1 && (language === "es" ? "Paso 1: Foto y Evidencia de Llegada" : "Step 1: Photo & Arrival Evidence")}
+                {currentStep === 2 && (language === "es" ? "Paso 2: Especificaciones de Maquinaria" : "Step 2: Machinery Specifications")}
+                {currentStep === 3 && (language === "es" ? "Paso 3: Revisión Exhibit A8 y Firma" : "Step 3: Exhibit A8 Review & Sign-Off")}
               </h2>
               <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[9px] font-bold shrink-0">
-                Endorsement Request
+                {language === "es" ? "Solicitud de Endoso" : "Endorsement Request"}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-              {currentStep === 1 && "Capture the equipment VIN plate and gate arrival proof."}
-              {currentStep === 2 && "Confirm unit number, year, model, serial code, and replacement value."}
-              {currentStep === 3 && "Review equipment details and sign Exhibit A8 underwriter disclosure."}
+              {currentStep === 1 && (language === "es" ? "Captura la placa VIN del equipo y evidencia de llegada." : "Capture the equipment VIN plate and gate arrival proof.")}
+              {currentStep === 2 && (language === "es" ? "Confirma número de unidad, año, modelo, serie y valor de reemplazo." : "Confirm unit number, year, model, serial code, and replacement value.")}
+              {currentStep === 3 && (language === "es" ? "Revisa los detalles del equipo y firma la divulgación Exhibit A8." : "Review equipment details and sign Exhibit A8 underwriter disclosure.")}
             </p>
           </div>
         </div>
@@ -484,11 +484,11 @@ export function AddEquipmentModule() {
                   1
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-foreground truncate">
-                  VIN / Serial Data Plate Evidence
+                  {language === "es" ? "Evidencia de Placa VIN / Serie" : "VIN / Serial Data Plate Evidence"}
                 </h3>
               </div>
               <Badge className="bg-primary/10 text-primary border-primary/20 text-[9.5px] font-bold shrink-0">
-                Physical Proof
+                {language === "es" ? "Prueba Física" : "Physical Proof"}
               </Badge>
             </div>
 
@@ -515,11 +515,13 @@ export function AddEquipmentModule() {
                     <Camera className="size-6" />
                   </button>
                   <h4 className="text-xs font-bold text-foreground leading-snug flex items-center gap-1.5">
-                    <span>Take Photo of Data Plate or Upload File</span>
+                    <span>{language === "es" ? "Tomar Foto de Placa o Subir Archivo" : "Take Photo of Data Plate or Upload File"}</span>
                     <Upload className="size-3 text-primary" />
                   </h4>
                   <p className="text-[10.5px] text-muted-foreground mt-1 max-w-xs leading-relaxed">
-                    Capture using camera or select an existing photo from File Manager / Gallery.
+                    {language === "es"
+                      ? "Captura con la cámara o selecciona una foto existente de tu Galería / Archivos."
+                      : "Capture using camera or select an existing photo from File Manager / Gallery."}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                     <Button
@@ -532,7 +534,7 @@ export function AddEquipmentModule() {
                       className="h-8 px-3 rounded-xl text-[11px] font-bold gap-1.5 bg-primary text-white hover:bg-primary/90 cursor-pointer"
                     >
                       <Camera className="size-3.5" />
-                      <span>Use Camera</span>
+                      <span>{language === "es" ? "Usar Cámara" : "Use Camera"}</span>
                     </Button>
                     <Button
                       type="button"
@@ -545,7 +547,7 @@ export function AddEquipmentModule() {
                       className="h-8 px-3 rounded-xl text-[11px] font-bold gap-1.5 bg-background border-border hover:bg-muted text-foreground cursor-pointer"
                     >
                       <Upload className="size-3.5 text-primary" />
-                      <span>File Manager / Gallery</span>
+                      <span>{language === "es" ? "Archivos / Galería" : "File Manager / Gallery"}</span>
                     </Button>
                   </div>
                   {isProcessingPlate && (
@@ -652,7 +654,7 @@ export function AddEquipmentModule() {
               }}
               className="w-full h-12 text-xs font-black shadow-sm gap-2 rounded-2xl bg-primary hover:bg-primary/90 text-white cursor-pointer active:scale-[0.98] transition-all"
             >
-              <span>Continue to Specifications</span>
+              <span>{language === "es" ? "Continuar a Especificaciones" : "Continue to Specifications"}</span>
               <ArrowRight className="size-4" />
             </Button>
           </div>
@@ -671,16 +673,18 @@ export function AddEquipmentModule() {
                   2
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-foreground truncate">
-                  Equipment Specifications
+                  {language === "es" ? "Especificaciones del Equipo" : "Equipment Specifications"}
                 </h3>
               </div>
               <Badge className="bg-amber-500/15 text-amber-800 border-amber-500/30 text-[9.5px] font-bold px-2 py-0.5 shrink-0">
-                Foreman Verified
+                {language === "es" ? "Verificado por Capataz" : "Foreman Verified"}
               </Badge>
             </div>
 
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Verify and confirm machinery specifications from the machine serial plate or paperwork:
+              {language === "es"
+                ? "Verifica y confirma las especificaciones desde la placa de serie o documentación:"
+                : "Verify and confirm machinery specifications from the machine serial plate or paperwork:"}
             </p>
 
             <div className="space-y-3">
@@ -688,7 +692,7 @@ export function AddEquipmentModule() {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                    Unit / Tag Number:
+                    {language === "es" ? "Número de Unidad / Etiqueta:" : "Unit / Tag Number:"}
                   </label>
                   <Input
                     value={unitNumber}
@@ -699,7 +703,7 @@ export function AddEquipmentModule() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                    Classification:
+                    {language === "es" ? "Clasificación:" : "Classification:"}
                   </label>
                   <Input
                     value={classification}
@@ -715,7 +719,7 @@ export function AddEquipmentModule() {
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                      Year:
+                      {language === "es" ? "Año:" : "Year:"}
                     </label>
                     <Input
                       value={year}
@@ -733,7 +737,7 @@ export function AddEquipmentModule() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                      Make:
+                      {language === "es" ? "Marca:" : "Make:"}
                     </label>
                     <Input
                       value={make}
@@ -744,7 +748,7 @@ export function AddEquipmentModule() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                      Model:
+                      {language === "es" ? "Modelo:" : "Model:"}
                     </label>
                     <Input
                       value={model}
@@ -764,7 +768,7 @@ export function AddEquipmentModule() {
               {/* Serial / VIN Code */}
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Serial / PIN / VIN Code (as on plate):
+                  {language === "es" ? "Código Serie / PIN / VIN (como en placa):" : "Serial / PIN / VIN Code (as on plate):"}
                 </label>
                 <div className="relative">
                   <Input
@@ -780,7 +784,7 @@ export function AddEquipmentModule() {
               {/* Estimated Value */}
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Estimated Replacement Value (USD):
+                  {language === "es" ? "Valor Estimado de Reemplazo (USD):" : "Estimated Replacement Value (USD):"}
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
@@ -801,7 +805,7 @@ export function AddEquipmentModule() {
               {/* Ownership Pills Segmented Control */}
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                  Ownership & Responsibility:
+                  {language === "es" ? "Propiedad y Responsabilidad:" : "Ownership & Responsibility:"}
                 </label>
                 <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-muted/60 text-xs border border-border/60">
                   <button
@@ -813,7 +817,7 @@ export function AddEquipmentModule() {
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    Company Owned
+                    {language === "es" ? "Propio de Empresa" : "Company Owned"}
                   </button>
                   <button
                     type="button"
@@ -824,7 +828,7 @@ export function AddEquipmentModule() {
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    Rented / Leased
+                    {language === "es" ? "Rentado / Arrendado" : "Rented / Leased"}
                   </button>
                 </div>
               </div>
@@ -840,7 +844,7 @@ export function AddEquipmentModule() {
               className="h-12 text-xs font-semibold rounded-2xl border-border/80 bg-card active:scale-[0.98]"
             >
               <ChevronLeft className="size-4 mr-1" />
-              <span>Back</span>
+              <span>{language === "es" ? "Atrás" : "Back"}</span>
             </Button>
             <Button
               type="button"
@@ -848,7 +852,7 @@ export function AddEquipmentModule() {
               disabled={!canProceedFromStep2}
               className="h-12 text-xs font-black rounded-2xl bg-primary hover:bg-primary/90 text-white cursor-pointer active:scale-[0.98]"
             >
-              <span>Continue to Review</span>
+              <span>{language === "es" ? "Continuar a Revisión" : "Continue to Review"}</span>
               <ChevronRight className="size-4 ml-1" />
             </Button>
           </div>
@@ -925,10 +929,12 @@ export function AddEquipmentModule() {
               </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <h4 className="text-xs font-black text-amber-950 dark:text-amber-200 uppercase tracking-wide">
-                  Underwriting Non-Binding Review Notice (Exhibit A8)
+                  {language === "es" ? "Aviso de Revisión No Vinculante (Exhibit A8)" : "Underwriting Non-Binding Review Notice (Exhibit A8)"}
                 </h4>
                 <p className="text-[11px] text-amber-900/90 dark:text-amber-300 leading-relaxed font-medium">
-                  Commercial insurance regulations strictly prohibit automatic binding. Submitting this form transmits an endorsement request to John Grace at Reliable Risk Management for underwriter review. Coverage is <span className="font-bold underline uppercase">NOT bound</span> until official carrier confirmation is issued.
+                  {language === "es"
+                    ? "Las regulaciones prohíben la cobertura automática. Enviar este formulario envía una solicitud de endoso para revisión. La cobertura NO está activa hasta recibir confirmación oficial."
+                    : <>Commercial insurance regulations strictly prohibit automatic binding. Submitting this form transmits an endorsement request to John Grace at Reliable Risk Management for underwriter review. Coverage is <span className="font-bold underline uppercase">NOT bound</span> until official carrier confirmation is issued.</>}
                 </p>
               </div>
             </div>
@@ -942,7 +948,9 @@ export function AddEquipmentModule() {
                 className="mt-0.5 size-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500 cursor-pointer"
               />
               <span className="text-xs font-bold text-foreground leading-snug">
-                This request goes to the broker for review. Submitting does not bind coverage.
+                {language === "es"
+                  ? "Esta solicitud va al corredor para revisión. Enviar no activa la cobertura."
+                  : "This request goes to the broker for review. Submitting does not bind coverage."}
               </span>
             </label>
           </div>
@@ -962,10 +970,10 @@ export function AddEquipmentModule() {
               <CheckCircle2 className="size-4" />
               <span>
                 {isSubmitting
-                  ? "Transmitting Endorsement Request..."
+                  ? (language === "es" ? "Enviando Solicitud de Endoso..." : "Transmitting Endorsement Request...")
                   : !isDisclaimerChecked
-                  ? "Acknowledge Disclaimer Above to Submit"
-                  : "SUBMIT EQUIPMENT ADDITION REQUEST"}
+                  ? (language === "es" ? "Acepta el Aviso Arriba para Enviar" : "Acknowledge Disclaimer Above to Submit")
+                  : (language === "es" ? "ENVIAR SOLICITUD DE EQUIPO" : "SUBMIT EQUIPMENT ADDITION REQUEST")}
               </span>
             </Button>
 

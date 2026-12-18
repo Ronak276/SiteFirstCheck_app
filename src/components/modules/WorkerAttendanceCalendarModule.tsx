@@ -23,6 +23,7 @@ import {
 
 export function WorkerAttendanceCalendarModule() {
   const { crew, jobsites, activeJob, foremanName, companyName, role, closeModule, showToast, language } = useApp()
+  const isEs = language === "es"
 
   const [viewMode, setViewMode] = React.useState<"daily_punch" | "monthly_calendar" | "worker_history">("daily_punch")
   const [selectedDate, setSelectedDate] = React.useState<string>(() => {
@@ -199,7 +200,7 @@ export function WorkerAttendanceCalendarModule() {
           >
             <ArrowLeft className="size-4" />
           </button>
-          <h2 className="text-sm font-bold text-foreground truncate">Attendance Roster</h2>
+          <h2 className="text-sm font-bold text-foreground truncate">{isEs ? "Lista de Asistencia" : "Attendance Roster"}</h2>
         </div>
 
         {/* Minimal Pill Segmented Switcher */}
@@ -211,7 +212,7 @@ export function WorkerAttendanceCalendarModule() {
               viewMode === "daily_punch" ? "bg-background text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Punch
+            {isEs ? "Registro" : "Punch"}
           </button>
           <button
             type="button"
@@ -220,7 +221,7 @@ export function WorkerAttendanceCalendarModule() {
               viewMode === "monthly_calendar" ? "bg-background text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Calendar
+            {isEs ? "Calendario" : "Calendar"}
           </button>
           <button
             type="button"
@@ -232,7 +233,7 @@ export function WorkerAttendanceCalendarModule() {
               viewMode === "worker_history" ? "bg-background text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Profiles
+            {isEs ? "Perfiles" : "Profiles"}
           </button>
         </div>
       </div>
@@ -243,14 +244,14 @@ export function WorkerAttendanceCalendarModule() {
           {/* Job Site Dropdown */}
           <div className="space-y-1">
             <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
-              Job Site Filter
+              {isEs ? "Filtro de Obra" : "Job Site Filter"}
             </label>
             <select
               value={selectedJobSiteId}
               onChange={(e) => setSelectedJobSiteId(e.target.value)}
               className="w-full h-9 rounded-xl border border-border/80 bg-background px-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-primary truncate"
             >
-              <option value="all">All Company Job Sites ({crew.length} workers)</option>
+              <option value="all">{isEs ? `Todas las Obras (${crew.length} trabajadores)` : `All Company Job Sites (${crew.length} workers)`}</option>
               {jobsites
                 .filter((j) => !j.name?.startsWith("#") && !j.id?.startsWith("#"))
                 .map((j) => (
@@ -265,7 +266,7 @@ export function WorkerAttendanceCalendarModule() {
           {viewMode === "daily_punch" ? (
             <div className="space-y-1">
               <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
-                Attendance Date
+                {isEs ? "Fecha de Asistencia" : "Attendance Date"}
               </label>
               <Input
                 type="date"
@@ -277,7 +278,7 @@ export function WorkerAttendanceCalendarModule() {
           ) : (
             <div className="space-y-1">
               <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
-                Month Range
+                {isEs ? "Rango de Mes" : "Month Range"}
               </label>
               <div className="flex items-center gap-1.5">
                 <Button size="icon" variant="outline" className="size-9 rounded-xl shrink-0" onClick={handlePrevMonth}>
@@ -301,7 +302,7 @@ export function WorkerAttendanceCalendarModule() {
         <div className="relative">
           <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
-            placeholder="Search workers by name or craft role..."
+            placeholder={isEs ? "Buscar trabajadores por nombre o puesto..." : "Search workers by name or craft role..."}
             value={searchWorker}
             onChange={(e) => setSearchWorker(e.target.value)}
             className="h-9 pl-9 pr-8 text-xs font-medium rounded-xl bg-background border-border/80 shadow-2xs"
@@ -324,20 +325,20 @@ export function WorkerAttendanceCalendarModule() {
           {/* Quick Actions Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-muted/40 border border-border/80 p-2.5 rounded-2xl">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs font-bold text-foreground mr-1">Quick Mark:</span>
+              <span className="text-xs font-bold text-foreground mr-1">{isEs ? "Marcar:" : "Quick Mark:"}</span>
               <button
                 type="button"
                 onClick={() => handleMarkAll("present")}
                 className="text-xs font-bold px-2.5 py-1 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600/20 rounded-xl border border-emerald-600/30 cursor-pointer active:scale-95 transition-all"
               >
-                ✓ All Present
+                ✓ {isEs ? "Todos Presentes" : "All Present"}
               </button>
               <button
                 type="button"
                 onClick={() => handleMarkAll("absent")}
                 className="text-xs font-bold px-2.5 py-1 bg-rose-600/10 text-rose-700 dark:text-rose-400 hover:bg-rose-600/20 rounded-xl border border-rose-600/30 cursor-pointer active:scale-95 transition-all"
               >
-                ✕ All Absent
+                ✕ {isEs ? "Todos Ausentes" : "All Absent"}
               </button>
             </div>
 
@@ -348,7 +349,7 @@ export function WorkerAttendanceCalendarModule() {
               className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1.5 h-9 px-4 rounded-xl shadow-xs cursor-pointer active:scale-95 transition-all shrink-0 w-full sm:w-auto"
             >
               <Save className="size-3.5" />
-              <span>{isSaving ? "Saving..." : "Save Today's Roster"}</span>
+              <span>{isSaving ? (isEs ? "Guardando..." : "Saving...") : (isEs ? "Guardar Lista de Hoy" : "Save Today's Roster")}</span>
             </Button>
           </div>
 
@@ -435,7 +436,7 @@ export function WorkerAttendanceCalendarModule() {
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        Present
+                        {isEs ? "Presente" : "Present"}
                       </button>
                       <button
                         type="button"
@@ -446,7 +447,7 @@ export function WorkerAttendanceCalendarModule() {
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        Late
+                        {isEs ? "Tarde" : "Late"}
                       </button>
                       <button
                         type="button"
@@ -457,7 +458,7 @@ export function WorkerAttendanceCalendarModule() {
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        Half Day
+                        {isEs ? "Medio Día" : "Half Day"}
                       </button>
                       <button
                         type="button"
@@ -468,7 +469,7 @@ export function WorkerAttendanceCalendarModule() {
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        Absent
+                        {isEs ? "Ausente" : "Absent"}
                       </button>
                     </div>
 
@@ -477,7 +478,7 @@ export function WorkerAttendanceCalendarModule() {
                       <div className="flex items-center gap-2 pt-1 border-t border-border/40 text-xs">
                         <div className="flex items-center gap-1.5 text-muted-foreground text-[11px] shrink-0">
                           <Clock className="size-3 text-primary" />
-                          <span className="hidden xs:inline">Punch In:</span>
+                          <span className="hidden xs:inline">{isEs ? "Entrada:" : "Punch In:"}</span>
                         </div>
                         <input
                           type="text"
@@ -500,7 +501,7 @@ export function WorkerAttendanceCalendarModule() {
                               [worker.id]: { ...curEdit, notes: e.target.value },
                             }))
                           }
-                          placeholder="Notes (optional, e.g. Gate pass delay)"
+                          placeholder={isEs ? "Notas (opcional, ej. retraso en puerta)" : "Notes (optional, e.g. Gate pass delay)"}
                           className="h-7.5 flex-1 px-2.5 rounded-lg border border-border/80 bg-background text-xs placeholder:text-muted-foreground/60 min-w-0"
                         />
                       </div>
@@ -519,13 +520,13 @@ export function WorkerAttendanceCalendarModule() {
           <div className="bg-card rounded-2xl border border-border/80 p-3 sm:p-4 shadow-xs">
             {/* Days of week header */}
             <div className="grid grid-cols-7 gap-1 text-center font-bold text-[10.5px] text-muted-foreground uppercase pb-2 border-b border-border/60">
-              <span>Sun</span>
-              <span>Mon</span>
-              <span>Tue</span>
-              <span>Wed</span>
-              <span>Thu</span>
-              <span>Fri</span>
-              <span>Sat</span>
+              <span>{isEs ? "Dom" : "Sun"}</span>
+              <span>{isEs ? "Lun" : "Mon"}</span>
+              <span>{isEs ? "Mar" : "Tue"}</span>
+              <span>{isEs ? "Mié" : "Wed"}</span>
+              <span>{isEs ? "Jue" : "Thu"}</span>
+              <span>{isEs ? "Vie" : "Fri"}</span>
+              <span>{isEs ? "Sáb" : "Sat"}</span>
             </div>
 
             {/* Calendar grid */}
@@ -647,7 +648,7 @@ export function WorkerAttendanceCalendarModule() {
 
                   <div className="flex items-center gap-2">
                     <div className="text-right">
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold">Monthly Reliability</p>
+                      <p className="text-[10px] text-muted-foreground uppercase font-bold">{isEs ? "Confiabilidad Mensual" : "Monthly Reliability"}</p>
                       <p className="text-base font-black text-foreground">{attendanceRate}%</p>
                     </div>
                     <div className="size-9 rounded-xl bg-emerald-500/10 text-emerald-700 flex items-center justify-center font-bold">
@@ -659,19 +660,19 @@ export function WorkerAttendanceCalendarModule() {
                 {/* Stat Counters */}
                 <div className="grid grid-cols-4 gap-2 pt-2 border-t border-border/60 text-center">
                   <div className="p-2 rounded-xl bg-muted/40">
-                    <p className="text-[10px] text-muted-foreground font-bold">Total Days</p>
+                    <p className="text-[10px] text-muted-foreground font-bold">{isEs ? "Días Totales" : "Total Days"}</p>
                     <p className="text-sm font-black text-foreground">{totalDays}</p>
                   </div>
                   <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-700">
-                    <p className="text-[10px] font-bold">Present</p>
+                    <p className="text-[10px] font-bold">{isEs ? "Presente" : "Present"}</p>
                     <p className="text-sm font-black">{presentCount}</p>
                   </div>
                   <div className="p-2 rounded-xl bg-amber-500/10 text-amber-700">
-                    <p className="text-[10px] font-bold">Late</p>
+                    <p className="text-[10px] font-bold">{isEs ? "Tarde" : "Late"}</p>
                     <p className="text-sm font-black">{lateCount}</p>
                   </div>
                   <div className="p-2 rounded-xl bg-rose-500/10 text-rose-700">
-                    <p className="text-[10px] font-bold">Absent</p>
+                    <p className="text-[10px] font-bold">{isEs ? "Ausente" : "Absent"}</p>
                     <p className="text-sm font-black">{absentCount}</p>
                   </div>
                 </div>
@@ -680,7 +681,7 @@ export function WorkerAttendanceCalendarModule() {
               {/* Day-by-Day Log List */}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider px-1">
-                  Daily Log History ({currentMonth})
+                  {isEs ? `Historial Diario (${currentMonth})` : `Daily Log History (${currentMonth})`}
                 </h4>
 
                 {workerMonthRecords.length === 0 ? (

@@ -59,6 +59,7 @@ export function JHAModule() {
     language,
     t,
   } = useApp()
+  const isEs = language === "es"
 
   // Tab State: Boss defaults to "monitor", Foreman defaults to "new"
   const [activeTab, setActiveTab] = React.useState<"new" | "monitor" | "my_reports">(
@@ -408,7 +409,7 @@ export function JHAModule() {
               : "bg-primary/10 text-primary border-primary/30"
           }`}
         >
-          {role === "boss" ? "Superintendent / Boss Mode" : "Foreman Mode"}
+          {role === "boss" ? (isEs ? "Modo Superintendente / Jefe" : "Superintendent / Boss Mode") : (isEs ? "Modo Capataz" : "Foreman Mode")}
         </Badge>
       </div>
 
@@ -448,7 +449,7 @@ export function JHAModule() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Boss Monitor ({allJhaSubmissions.length})
+              {isEs ? `Monitor del Jefe (${allJhaSubmissions.length})` : `Boss Monitor (${allJhaSubmissions.length})`}
             </button>
             <button
               onClick={() => setActiveTab("new")}
@@ -458,7 +459,7 @@ export function JHAModule() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Create New JHA
+              {isEs ? "Crear Nuevo JHA" : "Create New JHA"}
             </button>
           </>
         ) : (
@@ -471,7 +472,7 @@ export function JHAModule() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              New JHA Plan
+              {isEs ? "Nuevo Plan JHA" : "New JHA Plan"}
             </button>
             <button
               onClick={() => setActiveTab("my_reports")}
@@ -481,7 +482,7 @@ export function JHAModule() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Signed JHA Archive ({allJhaSubmissions.length})
+              {isEs ? `Archivo JHA (${allJhaSubmissions.length})` : `Signed JHA Archive (${allJhaSubmissions.length})`}
             </button>
           </>
         )}
@@ -516,7 +517,7 @@ export function JHAModule() {
               >
                 {currentStep > 1 ? "✓" : "1"}
               </span>
-              <span className="truncate">1. Template</span>
+              <span className="truncate">{isEs ? "1. Plantilla" : "1. Template"}</span>
             </button>
 
             <button
@@ -544,7 +545,7 @@ export function JHAModule() {
               >
                 {currentStep > 2 ? "✓" : "2"}
               </span>
-              <span className="truncate">2. Instructions</span>
+              <span className="truncate">{isEs ? "2. Instrucciones" : "2. Instructions"}</span>
             </button>
 
             <button
@@ -568,7 +569,7 @@ export function JHAModule() {
               >
                 3
               </span>
-              <span className="truncate">3. Crew & Sign</span>
+              <span className="truncate">{isEs ? "3. Equipo y Firma" : "3. Crew & Sign"}</span>
             </button>
           </div>
 
@@ -584,24 +585,24 @@ export function JHAModule() {
                       <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white text-[10px] font-black">
                         1
                       </span>
-                      <span>Choose Trade Scope Template</span>
+                      <span>{isEs ? "Elegir Plantilla de Oficio" : "Choose Trade Scope Template"}</span>
                     </CardTitle>
                     <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20 font-bold">
-                      {isLoadingTemplates ? "Loading..." : `${dynamicTemplates.length} Available`}
+                      {isLoadingTemplates ? (isEs ? "Cargando..." : "Loading...") : `${dynamicTemplates.length} ${isEs ? "Disponibles" : "Available"}`}
                     </Badge>
                   </div>
                   <CardDescription className="text-xs text-muted-foreground">
-                    Select a trade scope template managed by Super Admin:
+                    {isEs ? "Selecciona una plantilla de oficio administrada por el Administrador:" : "Select a trade scope template managed by Super Admin:"}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2 pt-0">
                   {isLoadingTemplates ? (
                     <div className="p-6 text-center text-xs text-muted-foreground animate-pulse">
-                      Loading active JHA templates from safety library...
+                      {isEs ? "Cargando plantillas JHA activas..." : "Loading active JHA templates from safety library..."}
                     </div>
                   ) : dynamicTemplates.length === 0 ? (
                     <div className="p-4 text-center text-xs text-muted-foreground bg-muted/20 rounded-2xl border border-dashed">
-                      No active templates found. Check network or contact Admin.
+                      {isEs ? "No se encontraron plantillas activas. Verifica tu red o contacta al Admin." : "No active templates found. Check network or contact Admin."}
                     </div>
                   ) : (
                     <div className="space-y-2.5">
@@ -634,15 +635,15 @@ export function JHAModule() {
                             <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold border border-rose-500/20 whitespace-nowrap">
                                 <AlertTriangle className="size-3 shrink-0" />
-                                <span>{tpl.hazards.length} Hazards</span>
+                                <span>{tpl.hazards.length} {isEs ? "Riesgos" : "Hazards"}</span>
                               </span>
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-semibold border border-emerald-500/20 whitespace-nowrap">
                                 <CheckCircle2 className="size-3 shrink-0" />
-                                <span>{tpl.controlMeasures.length} Controls</span>
+                                <span>{tpl.controlMeasures.length} {isEs ? "Controles" : "Controls"}</span>
                               </span>
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold border border-primary/20 whitespace-nowrap">
                                 <HardHat className="size-3 shrink-0" />
-                                <span>{tpl.requiredPPE.length} PPE</span>
+                                <span>{tpl.requiredPPE.length} {isEs ? "EPP" : "PPE"}</span>
                               </span>
                             </div>
 
@@ -668,7 +669,7 @@ export function JHAModule() {
                 disabled={!selectedTemplateId}
                 className="w-full h-12 text-xs font-black bg-primary hover:bg-primary/95 text-white shadow-md gap-2 rounded-2xl cursor-pointer active:scale-[0.99] transition-all disabled:opacity-50"
               >
-                <span>Read Template Instructions (Step 2)</span>
+                <span>{isEs ? "Leer Instrucciones de Plantilla (Paso 2)" : "Read Template Instructions (Step 2)"}</span>
                 <ArrowRight className="size-4" />
               </Button>
             </div>
@@ -683,7 +684,7 @@ export function JHAModule() {
               <div className="p-3.5 rounded-2xl border border-primary/30 bg-primary/8 flex items-start justify-between gap-2 shadow-2xs">
                 <div className="space-y-1 min-w-0">
                   <span className="text-[10px] font-bold text-primary uppercase tracking-wider">
-                    Template Instructions
+                    {isEs ? "Instrucciones de Plantilla" : "Template Instructions"}
                   </span>
                   <h3 className="text-xs font-black text-foreground leading-snug">
                     {activityName}
@@ -706,8 +707,8 @@ export function JHAModule() {
                     <Sparkles className="size-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-foreground truncate">Cal/OSHA Pre-Task Protocol</p>
-                    <p className="text-[10px] text-muted-foreground truncate">Review mandatory controls before work begins</p>
+                    <p className="text-xs font-bold text-foreground truncate">{isEs ? "Protocolo Pre-Tarea Cal/OSHA" : "Cal/OSHA Pre-Task Protocol"}</p>
+                    <p className="text-[10px] text-muted-foreground truncate">{isEs ? "Revisa los controles obligatorios antes de iniciar" : "Review mandatory controls before work begins"}</p>
                   </div>
                 </div>
                 <InvisibleAIPill label="Cal/OSHA" confidence="100%" />
@@ -718,10 +719,10 @@ export function JHAModule() {
                 <CardHeader className="pb-2.5">
                   <CardTitle className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
                     <AlertTriangle className="size-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                    <span>A. Identified Hazards ({hazards.length})</span>
+                    <span>{isEs ? `A. Riesgos Identificados (${hazards.length})` : `A. Identified Hazards (${hazards.length})`}</span>
                   </CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
-                    Potential safety and health risks associated with this activity:
+                    {isEs ? "Riesgos potenciales de seguridad y salud asociados con esta actividad:" : "Potential safety and health risks associated with this activity:"}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2 pt-0 text-xs">
@@ -752,7 +753,7 @@ export function JHAModule() {
                   <div className="space-y-1.5 pt-1">
                     <div className="flex items-center gap-2">
                       <Input
-                        placeholder="Add custom activity hazard..."
+                        placeholder={isEs ? "Agregar riesgo personalizado..." : "Add custom activity hazard..."}
                         value={newHazard}
                         maxLength={160}
                         aria-invalid={Boolean(hazardError)}
@@ -769,7 +770,7 @@ export function JHAModule() {
                         className={`text-xs h-10 rounded-2xl ${hazardError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                       />
                       <Button type="button" size="sm" onClick={handleAddHazard} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
-                        <Plus className="size-3.5" /> Add
+                        <Plus className="size-3.5" /> {isEs ? "Agregar" : "Add"}
                       </Button>
                     </div>
                     {hazardError && (
@@ -786,10 +787,10 @@ export function JHAModule() {
                 <CardHeader className="pb-2.5">
                   <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
                     <HardHat className="size-4 text-primary shrink-0" />
-                    <span>B. Mandatory PPE Matrix ({ppeList.length} Items)</span>
+                    <span>{isEs ? `B. Matriz de EPP Obligatorio (${ppeList.length} Elementos)` : `B. Mandatory PPE Matrix (${ppeList.length} Items)`}</span>
                   </CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
-                    Required Personal Protective Equipment for on-site personnel:
+                    {isEs ? "Equipo de Protección Personal requerido para el personal en obra:" : "Required Personal Protective Equipment for on-site personnel:"}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-1.5 pt-0 text-xs">
@@ -812,10 +813,10 @@ export function JHAModule() {
                 <CardHeader className="pb-2.5">
                   <CardTitle className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                     <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                    <span>C. Control Measures & Safeguards ({controls.length})</span>
+                    <span>{isEs ? `C. Medidas de Control y Salvaguardas (${controls.length})` : `C. Control Measures & Safeguards (${controls.length})`}</span>
                   </CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
-                    Engineering, administrative, and procedural safeguards required:
+                    {isEs ? "Controles de ingeniería, administrativos y procedimientos requeridos:" : "Engineering, administrative, and procedural safeguards required:"}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2 pt-0 text-xs">
@@ -844,7 +845,7 @@ export function JHAModule() {
                   <div className="space-y-1.5 pt-1">
                     <div className="flex items-center gap-2">
                       <Input
-                        placeholder="Add custom engineering control..."
+                        placeholder={isEs ? "Agregar control de ingeniería..." : "Add custom engineering control..."}
                         value={newControl}
                         maxLength={160}
                         aria-invalid={Boolean(controlError)}
@@ -861,7 +862,7 @@ export function JHAModule() {
                         className={`text-xs h-10 rounded-2xl ${controlError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                       />
                       <Button type="button" size="sm" onClick={handleAddControl} className="h-10 px-3.5 gap-1 rounded-2xl font-bold shrink-0 cursor-pointer">
-                        <Plus className="size-3.5" /> Add
+                        <Plus className="size-3.5" /> {isEs ? "Agregar" : "Add"}
                       </Button>
                     </div>
                     {controlError && (
@@ -882,7 +883,7 @@ export function JHAModule() {
                   className="flex-1 h-12 text-xs font-bold rounded-2xl cursor-pointer"
                 >
                   <ArrowLeft className="size-4 mr-1" />
-                  <span>Choose Template</span>
+                  <span>{isEs ? "Elegir Plantilla" : "Choose Template"}</span>
                 </Button>
 
                 <Button
@@ -890,7 +891,7 @@ export function JHAModule() {
                   onClick={() => setCurrentStep(3)}
                   className="flex-1 h-12 text-xs font-black bg-primary hover:bg-primary/95 text-white rounded-2xl shadow-md cursor-pointer"
                 >
-                  <span>Select Crew & Sign</span>
+                  <span>{isEs ? "Seleccionar Cuadrilla y Firmar" : "Select Crew & Sign"}</span>
                   <ArrowRight className="size-4 ml-1" />
                 </Button>
               </div>
@@ -905,7 +906,7 @@ export function JHAModule() {
               {/* Selected Plan Summary Banner */}
               <div className="p-3 rounded-2xl bg-muted/60 border border-border/60 flex items-center justify-between text-xs">
                 <div className="min-w-0 pr-2">
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold">Scope</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold">{isEs ? "Alcance" : "Scope"}</p>
                   <p className="font-bold text-foreground truncate">{activityName}</p>
                 </div>
                 <button
@@ -913,7 +914,7 @@ export function JHAModule() {
                   onClick={() => setCurrentStep(2)}
                   className="text-[11px] text-primary hover:underline font-bold shrink-0 cursor-pointer"
                 >
-                  Review Instructions →
+                  {isEs ? "Revisar Instrucciones →" : "Review Instructions →"}
                 </button>
               </div>
 
@@ -927,10 +928,10 @@ export function JHAModule() {
                           3A
                         </span>
                         <Users className="size-4 shrink-0" />
-                        <span>Crew Acknowledgment (8-Man Roster)</span>
+                        <span>{isEs ? "Confirmación de Cuadrilla" : "Crew Acknowledgment (8-Man Roster)"}</span>
                       </CardTitle>
                       <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold px-2 py-0.5 shrink-0">
-                        {attendingCrew.length} of {crew.length} Signed
+                        {attendingCrew.length} / {crew.length} {isEs ? "Firmados" : "Signed"}
                       </Badge>
                     </div>
 
@@ -953,7 +954,7 @@ export function JHAModule() {
                         className="w-full text-xs h-9 px-2 gap-1.5 rounded-xl font-bold bg-muted hover:bg-muted/80 shadow-2xs cursor-pointer text-foreground"
                       >
                         <QrCode className="size-3.5 text-primary" />
-                        <span>QR Crew Sign-In</span>
+                        <span>{isEs ? "Registro QR Cuadrilla" : "QR Crew Sign-In"}</span>
                       </Button>
                     </div>
                   </div>
@@ -1133,7 +1134,7 @@ export function JHAModule() {
                               : "bg-amber-500 text-white"
                           }`}
                         >
-                          {isApproved ? "Boss Approved ✓" : "Pending Sign-Off"}
+                          {isApproved ? (isEs ? "Aprobado por Jefe ✓" : "Boss Approved ✓") : (isEs ? "Pendiente Firma" : "Pending Sign-Off")}
                         </Badge>
                       </div>
                     </div>
@@ -1212,7 +1213,7 @@ export function JHAModule() {
                       className="flex-1 h-9 text-xs font-bold gap-1.5 rounded-xl cursor-pointer"
                     >
                       <Download className="size-3.5" />
-                      <span>Download PDF</span>
+                      <span>{isEs ? "Descargar PDF" : "Download PDF"}</span>
                     </Button>
 
                     {!isApproved && (
@@ -1226,7 +1227,7 @@ export function JHAModule() {
                         className="flex-1 h-9 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs gap-1.5 cursor-pointer"
                       >
                         <Check className="size-3.5" />
-                        <span>Sign-Off & Approve</span>
+                        <span>{isEs ? "Firmar y Aprobar" : "Sign-Off & Approve"}</span>
                       </Button>
                     )}
                   </div>
@@ -1285,19 +1286,21 @@ export function JHAModule() {
         <div className="space-y-3">
           <div className="flex items-center justify-between pb-1">
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-              My Signed JHA Pre-Task Plans
+              {isEs ? "Mis Planes JHA Firmados" : "My Signed JHA Pre-Task Plans"}
             </span>
             <Badge variant="outline" className="text-[10px] font-bold">
-              {allJhaSubmissions.length} Archived
+              {allJhaSubmissions.length} {isEs ? "Archivados" : "Archived"}
             </Badge>
           </div>
 
           {allJhaSubmissions.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-border/80 p-8 text-center space-y-2 bg-muted/20">
               <ClipboardList className="size-8 text-muted-foreground/50 mx-auto" />
-              <p className="text-xs font-bold text-foreground">No JHA records logged yet</p>
+              <p className="text-xs font-bold text-foreground">{isEs ? "Aún no hay registros JHA" : "No JHA records logged yet"}</p>
               <p className="text-[11px] text-muted-foreground">
-                Pre-task safety plans you complete will appear here with official PDF download buttons.
+                {isEs
+                  ? "Los planes de seguridad previos que completes aparecerán aquí con descarga oficial en PDF."
+                  : "Pre-task safety plans you complete will appear here with official PDF download buttons."}
               </p>
             </div>
           ) : (
@@ -1338,7 +1341,7 @@ export function JHAModule() {
                   className="w-full h-9 text-xs font-bold gap-1.5 rounded-xl cursor-pointer"
                 >
                   <Download className="size-3.5 text-primary" />
-                  <span>Download Signed JHA PDF</span>
+                  <span>{isEs ? "Descargar PDF JHA Firmado" : "Download Signed JHA PDF"}</span>
                 </Button>
               </div>
             ))
@@ -1360,9 +1363,9 @@ export function JHAModule() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                    Touchless JHA Crew Sign-In
+                    {isEs ? "Registro JHA sin Contacto" : "Touchless JHA Crew Sign-In"}
                   </h3>
-                  <p className="text-[10.5px] text-muted-foreground">Scan with mobile camera to sign on-site</p>
+                  <p className="text-[10.5px] text-muted-foreground">{isEs ? "Escanea con la cámara para firmar en obra" : "Scan with mobile camera to sign on-site"}</p>
                 </div>
               </div>
               <button
@@ -1398,7 +1401,7 @@ export function JHAModule() {
               }}
               className="w-full h-12 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md rounded-2xl cursor-pointer active:scale-[0.99] transition-all"
             >
-              Simulate 4 Worker Sign-Ins Received
+              {isEs ? "Simular 4 Firmas de Trabajadores" : "Simulate 4 Worker Sign-Ins Received"}
             </Button>
           </div>
         </div>

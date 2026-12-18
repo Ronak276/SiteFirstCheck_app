@@ -33,6 +33,7 @@ export function RequestsView() {
     language,
     t,
   } = useApp()
+  const isEs = language === "es"
 
   const [gcName, setGcName] = React.useState("Turner / Hensel Phelps JV")
   const [holderAddress, setHolderAddress] = React.useState("100 Wilshire Blvd, Suite 1400, Los Angeles, CA 90017")
@@ -79,14 +80,14 @@ export function RequestsView() {
             <Zap className="size-4.5" />
           </div>
           <div>
-            <h4 className="text-xs font-bold leading-tight">BROKER DISPATCH DESK</h4>
+            <h4 className="text-xs font-bold leading-tight">{isEs ? "MESA DE DESPACHO DE CORREDOR" : "BROKER DISPATCH DESK"}</h4>
             <p className="text-[10.5px] text-muted-foreground">
-              {language === "es" ? "Las solicitudes prioritarias se revisan por el equipo." : "Priority requests are reviewed by the team."}
+              {isEs ? "Las solicitudes prioritarias se revisan por el equipo." : "Priority requests are reviewed by the team."}
             </p>
           </div>
         </div>
         <Badge className="bg-emerald-500/15 text-emerald-800 border border-emerald-500/30 text-[10px] font-bold px-2.5 py-0.5">
-          ONLINE
+          {isEs ? "EN LÍNEA" : "ONLINE"}
         </Badge>
       </div>
 
@@ -94,13 +95,13 @@ export function RequestsView() {
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-card p-4 text-foreground shadow-xs border border-amber-500/30 space-y-2.5">
         <div className="flex items-center justify-between">
           <Badge className="bg-amber-600 text-white font-bold text-[10px] px-2.5 py-0.5 shadow-2xs">
-            ! GATE ACCESS PRIORITY
+            {isEs ? "! PRIORIDAD DE ACCESO A OBRA" : "! GATE ACCESS PRIORITY"}
           </Badge>
-          <span className="text-[10.5px] font-mono text-muted-foreground font-bold">POLICY #GL-882-001</span>
+          <span className="text-[10.5px] font-mono text-muted-foreground font-bold">{isEs ? "PÓLIZA #GL-882-001" : "POLICY #GL-882-001"}</span>
         </div>
 
         <h3 className="text-base font-black tracking-tight leading-snug text-foreground">
-          Need Insurance Certificate (COI) Right Now?
+          {isEs ? "¿Necesitas Certificado de Seguro (COI) Ahora?" : "Need Insurance Certificate (COI) Right Now?"}
         </h3>
         <p className="text-xs text-muted-foreground leading-relaxed font-medium">
           {language === "es"
@@ -114,7 +115,7 @@ export function RequestsView() {
         <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="size-4.5 text-primary" />
-            <h4 className="text-xs font-bold text-foreground">Fast-Track COI Generator</h4>
+            <h4 className="text-xs font-bold text-foreground">{isEs ? "Generador Rápido de COI" : "Fast-Track COI Generator"}</h4>
           </div>
           <div className="flex items-center gap-1.5">
             <Button
@@ -123,11 +124,11 @@ export function RequestsView() {
               onClick={() => openModule("customer_coi")}
               className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
             >
-              <span>Full Screen</span>
+              <span>{isEs ? "Pantalla Completa" : "Full Screen"}</span>
               <ChevronRight className="size-3" />
             </Button>
             <Badge variant="outline" className="text-[10px] font-bold px-2">
-              Step 1 of 1
+              {isEs ? "Paso 1 de 1" : "Step 1 of 1"}
             </Badge>
           </div>
         </div>
@@ -135,7 +136,7 @@ export function RequestsView() {
         {/* Input 1: GC / Cert Holder Name */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            General Contractor / Certificate Holder Name <span className="text-rose-500">*</span>
+            {isEs ? "Contratista General / Titular del Certificado" : "General Contractor / Certificate Holder Name"} <span className="text-rose-500">*</span>
           </label>
           <div className="relative">
             <Building className="absolute left-3.5 top-3 size-4 text-muted-foreground" />
@@ -151,7 +152,7 @@ export function RequestsView() {
         {/* Input 2: Project Name & Number */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            Project Name & Number <span className="text-rose-500">*</span>
+            {isEs ? "Nombre y Número del Proyecto" : "Project Name & Number"} <span className="text-rose-500">*</span>
           </label>
           <div className="relative">
             <Building className="absolute left-3.5 top-3 size-4 text-muted-foreground" />
@@ -167,7 +168,7 @@ export function RequestsView() {
         {/* Input 3: Recipient Email */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            Recipient Email for Instant Dispatch <span className="text-rose-500">*</span>
+            {isEs ? "Correo del Destinatario para Envío Rápido" : "Recipient Email for Instant Dispatch"} <span className="text-rose-500">*</span>
           </label>
           <div className="relative">
             <Mail className="absolute left-3.5 top-3 size-4 text-muted-foreground" />
@@ -184,7 +185,7 @@ export function RequestsView() {
         {/* Endorsements Checklist */}
         <div className="space-y-2.5 pt-1">
           <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Required Contract Endorsements
+            {isEs ? "Endosos de Contrato Requeridos" : "Required Contract Endorsements"}
           </label>
 
           <div
@@ -197,8 +198,8 @@ export function RequestsView() {
               <Square className="size-4.5 text-muted-foreground shrink-0 mt-0.5" />
             )}
             <div>
-              <p className="text-xs font-bold text-foreground">Additional Insured Required</p>
-              <p className="text-[10.5px] text-muted-foreground">Includes ongoing & completed operations</p>
+              <p className="text-xs font-bold text-foreground">{isEs ? "Asegurado Adicional Requerido" : "Additional Insured Required"}</p>
+              <p className="text-[10.5px] text-muted-foreground">{isEs ? "Incluye operaciones en curso y completadas" : "Includes ongoing & completed operations"}</p>
             </div>
           </div>
 
@@ -212,8 +213,8 @@ export function RequestsView() {
               <Square className="size-4.5 text-muted-foreground shrink-0 mt-0.5" />
             )}
             <div>
-              <p className="text-xs font-bold text-foreground">Waiver of Subrogation</p>
-              <p className="text-[10.5px] text-muted-foreground">Workers comp & general liability</p>
+              <p className="text-xs font-bold text-foreground">{isEs ? "Renuncia de Subrogación" : "Waiver of Subrogation"}</p>
+              <p className="text-[10.5px] text-muted-foreground">{isEs ? "Compensación laboral y responsabilidad general" : "Workers comp & general liability"}</p>
             </div>
           </div>
 
@@ -227,8 +228,8 @@ export function RequestsView() {
               <Square className="size-4.5 text-muted-foreground shrink-0 mt-0.5" />
             )}
             <div>
-              <p className="text-xs font-bold text-foreground">Primary & Non-Contributory</p>
-              <p className="text-[10.5px] text-muted-foreground">Endorsement ISO CG 20 01 standard</p>
+              <p className="text-xs font-bold text-foreground">{isEs ? "Primario y No Contributivo" : "Primary & Non-Contributory"}</p>
+              <p className="text-[10.5px] text-muted-foreground">{isEs ? "Endoso estándar ISO CG 20 01" : "Endorsement ISO CG 20 01 standard"}</p>
             </div>
           </div>
         </div>
@@ -238,8 +239,8 @@ export function RequestsView() {
           <div className="flex items-start gap-2.5 min-w-0 pr-2">
             <Zap className="size-4 text-amber-700 shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-bold text-foreground leading-snug">Crew waiting on site to pour</p>
-              <p className="text-[10.5px] text-muted-foreground">Flags dispatch as critical job stoppage</p>
+              <p className="text-xs font-bold text-foreground leading-snug">{isEs ? "Cuadrilla esperando en obra" : "Crew waiting on site to pour"}</p>
+              <p className="text-[10.5px] text-muted-foreground">{isEs ? "Marca el envío como paro crítico de obra" : "Flags dispatch as critical job stoppage"}</p>
             </div>
           </div>
           <Switch
@@ -256,7 +257,7 @@ export function RequestsView() {
           className="w-full min-h-12 py-3 px-3 text-xs sm:text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md gap-2 rounded-2xl active:scale-98 transition-transform whitespace-normal text-center leading-snug flex items-center justify-center"
         >
           <Send className="size-4 shrink-0" />
-          <span>SEND URGENT COI REQUEST TO INSURANCE DESK</span>
+          <span>{isEs ? "ENVIAR SOLICITUD URGENTE DE COI" : "SEND URGENT COI REQUEST TO INSURANCE DESK"}</span>
         </Button>
 
         <p className="text-center text-[10.5px] text-muted-foreground flex items-center justify-center gap-1.5 font-medium">
@@ -271,12 +272,14 @@ export function RequestsView() {
       <div className="space-y-3 pt-2">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-black uppercase tracking-wider text-muted-foreground">
-            Field Services Hub
+            {isEs ? "Centro de Servicios de Campo" : "Field Services Hub"}
           </h3>
-          <span className="text-[10.5px] font-mono text-muted-foreground font-semibold">POLICY #GL-882-001</span>
+          <span className="text-[10.5px] font-mono text-muted-foreground font-semibold">{isEs ? "PÓLIZA #GL-882-001" : "POLICY #GL-882-001"}</span>
         </div>
         <p className="text-xs text-muted-foreground">
-          Direct operational connectors to risk mitigation, fleet additions, and audits.
+          {isEs
+            ? "Conectores operativos directos para mitigación de riesgos, equipo y auditorías."
+            : "Direct operational connectors to risk mitigation, fleet additions, and audits."}
         </p>
 
         <div className="space-y-2.5">
@@ -291,17 +294,17 @@ export function RequestsView() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-bold text-foreground truncate">Customer Outgoing COI</h4>
+                  <h4 className="text-xs font-bold text-foreground truncate">{isEs ? "COI Saliente de Cliente" : "Customer Outgoing COI"}</h4>
                   <Badge variant="outline" className="text-[9.5px] h-4.5 px-1.5 text-amber-700 border-amber-500/30 shrink-0 font-bold bg-amber-500/5">
-                    {language === "es" ? "SOLO SOLICITUD" : "REQUEST ONLY"}
+                    {isEs ? "SOLO SOLICITUD" : "REQUEST ONLY"}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1 leading-normal">
-                  {language === "es"
+                  {isEs
                     ? "Esta es una solicitud. Nuestro equipo la revisará y dará seguimiento sobre la emisión y entrega del certificado."
                     : "This is a request. Our team will review it and follow up about certificate issuance and delivery."}
                 </p>
-                <p className="text-xs font-bold text-amber-600 mt-1">Full Template Editor</p>
+                <p className="text-xs font-bold text-amber-600 mt-1">{isEs ? "Editor Completo" : "Full Template Editor"}</p>
               </div>
             </div>
             <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 ml-1.5" />
@@ -318,15 +321,17 @@ export function RequestsView() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-bold text-foreground truncate">Subcontractor Incoming COI</h4>
+                  <h4 className="text-xs font-bold text-foreground truncate">{isEs ? "COI Entrante de Subcontratista" : "Subcontractor Incoming COI"}</h4>
                   <Badge variant="outline" className="text-[9.5px] h-4.5 px-1.5 text-indigo-700 border-indigo-500/30 shrink-0 font-bold bg-indigo-500/5">
-                    VERIFICATION
+                    {isEs ? "VERIFICACIÓN" : "VERIFICATION"}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1 leading-normal">
-                  Audit lower-tier subs, verify policy minimums, and review active endorsement statuses.
+                  {isEs
+                    ? "Auditar subcontratistas, verificar mínimos de póliza y revisar endosos activos."
+                    : "Audit lower-tier subs, verify policy minimums, and review active endorsement statuses."}
                 </p>
-                <p className="text-xs font-bold text-primary mt-1">14 Active Subs</p>
+                <p className="text-xs font-bold text-primary mt-1">{isEs ? "14 Subcontratistas Activos" : "14 Active Subs"}</p>
               </div>
             </div>
             <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 ml-1.5" />
@@ -343,15 +348,17 @@ export function RequestsView() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-bold text-foreground truncate">Add New Equipment</h4>
+                  <h4 className="text-xs font-bold text-foreground truncate">{isEs ? "Agregar Nuevo Equipo" : "Add New Equipment"}</h4>
                   <Badge variant="outline" className="text-[9.5px] h-4.5 px-1.5 text-amber-700 border-amber-500/30 shrink-0 font-bold bg-amber-500/5">
-                    INSTANT ADD
+                    {isEs ? "REGISTRO RÁPIDO" : "INSTANT ADD"}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1 leading-normal">
-                  Snap VIN, serial plate, or rental agreement on the ground to attach heavy machinery.
+                  {isEs
+                    ? "Captura VIN, placa de serie o contrato de renta en campo para agregar maquinaria."
+                    : "Snap VIN, serial plate, or rental agreement on the ground to attach heavy machinery."}
                 </p>
-                <p className="text-xs font-bold text-emerald-700 mt-1">OCR Camera Ready</p>
+                <p className="text-xs font-bold text-emerald-700 mt-1">{isEs ? "Cámara OCR Lista" : "OCR Camera Ready"}</p>
               </div>
             </div>
             <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 ml-1.5" />
@@ -368,15 +375,17 @@ export function RequestsView() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="text-xs font-bold text-rose-700">Notify Broker of a Possible Claim</h4>
+                  <h4 className="text-xs font-bold text-rose-700">{isEs ? "Notificar al Corredor de Posible Reclamo" : "Notify Broker of a Possible Claim"}</h4>
                   <Badge className="bg-rose-500/20 text-rose-800 border border-rose-500/30 text-[9.5px] h-4.5 px-1.5 shrink-0 font-bold">
-                    PRIORITY RED
+                    {isEs ? "PRIORIDAD ROJA" : "PRIORITY RED"}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1 leading-normal">
-                  Immediate GL, property, or job site incident escalation triggering rapid adjuster response.
+                  {isEs
+                    ? "Escalación inmediata de incidentes en obra para respuesta rápida del ajustador."
+                    : "Immediate GL, property, or job site incident escalation triggering rapid adjuster response."}
                 </p>
-                <p className="text-xs font-bold text-rose-600 mt-1">24/7 Hotline Sync</p>
+                <p className="text-xs font-bold text-rose-600 mt-1">{isEs ? "Línea Directa 24/7" : "24/7 Hotline Sync"}</p>
               </div>
             </div>
             <ChevronRight className="size-4 text-rose-600 shrink-0 ml-1.5" />
@@ -393,15 +402,17 @@ export function RequestsView() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-bold text-foreground truncate">Loss Control Visit Request</h4>
+                  <h4 className="text-xs font-bold text-foreground truncate">{isEs ? "Solicitar Visita de Control de Pérdidas" : "Loss Control Visit Request"}</h4>
                   <Badge variant="outline" className="text-[9.5px] h-4.5 px-1.5 text-teal-700 border-teal-500/30 shrink-0 font-bold bg-teal-500/5">
-                    COMPLIANCE
+                    {isEs ? "CUMPLIMIENTO" : "COMPLIANCE"}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1 leading-normal">
-                  Book an authorized risk engineer to walk high-angle crane picks or concrete pours.
+                  {isEs
+                    ? "Agenda un ingeniero de riesgos autorizado para maniobras con grúa o colados."
+                    : "Book an authorized risk engineer to walk high-angle crane picks or concrete pours."}
                 </p>
-                <p className="text-xs font-bold text-foreground mt-1">Next Avail: Tomorrow</p>
+                <p className="text-xs font-bold text-foreground mt-1">{isEs ? "Próxima Disp.: Mañana" : "Next Avail: Tomorrow"}</p>
               </div>
             </div>
             <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 ml-1.5" />
@@ -413,7 +424,7 @@ export function RequestsView() {
       <div className="flex items-center justify-between p-3.5 rounded-2xl bg-muted/50 border border-border/80 text-xs">
         <span className="flex items-center gap-2 text-muted-foreground font-semibold">
           <PhoneCall className="size-4 text-primary" />
-          Desk Hotline: <span className="font-bold text-foreground">1-800-555-RISK</span>
+          {isEs ? "Línea Directa:" : "Desk Hotline:"} <span className="font-bold text-foreground">1-800-555-RISK</span>
         </span>
         <span className="font-mono text-muted-foreground font-bold">Ext. #402</span>
       </div>
