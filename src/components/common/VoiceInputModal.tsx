@@ -251,16 +251,27 @@ export function VoiceInputModal() {
         const recog = new SpeechRecognition()
         recog.continuous = true
         recog.interimResults = true
-        recog.lang = language === "es" ? "es-ES" : "en-US"
+        recog.maxAlternatives = 1
+        const navLang = typeof navigator !== "undefined" ? (navigator.language || "").toLowerCase() : ""
+        recog.lang =
+          language === "es"
+            ? navLang.startsWith("es-") ? navigator.language : "es-ES"
+            : navLang.startsWith("en-") ? navigator.language : navLang.startsWith("hi") ? "en-IN" : "en-US"
 
         recog.onresult = (event: any) => {
           let finalPart = ""
           let interimPart = ""
+          let prevFinal = ""
           for (let i = 0; i < event.results.length; i++) {
             const res = event.results[i]
-            const chunk = res?.[0]?.transcript || ""
+            const chunk = String(res?.[0]?.transcript || "").trim()
+            if (!chunk) continue
             if (res?.isFinal) {
-              finalPart += chunk + " "
+              // Guard against Android Chrome emitting duplicate consecutive final segments
+              if (chunk !== prevFinal) {
+                finalPart += chunk + " "
+                prevFinal = chunk
+              }
             } else {
               interimPart += chunk + " "
             }

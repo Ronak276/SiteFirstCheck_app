@@ -18,7 +18,7 @@ import {
   MOCK_JOBSITES,
   MOCK_CREW,
   MOCK_EQUIPMENT_FLEET,
-} from "@/data/mockData"  
+} from "@/data/mockData"
 import { TRANSLATIONS } from "@/locales/translations"
 import { ToastNotification, type ToastMessage } from "@/components/common/ToastNotification"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
@@ -176,12 +176,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const raw = localStorage.getItem("service_safety_session")
       if (raw) return JSON.parse(raw)
-    } catch {}
+    } catch { }
     return null
   }, [])
 
   const [role, setRoleState] = useState<UserRole>(() => savedSession?.role || "foreman")
-  const [language, setLanguage] = useState<Language>("en")
+  const [language, setLanguageState] = useState<Language>(() => {
+    try {
+      const savedLang = localStorage.getItem("service-safety:lang")
+      if (savedLang === "en" || savedLang === "es") return savedLang
+    } catch { }
+    return "en"
+  })
+  const setLanguage = (lang: Language) => {
+    setLanguageState(lang)
+    try {
+      localStorage.setItem("service-safety:lang", lang)
+    } catch { }
+  }
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
   const [fontSize, setFontSize] = useState<AppFontSize>(() => {
     try {
@@ -203,7 +215,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const key = `service-safety:toolbox-talk-day:${(savedSession?.foremanEmail || savedSession?.foremanName || "default").trim().toLowerCase()}`
       const savedDay = localStorage.getItem(key)
       if (savedDay) return savedDay
-    } catch {}
+    } catch { }
     return new Date().toLocaleDateString("en-US", { weekday: "long" }) || "Monday"
   })
 
@@ -289,7 +301,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const savedTheme = localStorage.getItem("theme") || localStorage.getItem("service-safety:theme")
       if (savedTheme === "dark") return true
       if (savedTheme === "light") return false
-    } catch {}
+    } catch { }
     return document.documentElement.classList.contains("dark")
   })
 
@@ -305,7 +317,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const val = isDarkMode ? "dark" : "light"
       localStorage.setItem("theme", val)
       localStorage.setItem("service-safety:theme", val)
-    } catch {}
+    } catch { }
   }, [isDarkMode])
 
   useEffect(() => {
@@ -317,7 +329,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [fontSize])
 
-  const [supervisorKey,setSupervisorKey] = useState("")
+  const [supervisorKey, setSupervisorKey] = useState("")
   const supervisor = role === "superintendent"
   const liveUser = React.useRef("")
   // Supabase Auth Session & Cloud Submissions Sync
@@ -350,7 +362,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             status: "active",
           } as any
         }
-        if (!profile || !["boss","foreman","superintendent","super_admin"].includes(profile.role)) {
+        if (!profile || !["boss", "foreman", "superintendent", "super_admin"].includes(profile.role)) {
           setIsAuthenticated(false)
           return
         }
@@ -369,7 +381,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           await authService.signOut()
           if (isActive) {
             setIsAuthenticated(false)
-            try { localStorage.removeItem("service_safety_session") } catch {}
+            try { localStorage.removeItem("service_safety_session") } catch { }
             showToast(
               "Access Revoked",
               "Your account has been deactivated. Please contact your administrator.",
@@ -402,7 +414,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 if (newStatus === 'inactive' || newStatus === 'deactivated') {
                   console.warn('[AppContext] Realtime: User account revoked by Admin!')
                   await authService.signOut()
-                  try { localStorage.removeItem('service_safety_session') } catch {}
+                  try { localStorage.removeItem('service_safety_session') } catch { }
                   setIsAuthenticated(false)
                   showToast(
                     'Access Revoked',
@@ -435,11 +447,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ])
           if (!isActive || request !== generation || liveUser.current !== user.id) return
           const ids = new Set(profile.assignedJobsites || [])
-          const allowed = sites.filter(j=>profile.companyId && j.companyName===profile.companyName && ids.has(j.id))
-          let saved:SubmissionRecord[]=[]
+          const allowed = sites.filter(j => profile.companyId && j.companyName === profile.companyName && ids.has(j.id))
+          let saved: SubmissionRecord[] = []
           try {
-            const local=JSON.parse(localStorage.getItem(key) || "[]")
-            if(Array.isArray(local)) saved=local.filter(r=>r?.foremanEmail===user.email && ["draft","pending","failed"].includes(r.syncStatus))
+            const local = JSON.parse(localStorage.getItem(key) || "[]")
+            if (Array.isArray(local)) saved = local.filter(r => r?.foremanEmail === user.email && ["draft", "pending", "failed"].includes(r.syncStatus))
           } catch { /* Ignore malformed local cache. */ }
           setSupervisorKey(key)
           setRoleState("superintendent")
@@ -448,14 +460,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setForemanNameState(profile.fullName || user.email || "Superintendent")
           setForemanEmailState(user.email || profile.email)
           setJobsites(allowed)
-          setActiveJobId(prev=>allowed.some(j=>j.id===prev)?prev:allowed[0]?.id || "")
-          const workers: Worker[] = (roster.data || []).map((row: {id:string;name:string;role:string;trade:string;job_site_id:string}) => ({
+          setActiveJobId(prev => allowed.some(j => j.id === prev) ? prev : allowed[0]?.id || "")
+          const workers: Worker[] = (roster.data || []).map((row: { id: string; name: string; role: string; trade: string; job_site_id: string }) => ({
             id: row.id, name: row.name, role: row.role, trade: row.trade, jobSiteId: row.job_site_id,
             companyName: profile.companyName, phone: "", active: true, certifications: []
           }))
-          setCrew(workers.filter(w=>ids.has(w.jobSiteId || "")))
-          setEquipmentFleet(fleet.filter(item=>ids.has(item.jobSiteId || "") && !MOCK_EQUIPMENT_FLEET.some(m=>m.id===item.id)))
-          setSubmissions([...saved.filter(r=>!records.some(c=>c.id===r.id)),...records])
+          setCrew(workers.filter(w => ids.has(w.jobSiteId || "")))
+          setEquipmentFleet(fleet.filter(item => ids.has(item.jobSiteId || "") && !MOCK_EQUIPMENT_FLEET.some(m => m.id === item.id)))
+          setSubmissions([...saved.filter(r => !records.some(c => c.id === r.id)), ...records])
           setIsAuthenticated(true)
           return
         }
@@ -577,7 +589,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } catch (err) {
           console.warn("[AppContext] Could not fetch real fleet from cloud:", err)
         }
-        
+
       } catch (e) {
         console.warn("[AppContext] Session init error:", e)
       } finally {
@@ -600,7 +612,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           liveUser.current = ""
           setIsAuthenticated(false)
           syncedIdsRef.current.clear()
-    setSubmissions([])
+          setSubmissions([])
           setJobsites([])
           setCrew([])
           setActiveCrewIds([])
@@ -636,7 +648,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isOnline, setIsOnline] = useState<boolean>(() => {
     try {
       if (localStorage.getItem("rrm:sim_offline") === "1") return false
-    } catch {}
+    } catch { }
     return typeof navigator !== "undefined" ? navigator.onLine : true
   })
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>(() => {
@@ -654,10 +666,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         (s): s is SubmissionRecord =>
           Boolean(
             s &&
-              typeof s.id === "string" &&
-              ["draft", "pending", "failed"].includes(s.syncStatus) &&
-              s.foremanEmail?.toLowerCase() === emailKey &&
-              (!compKey || !s.companyName || s.companyName.toLowerCase() === compKey)
+            typeof s.id === "string" &&
+            ["draft", "pending", "failed"].includes(s.syncStatus) &&
+            s.foremanEmail?.toLowerCase() === emailKey &&
+            (!compKey || !s.companyName || s.companyName.toLowerCase() === compKey)
           )
       )
     } catch {
@@ -670,10 +682,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       if (supervisor) {
         if (supervisorKey && isAuthenticated) localStorage.setItem(supervisorKey, JSON.stringify(
-          submissions.filter(s=>s.foremanEmail===foremanEmail && ["draft","pending","failed"].includes(s.syncStatus))))
+          submissions.filter(s => s.foremanEmail === foremanEmail && ["draft", "pending", "failed"].includes(s.syncStatus))))
         return
       }
-      if(isSupabaseConfigured && !isAuthenticated) return
+      if (isSupabaseConfigured && !isAuthenticated) return
       const emailKey = foremanEmail.trim().toLowerCase()
       const compKey = companyName.trim().toLowerCase()
       const localItems = submissions.filter(
@@ -685,9 +697,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (emailKey) {
         localStorage.setItem(`rrm:submissions:${emailKey}:${compKey}`, JSON.stringify(localItems))
       }
-      const stored=JSON.parse(localStorage.getItem("service_safety_submissions") || "[]")
-      const others = isSupabaseConfigured && Array.isArray(stored) ? stored.filter(r=>r?.foremanEmail?.toLowerCase()!==emailKey) : []
-      localStorage.setItem("service_safety_submissions", JSON.stringify([...others,...localItems]))
+      const stored = JSON.parse(localStorage.getItem("service_safety_submissions") || "[]")
+      const others = isSupabaseConfigured && Array.isArray(stored) ? stored.filter(r => r?.foremanEmail?.toLowerCase() !== emailKey) : []
+      localStorage.setItem("service_safety_submissions", JSON.stringify([...others, ...localItems]))
     } catch (err) {
       console.warn("[AppContext] Failed to persist local submissions:", err)
     }
@@ -757,7 +769,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("focus", handleFocus)
       try {
         supabase.removeChannel(supabase.channel(chName))
-      } catch {}
+      } catch { }
     }
   }, [isAuthenticated, supervisorKey])
 
@@ -815,7 +827,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setIsAuthenticated(false)
       try {
         localStorage.removeItem("service_safety_session")
-      } catch {}
+      } catch { }
     }
     setIsOnboardingOpen(true)
   }
@@ -852,7 +864,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (profileStatus === "inactive" || profileStatus === "deactivated") {
           await authService.signOut()
           setIsAuthenticated(false)
-          try { localStorage.removeItem("service_safety_session") } catch {}
+          try { localStorage.removeItem("service_safety_session") } catch { }
           showToast(
             "Account Deactivated",
             "Your account has been deactivated. Please contact your administrator.",
@@ -895,7 +907,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           )
         } catch {
           syncedIdsRef.current.clear()
-    setSubmissions([])
+          setSubmissions([])
         }
         setIsAuthenticated(true)
 
@@ -936,7 +948,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       )
     } catch {
       syncedIdsRef.current.clear()
-    setSubmissions([])
+      setSubmissions([])
     }
 
     localStorage.setItem("service_safety_session", JSON.stringify({
@@ -1024,7 +1036,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           companyName: data.company,
         })
       )
-    } catch {}
+    } catch { }
     showToast(
       language === "es" ? "Cuenta Creada" : "Account Created",
       `${language === "es" ? "Bienvenido al equipo" : "Welcome to the safety portal"}, ${data.name}!`,
@@ -1041,7 +1053,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       localStorage.removeItem("service_safety_session")
-    } catch {}
+    } catch { }
     syncedIdsRef.current.clear()
     setSubmissions([])
     setEmailLogs([])
@@ -1058,7 +1070,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   // const activeJob = jobsites.find((j) => j.id === activeJobId) || jobsites[0]
-    const EMPTY_JOB: JobSite = {
+  const EMPTY_JOB: JobSite = {
     id: "",
     name: "No jobsite assigned",
     jobNumber: "",
@@ -1187,7 +1199,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       showToast("No Crew Registered", "Please add crew workers in the Boss Portal first.", "warning")
       return
     }
-    const allIds = crew.filter(w=>!supervisor || w.jobSiteId===activeJob.id).map((w) => w.id)
+    const allIds = crew.filter(w => !supervisor || w.jobSiteId === activeJob.id).map((w) => w.id)
     setActiveCrewIds(allIds)
     showToast("Crew Loaded", `Populated all ${allIds.length} active workers from company roster`, "info")
   }
@@ -1316,7 +1328,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         if (next) localStorage.removeItem("rrm:sim_offline")
         else localStorage.setItem("rrm:sim_offline", "1")
-      } catch {}
+      } catch { }
       if (next) {
         showToast("Connected Online", "Cloud sync active. Uploading pending records...", "success")
         setTimeout(() => syncAllPending(), 800)
@@ -1404,10 +1416,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             prev.map((s) =>
               s.id === record.id
                 ? {
-                    ...s,
-                    smsStatus: "skipped",
-                    data: { ...(s.data || {}), smsStatus: "skipped" },
-                  }
+                  ...s,
+                  smsStatus: "skipped",
+                  data: { ...(s.data || {}), smsStatus: "skipped" },
+                }
                 : s
             )
           )
@@ -1419,19 +1431,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             prev.map((s) =>
               s.id === record.id
                 ? {
-                    ...s,
+                  ...s,
+                  smsStatus: "sent",
+                  smsSid: res.sid,
+                  smsSentAt: res.sentAt,
+                  smsError: undefined,
+                  data: {
+                    ...(s.data || {}),
                     smsStatus: "sent",
                     smsSid: res.sid,
                     smsSentAt: res.sentAt,
                     smsError: undefined,
-                    data: {
-                      ...(s.data || {}),
-                      smsStatus: "sent",
-                      smsSid: res.sid,
-                      smsSentAt: res.sentAt,
-                      smsError: undefined,
-                    },
-                  }
+                  },
+                }
                 : s
             )
           )
@@ -1444,15 +1456,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           prev.map((s) =>
             s.id === record.id
               ? {
-                  ...s,
+                ...s,
+                smsStatus: "failed",
+                smsError: errMsg,
+                data: {
+                  ...(s.data || {}),
                   smsStatus: "failed",
                   smsError: errMsg,
-                  data: {
-                    ...(s.data || {}),
-                    smsStatus: "failed",
-                    smsError: errMsg,
-                  },
-                }
+                },
+              }
               : s
           )
         )
@@ -1480,7 +1492,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     >,
     isDraft = false
   ): Promise<SubmissionRecord & { emailDispatched?: boolean }> => {
-    if(supervisor && !jobsites.some(j=>j.id===activeJob.id)) throw new Error("No assigned site")
+    if (supervisor && !jobsites.some(j => j.id === activeJob.id)) throw new Error("No assigned site")
     const actuallyOnline = isOnline && (typeof navigator === "undefined" || navigator.onLine)
     const newRecord: SubmissionRecord = {
       ...recordData,
@@ -1653,7 +1665,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const wasOffline = !lastNavOnline
       lastNavOnline = true
       if (wasOffline) {
-        try { localStorage.removeItem("rrm:sim_offline") } catch {}
+        try { localStorage.removeItem("rrm:sim_offline") } catch { }
         setIsOnline(true)
       }
     }
@@ -1986,12 +1998,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         brokerEmail,
         jobsites,
         activeJob,
-        setActiveJobId: supervisor ? id=>{ if(jobsites.some(j=>j.id===id)){setActiveCrewIds([]);setActiveJobId(id)} } : setActiveJobId,
+        setActiveJobId: supervisor ? id => { if (jobsites.some(j => j.id === id)) { setActiveCrewIds([]); setActiveJobId(id) } } : setActiveJobId,
         saveJobsite,
         isJobSheetOpen,
         setIsJobSheetOpen,
-        crew: supervisor ? crew.filter(w=>w.jobSiteId===activeJob.id) : crew,
-        activeCrewIds: supervisor ? activeCrewIds.filter(id=>crew.some(w=>w.id===id && w.jobSiteId===activeJob.id)) : activeCrewIds,
+        crew: supervisor ? crew.filter(w => w.jobSiteId === activeJob.id) : crew,
+        activeCrewIds: supervisor ? activeCrewIds.filter(id => crew.some(w => w.id === id && w.jobSiteId === activeJob.id)) : activeCrewIds,
         setActiveCrewIds,
         toggleWorkerActive,
         repeatLastCrew,
@@ -2002,7 +2014,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         bulkAddWorkersToCrew,
         isOnline,
         toggleOnlineStatus,
-        submissions:supervisor ? submissions.filter(r=>r.jobSiteId===activeJob.id && (r.foremanEmail===foremanEmail || (r.syncStatus==="synced" && ["near_miss","daily_checklist","toolbox_talk","equipment_inspection"].includes(r.moduleType)))) : submissions,
+        submissions: supervisor ? submissions.filter(r => r.jobSiteId === activeJob.id && (r.foremanEmail === foremanEmail || (r.syncStatus === "synced" && ["near_miss", "daily_checklist", "toolbox_talk", "equipment_inspection"].includes(r.moduleType)))) : submissions,
         addSubmission,
         syncSingleItem,
         syncAllPending,
@@ -2010,7 +2022,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateSubmission,
         removeSubmission,
         pendingCount,
-        equipmentFleet: supervisor ? equipmentFleet.filter(e=>e.jobSiteId===activeJob.id) : equipmentFleet,
+        equipmentFleet: supervisor ? equipmentFleet.filter(e => e.jobSiteId === activeJob.id) : equipmentFleet,
         addEquipmentFleetItem,
         certifications,
         addCertificationRecord,
