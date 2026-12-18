@@ -84,12 +84,12 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
               <PhoneCall className="size-5.5 animate-pulse" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-black tracking-tight leading-tight">CALL 911 EMERGENCY</h3>
-              <p className="text-[11px] text-white/90 truncate mt-0.5">Police, Fire & Paramedic Dispatch</p>
+              <h3 className="text-base font-black tracking-tight leading-tight">{language === "es" ? "LLAMAR AL 911 EMERGENCIA" : "CALL 911 EMERGENCY"}</h3>
+              <p className="text-[11px] text-white/90 truncate mt-0.5">{language === "es" ? "Policía, Bomberos y Paramédicos" : "Police, Fire & Paramedic Dispatch"}</p>
             </div>
           </div>
           <Badge className="bg-white text-rose-700 font-extrabold border-0 text-[10.5px] px-2.5 py-1 shrink-0 shadow-2xs">
-            Immediate
+            {language === "es" ? "Inmediato" : "Immediate"}
           </Badge>
         </div>
       </a>
@@ -100,7 +100,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
           <div className="flex items-center gap-1.5 min-w-0">
             <MapPin className="size-3.5 text-rose-600 shrink-0" />
             <h4 className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 truncate">
-              Exact Address for 911 Dispatch:
+              {language === "es" ? "Dirección Exacta para Despacho 911:" : "Exact Address for 911 Dispatch:"}
             </h4>
           </div>
           <Button
@@ -113,12 +113,12 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
             {copiedAddress ? (
               <>
                 <Check className="size-3 text-emerald-600" />
-                <span className="text-emerald-700 font-bold">Copied</span>
+                <span className="text-emerald-700 font-bold">{language === "es" ? "Copiado" : "Copied"}</span>
               </>
             ) : (
               <>
                 <Copy className="size-3" />
-                <span>Copy</span>
+                <span>{language === "es" ? "Copiar" : "Copy"}</span>
               </>
             )}
           </Button>
@@ -146,11 +146,11 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
           <div className="flex items-center gap-1.5 min-w-0">
             <Hospital className="size-3.5 text-emerald-600 shrink-0" />
             <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">
-              Nearest Trauma Hospital
+              {language === "es" ? "Hospital de Trauma Más Cercano" : "Nearest Trauma Hospital"}
             </h4>
           </div>
           <Badge className="bg-emerald-500/15 text-emerald-800 border-emerald-500/30 text-[10px] font-bold px-2 py-0.5 shrink-0">
-            {activeJob.emergencyHospital?.distanceMiles ? `${activeJob.emergencyHospital.distanceMiles} Miles Away` : "Nearest Center"}
+            {activeJob.emergencyHospital?.distanceMiles ? `${activeJob.emergencyHospital.distanceMiles} ${language === "es" ? "Millas" : "Miles Away"}` : (language === "es" ? "Centro Más Cercano" : "Nearest Center")}
           </Badge>
         </div>
 
@@ -170,7 +170,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
               className="flex-1 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 transition-all"
             >
               <PhoneCall className="size-3.5" />
-              <span>Call: {activeJob.emergencyHospital?.phone || "(213) 977-2121"}</span>
+              <span>{language === "es" ? "Llamar:" : "Call:"} {activeJob.emergencyHospital?.phone || "(213) 977-2121"}</span>
             </a>
 
             <a
@@ -193,7 +193,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
         <div className="flex items-center gap-1.5">
           <Stethoscope className="size-3.5 text-primary shrink-0" />
           <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Occupational Urgent Care (Minor Injuries)
+            {language === "es" ? "Atención Urgente Ocupacional (Lesiones Menores)" : "Occupational Urgent Care (Minor Injuries)"}
           </h4>
         </div>
 
@@ -211,7 +211,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
               className="flex-1 h-8.5 px-3 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
             >
               <PhoneCall className="size-3.5" />
-              <span>Call Clinic: {activeJob.urgentCare.phone}</span>
+              <span>{language === "es" ? "Llamar Clínica:" : "Call Clinic:"} {activeJob.urgentCare.phone}</span>
             </a>
 
             <a
@@ -234,7 +234,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
         <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-400">
           <Flame className="size-4" />
           <h4 className="text-xs font-bold uppercase tracking-wider">
-            Emergency Muster & Assembly Station:
+            {language === "es" ? "Punto de Reunión de Emergencia:" : "Emergency Muster & Assembly Station:"}
           </h4>
         </div>
         <p className="p-3 rounded-2xl bg-card border border-amber-500/25 font-bold text-foreground text-xs leading-snug shadow-2xs">
@@ -247,7 +247,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
         <div className="flex items-center gap-1.5">
           <Radio className="size-3.5 text-primary shrink-0" />
           <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Site Safety & Leadership Hotlines
+            {language === "es" ? "Líneas de Seguridad y Liderazgo en Obra" : "Site Safety & Leadership Hotlines"}
           </h4>
         </div>
 
@@ -255,7 +255,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
           <div className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/30">
             <div>
               <span className="text-[10px] text-muted-foreground uppercase font-bold">
-                Jobsite Superintendent:
+                {language === "es" ? "Superintendente de Obra:" : "Jobsite Superintendent:"}
               </span>
               <p className="font-bold text-foreground text-xs">{activeJob.superintendent}</p>
             </div>
@@ -271,7 +271,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
           <div className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/30">
             <div>
               <span className="text-[10px] text-muted-foreground uppercase font-bold">
-                GC Safety Director ({activeJob.gcCompany}):
+                {language === "es" ? "Director de Seguridad GC" : "GC Safety Director"} ({activeJob.gcCompany}):
               </span>
               <p className="font-bold text-foreground text-xs">{activeJob.gcContact}</p>
             </div>
@@ -287,7 +287,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
           <div className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/30">
             <div>
               <span className="text-[10px] text-muted-foreground uppercase font-bold">
-                Utility Emergency Hotline (Gas/Power):
+                {language === "es" ? "Emergencia de Servicios (Gas/Luz):" : "Utility Emergency Hotline (Gas/Power):"}
               </span>
               <p className="font-bold text-foreground text-xs">{activeJob.utilityEmergency}</p>
             </div>
@@ -296,7 +296,7 @@ const fullText = `${activeJob.name}, ${activeJob.address}, ${activeJob.cityState
               className="h-8 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 font-bold flex items-center gap-1.5 transition-all"
             >
               <PhoneCall className="size-3" />
-              <span>Call Hotline</span>
+              <span>{language === "es" ? "Llamar Línea" : "Call Hotline"}</span>
             </a>
           </div>
         </div>

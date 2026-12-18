@@ -17,6 +17,13 @@ export function SignaturePad({
   foremanName,
 }: SignaturePadProps) {
   const appCtx = useOptionalApp()
+  const isEs = appCtx?.language === "es"
+  const resolvedLabel =
+    label !== "Sign above with your finger or stylus"
+      ? label
+      : isEs
+        ? "Firme arriba con su dedo o lápiz táctil"
+        : label
   const resolvedForemanName =
     foremanName?.trim() || appCtx?.foremanName?.trim() || "Field Foreman"
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
@@ -149,11 +156,11 @@ export function SignaturePad({
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5 font-medium">
           <PenTool className="size-3.5 text-primary" />
-          Digital Signature Pad
+          {isEs ? "Panel de Firma Digital" : "Digital Signature Pad"}
         </span>
         {hasDrawn && (
           <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-            <Check className="size-3" /> Captured
+            <Check className="size-3" /> {isEs ? "Capturada" : "Captured"}
           </span>
         )}
       </div>
@@ -180,7 +187,7 @@ export function SignaturePad({
       </div>
 
       <div className="flex flex-col gap-2 pt-0.5 sm:flex-row sm:items-center sm:justify-between text-xs">
-        <span className="text-[11px] text-muted-foreground leading-snug">{label}</span>
+        <span className="text-[11px] text-muted-foreground leading-snug">{resolvedLabel}</span>
         <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
           <Button
             type="button"
@@ -190,7 +197,7 @@ export function SignaturePad({
             className="h-8 px-2.5 rounded-xl border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 gap-1 text-[11px] font-bold shrink-0 cursor-pointer"
           >
             <PenTool className="size-3" />
-            Adopt Stylus Signature
+            {isEs ? "Usar Firma Guardada" : "Adopt Stylus Signature"}
           </Button>
           <Button
             type="button"
@@ -200,7 +207,7 @@ export function SignaturePad({
             className="h-8 px-2.5 rounded-xl border-border/80 bg-background text-foreground/85 hover:text-destructive hover:border-destructive/40 hover:bg-destructive/5 gap-1 text-[11px] font-semibold shrink-0 cursor-pointer"
           >
             <RotateCcw className="size-3" />
-            Clear
+            {isEs ? "Limpiar" : "Clear"}
           </Button>
         </div>
       </div>

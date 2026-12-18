@@ -163,7 +163,7 @@ export function MyJobsitesModule() {
                             : "bg-amber-500/15 text-amber-700"
                         }`}
                       >
-                        Setup: {activeSetupStats.completed}/{activeSetupStats.total} Ready
+                        {language === "es" ? `Configuración: ${activeSetupStats.completed}/${activeSetupStats.total} Listo` : `Setup: ${activeSetupStats.completed}/${activeSetupStats.total} Ready`}
                       </span>
                     )}
                   </div>
@@ -181,7 +181,7 @@ export function MyJobsitesModule() {
                 {isActive && (
                   <Badge className="bg-emerald-600 text-white text-[9.5px] font-bold shrink-0 gap-1">
                     <CheckCircle2 className="size-3" />
-                    <span>Active</span>
+                    <span>{language === "es" ? "Activo" : "Active"}</span>
                   </Badge>
                 )}
               </div>
@@ -200,7 +200,7 @@ export function MyJobsitesModule() {
                           className="text-primary font-bold inline-flex items-center gap-1 shrink-0"
                         >
                           <Phone className="size-3" />
-                          <span>Call</span>
+                          <span>{language === "es" ? "Llamar" : "Call"}</span>
                         </a>
                       )}
                     </div>
@@ -218,7 +218,7 @@ export function MyJobsitesModule() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                     <Stethoscope className="size-3.5 text-primary shrink-0" />
-                    <span>Occupational Clinic</span>
+                    <span>{language === "es" ? "Clínica Ocupacional" : "Occupational Clinic"}</span>
                   </span>
                   {canManageClinic && editingClinicSiteId !== site.id && (
                     <button
@@ -227,7 +227,7 @@ export function MyJobsitesModule() {
                       className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline cursor-pointer"
                     >
                       <Pencil className="size-3" />
-                      <span>{site.urgentCare?.name ? "Edit Clinic" : "Set Clinic"}</span>
+                      <span>{site.urgentCare?.name ? (language === "es" ? "Editar Clínica" : "Edit Clinic") : (language === "es" ? "Configurar Clínica" : "Set Clinic")}</span>
                     </button>
                   )}
                 </div>
@@ -260,7 +260,7 @@ export function MyJobsitesModule() {
                         onClick={() => void handleSaveClinic(site)}
                         className="flex-1 h-8 rounded-xl text-xs font-bold cursor-pointer"
                       >
-                        {isSavingClinic ? "Saving..." : "Save Clinic"}
+                        {isSavingClinic ? (language === "es" ? "Guardando..." : "Saving...") : (language === "es" ? "Guardar Clínica" : "Save Clinic")}
                       </Button>
                       <Button
                         type="button"
@@ -270,7 +270,7 @@ export function MyJobsitesModule() {
                         onClick={() => setEditingClinicSiteId(null)}
                         className="h-8 rounded-xl text-xs font-bold cursor-pointer"
                       >
-                        Cancel
+                        {language === "es" ? "Cancelar" : "Cancel"}
                       </Button>
                     </div>
                   </div>
@@ -286,7 +286,9 @@ export function MyJobsitesModule() {
                   </div>
                 ) : (
                   <p className="text-[11px] text-muted-foreground pl-5">
-                    Not designated yet{canManageClinic ? " — tap Set Clinic to configure." : "."}
+                    {language === "es"
+                      ? `Sin asignar aún${canManageClinic ? " — toca Configurar Clínica." : "."}`
+                      : `Not designated yet${canManageClinic ? " — tap Set Clinic to configure." : "."}`}
                   </p>
                 )}
               </div>
@@ -322,7 +324,7 @@ export function MyJobsitesModule() {
                     className="flex-1 h-9 rounded-xl text-xs font-bold gap-1.5 border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
                   >
                     <ClipboardCheck className="size-3.5" />
-                    <span>Pre-Work Setup</span>
+                    <span>{language === "es" ? "Configuración Previa" : "Pre-Work Setup"}</span>
                   </Button>
                 )}
               </div>

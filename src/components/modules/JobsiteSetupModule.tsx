@@ -443,7 +443,7 @@ export function JobsiteSetupModule() {
                       : "bg-emerald-500/20 text-emerald-700"
                 }`}
               >
-                {remaining > 0 ? `${remaining} Due` : "Ready"}
+                {remaining > 0 ? `${remaining} ${language === "es" ? "Pend." : "Due"}` : (language === "es" ? "Listo" : "Ready")}
               </span>
             </button>
           )
@@ -464,12 +464,12 @@ export function JobsiteSetupModule() {
               }`}
             >
               {activeOutstanding === 0 && activeProgress.total > 0
-                ? "Pre-Work Cleared"
-                : `${activeOutstanding} Due Before Work`}
+                ? (language === "es" ? "Pre-Inicio Listo" : "Pre-Work Cleared")
+                : `${activeOutstanding} ${language === "es" ? "Pendientes Antes de Obra" : "Due Before Work"}`}
             </Badge>
           </div>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            {activeProgress.completed}/{activeProgress.total} setup items completed
+            {activeProgress.completed}/{activeProgress.total} {language === "es" ? "puntos de configuración completados" : "setup items completed"}
           </p>
         </div>
 
@@ -483,7 +483,9 @@ export function JobsiteSetupModule() {
           >
             <Play className="size-3" />
             <span>
-              {activeTradeAssignment?.isActiveToday ? "Active Today" : "Mark Active Today"}
+              {activeTradeAssignment?.isActiveToday
+                ? (language === "es" ? "Activo Hoy" : "Active Today")
+                : (language === "es" ? "Marcar Activo Hoy" : "Mark Active Today")}
             </span>
           </Button>
 
@@ -496,7 +498,7 @@ export function JobsiteSetupModule() {
               className="text-[11px] font-bold gap-1 h-8 border-violet-500/40 text-violet-700 hover:bg-violet-500/10 cursor-pointer"
             >
               <RotateCcw className="size-3" />
-              <span>Report Site Change</span>
+              <span>{language === "es" ? "Reportar Cambio en Obra" : "Report Site Change"}</span>
             </Button>
           )}
         </div>
@@ -584,12 +586,12 @@ export function JobsiteSetupModule() {
                     }`}
                   >
                     {isCompleted
-                      ? "Verified"
+                      ? (language === "es" ? "Verificado" : "Verified")
                       : isRenewalDue
-                        ? "Renewal Due"
+                        ? (language === "es" ? "Renovación Pendiente" : "Renewal Due")
                         : isReopened
-                          ? "Revisited"
-                          : "Due Pre-Work"}
+                          ? (language === "es" ? "Revisado" : "Revisited")
+                          : (language === "es" ? "Pendiente Pre-Inicio" : "Due Pre-Work")}
                   </Badge>
                 </div>
 
@@ -675,7 +677,7 @@ export function JobsiteSetupModule() {
                     >
                       <CheckCircle2 className="size-3.5" />
                       <span>
-                        {busyItemId === template.id ? "Saving..." : "Verify & Complete"}
+                        {busyItemId === template.id ? (language === "es" ? "Guardando..." : "Saving...") : (language === "es" ? "Verificar y Completar" : "Verify & Complete")}
                       </span>
                     </Button>
                   ) : (
@@ -687,7 +689,7 @@ export function JobsiteSetupModule() {
                       className="text-[11px] font-bold gap-1 h-7.5 cursor-pointer"
                     >
                       <RefreshCw className="size-3" />
-                      <span>Revisit Item</span>
+                      <span>{language === "es" ? "Revisar Elemento" : "Revisit Item"}</span>
                     </Button>
                   )}
                 </div>
@@ -723,17 +725,19 @@ export function JobsiteSetupModule() {
         <SheetHeader className="mb-3">
           <SheetTitle className="text-base font-black text-foreground flex items-center gap-2">
             <RotateCcw className="size-4 text-violet-600" />
-            <span>Revisit Setup Items ({activeTrade})</span>
+            <span>{language === "es" ? `Revisar Puntos (${activeTrade})` : `Revisit Setup Items (${activeTrade})`}</span>
           </SheetTitle>
           <SheetDescription className="text-xs text-muted-foreground">
-            Reopen affected pre-work setup checks when work area, phase, crew, equipment, or site conditions change.
+            {language === "es"
+              ? "Reabrir verificaciones previas al trabajo cuando cambien el área, fase, cuadrilla, equipo o condiciones."
+              : "Reopen affected pre-work setup checks when work area, phase, crew, equipment, or site conditions change."}
           </SheetDescription>
         </SheetHeader>
 
         <div className="space-y-3 pb-3 max-h-[70vh] overflow-y-auto">
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-foreground block">
-              What Changed on Site?
+              {language === "es" ? "¿Qué Cambió en Obra?" : "What Changed on Site?"}
             </label>
             <select
               value={reopenReason}
@@ -816,7 +820,7 @@ export function JobsiteSetupModule() {
               onClick={() => setIsRevisitSheetOpen(false)}
               className="flex-1 h-10 rounded-xl text-xs font-bold cursor-pointer"
             >
-              Cancel
+              {language === "es" ? "Cancelar" : "Cancel"}
             </Button>
             <Button
               type="button"
@@ -827,8 +831,8 @@ export function JobsiteSetupModule() {
               <Clock className="size-3.5" />
               <span>
                 {isReopening
-                  ? "Reopening..."
-                  : `Reopen (${reopenSelectedIds.length}) for Verification`}
+                  ? (language === "es" ? "Reabriendo..." : "Reopening...")
+                  : (language === "es" ? `Reabrir (${reopenSelectedIds.length})` : `Reopen (${reopenSelectedIds.length}) for Verification`)}
               </span>
             </Button>
           </div>

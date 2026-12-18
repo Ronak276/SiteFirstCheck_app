@@ -724,7 +724,7 @@ export function SubcontractorCOIModule() {
             isBoss ? "border-primary/30 text-primary" : "border-indigo-500/30 text-indigo-700"
           }`}
         >
-          {isBoss ? "Office Staff Mode" : "Field Superintendent"}
+          {isBoss ? (language === "es" ? "Modo Oficina" : "Office Staff Mode") : (language === "es" ? "Superintendente de Obra" : "Field Superintendent")}
         </Badge>
       </div>
 
@@ -740,12 +740,14 @@ export function SubcontractorCOIModule() {
                 {language === "es" ? "COI de Subcontratista" : "Subcontractor COI"}
               </h2>
               <Badge variant="outline" className="text-[9.5px] text-indigo-700 border-indigo-500/30 bg-indigo-500/5 shrink-0 font-bold">
-                Sub Compliance
+                {language === "es" ? "Cumplimiento Sub." : "Sub Compliance"}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
               {isBoss
-                ? "Upload subcontractor COIs, track expiration dates, and receive renewal alerts."
+                ? (language === "es"
+                  ? "Sube COIs de subcontratistas, controla vencimientos y recibe alertas de renovación."
+                  : "Upload subcontractor COIs, track expiration dates, and receive renewal alerts.")
                 : language === "es"
                   ? "Marque qué subcontratistas están en obra y verifique si tienen un COI vigente registrado."
                   : "Mark subcontractors on site and verify whether a current COI is on file."}
@@ -766,7 +768,7 @@ export function SubcontractorCOIModule() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            COI Vault ({vaultRecords.length})
+            {language === "es" ? `Bóveda COI (${vaultRecords.length})` : `COI Vault (${vaultRecords.length})`}
           </button>
           <button
             type="button"
@@ -777,7 +779,7 @@ export function SubcontractorCOIModule() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            {editingSubmissionId ? "Renew COI" : "Upload COI"}
+            {editingSubmissionId ? (language === "es" ? "Renovar COI" : "Renew COI") : (language === "es" ? "Subir COI" : "Upload COI")}
           </button>
           <button
             type="button"
@@ -788,7 +790,7 @@ export function SubcontractorCOIModule() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Request COI
+            {language === "es" ? "Solicitar COI" : "Request COI"}
           </button>
         </div>
       ) : (
@@ -802,7 +804,7 @@ export function SubcontractorCOIModule() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            On-Site Subs ({foremanSiteStats.onSite})
+            {language === "es" ? `En Obra (${foremanSiteStats.onSite})` : `On-Site Subs (${foremanSiteStats.onSite})`}
           </button>
           <button
             type="button"
@@ -1253,7 +1255,7 @@ export function SubcontractorCOIModule() {
                 1
               </span>
               <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Subcontractor Entity & Contact
+                {language === "es" ? "Entidad y Contacto del Subcontratista" : "Subcontractor Entity & Contact"}
               </h3>
             </div>
 
@@ -1261,7 +1263,7 @@ export function SubcontractorCOIModule() {
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
                   <Building className="size-3 text-muted-foreground" />
-                  <span>Subcontractor Business Legal Name:</span>
+                  <span>{language === "es" ? "Nombre Legal del Subcontratista:" : "Subcontractor Business Legal Name:"}</span>
                 </label>
                 <Input
                   value={subName}
@@ -1286,7 +1288,7 @@ export function SubcontractorCOIModule() {
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
                     <User className="size-3 text-muted-foreground" />
-                    <span>Contact Person:</span>
+                    <span>{language === "es" ? "Persona de Contacto:" : "Contact Person:"}</span>
                   </label>
                   <Input
                     value={subContact}
@@ -1309,7 +1311,7 @@ export function SubcontractorCOIModule() {
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
                     <Wrench className="size-3 text-muted-foreground" />
-                    <span>Trade / Scope of Work:</span>
+                    <span>{language === "es" ? "Oficio / Alcance de Trabajo:" : "Trade / Scope of Work:"}</span>
                   </label>
                   <Input
                     value={trade}
@@ -1324,7 +1326,7 @@ export function SubcontractorCOIModule() {
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
                     <Mail className="size-3 text-muted-foreground" />
-                    <span>Subcontractor Email:</span>
+                    <span>{language === "es" ? "Correo del Subcontratista:" : "Subcontractor Email:"}</span>
                   </label>
                   <Input
                     type="email"
@@ -1347,7 +1349,7 @@ export function SubcontractorCOIModule() {
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
                     <PhoneCall className="size-3 text-muted-foreground" />
-                    <span>Phone Number:</span>
+                    <span>{language === "es" ? "Teléfono:" : "Phone Number:"}</span>
                   </label>
                   <Input
                     type="tel"

@@ -200,14 +200,14 @@ export function LossControlModule() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              Audit Date, Time & Site Scope
+              {language === "es" ? "Fecha, Hora y Alcance de Auditoría" : "Audit Date, Time & Site Scope"}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-0 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Preferred Visit Date:
+                  {language === "es" ? "Fecha Preferida:" : "Preferred Visit Date:"}
                 </label>
                 <Input
                   type="date"
@@ -229,7 +229,7 @@ export function LossControlModule() {
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Preferred Time Window:
+                  {language === "es" ? "Horario Preferido:" : "Preferred Time Window:"}
                 </label>
                 <Input
                   value={preferredTime}
@@ -252,7 +252,7 @@ export function LossControlModule() {
 
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Audit Focus / Specific Concern:
+                {language === "es" ? "Enfoque de Auditoría / Preocupación Específica:" : "Audit Focus / Specific Concern:"}
               </label>
               <Input
                 value={focusArea}
@@ -263,7 +263,7 @@ export function LossControlModule() {
                 }}
                 aria-invalid={Boolean(focusAreaError)}
                 className={`text-xs ${focusAreaError ? "border-destructive focus-visible:ring-destructive" : ""}`}
-                placeholder="e.g. Scaffolding, Trenching, Crane Rigging"
+                placeholder={language === "es" ? "Ej. Andamios, Zanjas, Izaje con Grúa" : "e.g. Scaffolding, Trenching, Crane Rigging"}
               />
               {focusAreaError && (
                 <p className="text-[11px] font-medium text-destructive mt-1">
@@ -274,7 +274,7 @@ export function LossControlModule() {
 
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Current Jobsite Activity / Scope:
+                {language === "es" ? "Actividad Actual de Obra / Alcance:" : "Current Jobsite Activity / Scope:"}
               </label>
               <Textarea
                 value={jobScope}
@@ -285,7 +285,7 @@ export function LossControlModule() {
                 }}
                 aria-invalid={Boolean(jobScopeError)}
                 className={`text-xs ${jobScopeError ? "border-destructive focus-visible:ring-destructive" : ""}`}
-                placeholder="e.g. Level 4 concrete slab placement, rebar tying, and post-tension install"
+                placeholder={language === "es" ? "Ej. Colado de losa nivel 4, armado de varilla y postensado" : "e.g. Level 4 concrete slab placement, rebar tying, and post-tension install"}
                 rows={3}
               />
               {jobScopeError && (
@@ -297,7 +297,7 @@ export function LossControlModule() {
 
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Site Contact to Accompany Inspector:
+                {language === "es" ? "Contacto en Obra para Acompañar al Inspector:" : "Site Contact to Accompany Inspector:"}
               </label>
               <Input
                 value={attendeeName}
@@ -327,7 +327,7 @@ export function LossControlModule() {
             className="w-full text-xs font-bold gap-2 shadow-lg h-11"
           >
             <Send className="size-4" />
-            Route Loss Control Audit Request
+            {language === "es" ? "Enviar Solicitud de Auditoría" : "Route Loss Control Audit Request"}
           </Button>
         </div>
       </div>

@@ -36,7 +36,8 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const { activeJob, foremanName, showToast, bossEmail } = useApp()
+  const { activeJob, foremanName, showToast, bossEmail, language } = useApp()
+  const isEs = language === "es"
 
   // Form State
   const [holderName, setHolderName] = useState(activeJob?.gcCompany || "")
@@ -174,14 +175,14 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-foreground">
-                  Customer COI Request
+                  {isEs ? "Solicitud de Certificado COI" : "Customer COI Request"}
                 </h3>
                 <Badge variant="outline" className="text-[9.5px] font-mono border-primary/30 text-primary">
                   ACORD 25
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Issue certificate of insurance for General Contractor / Client
+                {isEs ? "Emitir certificado de seguro para Contratista General / Cliente" : "Issue certificate of insurance for General Contractor / Client"}
               </p>
             </div>
           </div>
@@ -204,7 +205,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            New Outgoing Request
+            {isEs ? "Nueva Solicitud Saliente" : "New Outgoing Request"}
           </button>
           <button
             type="button"
@@ -218,7 +219,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Site Certificates
+            {isEs ? "Certificados de Obra" : "Site Certificates"}
           </button>
         </div>
 
@@ -235,13 +236,13 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Requester: <span className="font-semibold text-foreground">{foremanName} (Foreman)</span>
+                {isEs ? "Solicitante:" : "Requester:"} <span className="font-semibold text-foreground">{foremanName} ({isEs ? "Capataz" : "Foreman"})</span>
               </p>
             </div>
 
             {/* Urgency Selector */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground">Urgency Level</label>
+              <label className="text-xs font-bold text-foreground">{isEs ? "Nivel de Urgencia" : "Urgency Level"}</label>
               <div className="grid grid-cols-2 gap-2">
                 <div
                   onClick={() => setUrgency("normal")}
@@ -253,8 +254,8 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
                 >
                   <Clock className="size-3.5 text-primary" />
                   <div>
-                    <div>Standard</div>
-                    <div className="text-[10px] font-normal opacity-70">24-48h Turnaround</div>
+                    <div>{isEs ? "Estándar" : "Standard"}</div>
+                    <div className="text-[10px] font-normal opacity-70">{isEs ? "Plazo 24-48h" : "24-48h Turnaround"}</div>
                   </div>
                 </div>
 
@@ -268,8 +269,8 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
                 >
                   <AlertTriangle className="size-3.5 text-red-600" />
                   <div>
-                    <div>🚨 Crew Stopped</div>
-                    <div className="text-[10px] font-normal opacity-70">Urgent 2h Priority</div>
+                    <div>{isEs ? "🚨 Cuadrilla Detenida" : "🚨 Crew Stopped"}</div>
+                    <div className="text-[10px] font-normal opacity-70">{isEs ? "Prioridad Urgente 2h" : "Urgent 2h Priority"}</div>
                   </div>
                 </div>
               </div>
@@ -279,7 +280,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
             <div className="space-y-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-foreground flex items-center gap-1">
-                  Certificate Holder (Company / GC Name) *
+                  {isEs ? "Titular del Certificado (Empresa / Contratista) *" : "Certificate Holder (Company / GC Name) *"}
                 </label>
                 <Input
                   required
@@ -303,7 +304,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                  <MapPin className="size-3 text-muted-foreground" /> Holder Mailing Address
+                  <MapPin className="size-3 text-muted-foreground" /> {isEs ? "Dirección Postal del Titular" : "Holder Mailing Address"}
                 </label>
                 <Input
                   placeholder="e.g. 200 S Flower St, Suite 1400, Los Angeles, CA 90012"
@@ -316,7 +317,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-foreground">
-                    Attention Person
+                    {isEs ? "Persona de Atención" : "Attention Person"}
                   </label>
                   <Input
                     placeholder="e.g. Mark Miller, PM"
@@ -327,7 +328,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-foreground flex items-center gap-1">
-                    <Mail className="size-3 text-primary" /> Delivery Email *
+                    <Mail className="size-3 text-primary" /> {isEs ? "Correo de Entrega *" : "Delivery Email *"}
                   </label>
                   <Input
                     required
@@ -344,7 +345,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
             {/* CC List */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Users className="size-3 text-muted-foreground" /> CC Recipients (Will also receive certificate)
+                <Users className="size-3 text-muted-foreground" /> {isEs ? "Destinatarios CC" : "CC Recipients (Will also receive certificate)"}
               </label>
               <div className="flex gap-2">
                 <Input
@@ -367,7 +368,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
                   onClick={handleAddCc}
                   className="h-8 text-xs gap-1"
                 >
-                  <Plus className="size-3" /> Add
+                  <Plus className="size-3" /> {isEs ? "Agregar" : "Add"}
                 </Button>
               </div>
 
@@ -395,7 +396,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
             {/* Coverage Checkboxes */}
             <div className="space-y-2 p-3 rounded-2xl border border-border/80 bg-muted/20">
               <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <ShieldCheck className="size-3.5 text-primary" /> Required Coverages ($1M/$2M/$5M Standard)
+                <ShieldCheck className="size-3.5 text-primary" /> {isEs ? "Coberturas Requeridas ($1M/$2M/$5M)" : "Required Coverages ($1M/$2M/$5M Standard)"}
               </span>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -489,7 +490,7 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
             {/* Submit Bar */}
             <div className="pt-2 flex items-center justify-end gap-2 border-t border-border/60">
               <Button type="button" variant="outline" size="sm" onClick={onClose} className="text-xs">
-                Cancel
+                {isEs ? "Cancelar" : "Cancel"}
               </Button>
               <Button
                 type="submit"
@@ -500,12 +501,12 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" />
-                    Transmitting...
+                    {isEs ? "Enviando..." : "Transmitting..."}
                   </>
                 ) : (
                   <>
                     <Send className="size-3.5" />
-                    Transmit to Underwriter Queue
+                    {isEs ? "Enviar Solicitud de COI" : "Transmit to Underwriter Queue"}
                   </>
                 )}
               </Button>
@@ -522,9 +523,9 @@ export const CustomerCOIModal: React.FC<CustomerCOIModalProps> = ({
             ) : historyList.length === 0 ? (
               <div className="p-8 text-center space-y-2 border border-dashed rounded-2xl border-border">
                 <FileText className="size-8 mx-auto text-muted-foreground opacity-50" />
-                <p className="text-xs font-bold text-foreground">No COI Requests for this Site</p>
+                <p className="text-xs font-bold text-foreground">{isEs ? "Sin Solicitudes COI en esta Obra" : "No COI Requests for this Site"}</p>
                 <p className="text-[11px] text-muted-foreground">
-                  Tap "New Outgoing Request" above to request an ACORD 25 certificate.
+                  {isEs ? 'Toca "Nueva Solicitud Saliente" arriba para solicitar un certificado ACORD 25.' : 'Tap "New Outgoing Request" above to request an ACORD 25 certificate.'}
                 </p>
               </div>
             ) : (

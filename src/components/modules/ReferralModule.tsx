@@ -75,7 +75,7 @@ export function ReferralModule() {
                 {language === "es" ? "Recomendar Empresa" : "Refer a Company"}
               </h2>
               <Badge variant="warning" className="text-[9.5px] font-bold shrink-0">
-                12 High-Vis Shirts
+                {language === "es" ? "12 Camisetas High-Vis" : "12 High-Vis Shirts"}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed">
@@ -90,13 +90,13 @@ export function ReferralModule() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">
-              Contractor Lead Information
+              {language === "es" ? "Información del Contratista Referido" : "Contractor Lead Information"}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-0 text-xs">
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Company Name:
+                {language === "es" ? "Nombre de la Empresa:" : "Company Name:"}
               </label>
               <Input
                 value={refCompany}
@@ -109,7 +109,7 @@ export function ReferralModule() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Contact Person / Owner:
+                  {language === "es" ? "Contacto / Dueño:" : "Contact Person / Owner:"}
                 </label>
                 <Input
                   value={refContact}
@@ -120,7 +120,7 @@ export function ReferralModule() {
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Primary Trade:
+                  {language === "es" ? "Oficio Principal:" : "Primary Trade:"}
                 </label>
                 <Input
                   value={refTrade}
@@ -134,7 +134,7 @@ export function ReferralModule() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Phone Number:
+                  {language === "es" ? "Teléfono:" : "Phone Number:"}
                 </label>
                 <Input
                   value={refPhone}
@@ -145,7 +145,7 @@ export function ReferralModule() {
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Email Address:
+                  {language === "es" ? "Correo Electrónico:" : "Email Address:"}
                 </label>
                 <Input
                   type="email"
@@ -159,7 +159,7 @@ export function ReferralModule() {
 
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Your Crew T-Shirt Size Breakdown for Reward Box:
+                {language === "es" ? "Tallas de Camiseta para tu Cuadrilla:" : "Your Crew T-Shirt Size Breakdown for Reward Box:"}
               </label>
               <Input
                 value={shirtSizes}
@@ -171,7 +171,7 @@ export function ReferralModule() {
 
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                Notes / Introduction Details:
+                {language === "es" ? "Notas / Detalles de Presentación:" : "Notes / Introduction Details:"}
               </label>
               <Textarea
                 value={notes}
@@ -191,7 +191,7 @@ export function ReferralModule() {
             className="w-full text-xs font-bold gap-2 shadow-lg h-11"
           >
             <Send className="size-4" />
-            Submit Referral & Claim Crew Reward Box
+            {language === "es" ? "Enviar Referencia y Reclamar Camisetas" : "Submit Referral & Claim Crew Reward Box"}
           </Button>
         </div>
       </div>

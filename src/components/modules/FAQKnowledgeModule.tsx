@@ -1,4 +1,4 @@
-﻿import * as React from "react"
+import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -53,7 +53,7 @@ export function FAQKnowledgeModule() {
     setExpandedId((prev) => (prev === id ? null : id))
   }
 
-  const roleTitle = role === "superintendent" ? "Superintendent" : role === "boss" ? "Boss / Owner View" : role === "super_admin" ? "Admin View" : "Foreman Field View"
+  const roleTitle = role === "superintendent" ? (language === "es" ? "Superintendente" : "Superintendent") : role === "boss" ? (language === "es" ? "Vista Jefe / Dueño" : "Boss / Owner View") : role === "super_admin" ? (language === "es" ? "Vista Admin" : "Admin View") : (language === "es" ? "Vista Capataz" : "Foreman Field View")
 
   return (
     <div className="px-4 py-4 space-y-4 animate-in fade-in duration-200 w-full max-w-full overflow-hidden pb-12">

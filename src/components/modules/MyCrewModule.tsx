@@ -179,7 +179,7 @@ export function MyCrewModule() {
                         : "border-border text-muted-foreground"
                     }`}
                   >
-                    {worker.active !== false ? "Active" : "Inactive"}
+                    {worker.active !== false ? (language === "es" ? "Activo" : "Active") : (language === "es" ? "Inactivo" : "Inactive")}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground truncate">

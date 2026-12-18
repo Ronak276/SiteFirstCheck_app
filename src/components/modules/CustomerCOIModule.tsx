@@ -212,7 +212,7 @@ export function CustomerCOIModule() {
           className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer py-1"
         >
           <ArrowLeft className="size-4" />
-          <span>Back</span>
+          <span>{language === "es" ? "Volver" : "Back"}</span>
         </button>
         <span className="text-[11px] font-mono text-muted-foreground tracking-wider uppercase font-semibold">
           MOD-COI-01
@@ -228,7 +228,7 @@ export function CustomerCOIModule() {
                 ACORD 25
               </span>
               <span className="text-[11px] text-muted-foreground font-semibold">
-                Insurance Compliance
+                {language === "es" ? "Cumplimiento de Seguros" : "Insurance Compliance"}
               </span>
             </div>
             <h2 className="text-base font-black text-foreground tracking-tight leading-snug">
@@ -258,7 +258,7 @@ export function CustomerCOIModule() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Live Monitor ({history.length})
+            {language === "es" ? `Monitor en Vivo (${history.length})` : `Live Monitor (${history.length})`}
           </button>
           <button
             type="button"
@@ -272,7 +272,7 @@ export function CustomerCOIModule() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            + Create Request
+            {language === "es" ? "+ Crear Solicitud" : "+ Create Request"}
           </button>
         </div>
       ) : (
@@ -289,7 +289,7 @@ export function CustomerCOIModule() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Submit Request
+            {language === "es" ? "Enviar Solicitud" : "Submit Request"}
           </button>
           <button
             type="button"
@@ -300,7 +300,7 @@ export function CustomerCOIModule() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Site Status ({history.length})
+            {language === "es" ? `Estado de Obra (${history.length})` : `Site Status (${history.length})`}
           </button>
         </div>
       )}
@@ -390,7 +390,7 @@ export function CustomerCOIModule() {
 
           {/* Urgency Selector */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-foreground">Turnaround Priority</label>
+            <label className="text-xs font-bold text-foreground">{language === "es" ? "Prioridad de Respuesta" : "Turnaround Priority"}</label>
             <div className="grid grid-cols-2 gap-2">
               <div
                 onClick={() => setUrgency("normal")}
@@ -402,7 +402,7 @@ export function CustomerCOIModule() {
               >
                 <Clock className="size-4 text-primary shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <div className="leading-snug">Standard Request</div>
+                  <div className="leading-snug">{language === "es" ? "Solicitud Estándar" : "Standard Request"}</div>
                   <div className="text-[10px] font-normal opacity-70 mt-0.5">
                     {language === "es" ? "Plazo objetivo: dentro de 24 horas" : "Target turnaround within 24 hours"}
                   </div>
@@ -419,8 +419,8 @@ export function CustomerCOIModule() {
               >
                 <AlertTriangle className="size-4 text-red-600 shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <div className="leading-snug">Crew Stopped on Site</div>
-                  <div className="text-[10px] font-normal opacity-70 mt-0.5">Priority review requested</div>
+                  <div className="leading-snug">{language === "es" ? "Cuadrilla Detenida en Obra" : "Crew Stopped on Site"}</div>
+                  <div className="text-[10px] font-normal opacity-70 mt-0.5">{language === "es" ? "Revisión prioritaria solicitada" : "Priority review requested"}</div>
                 </div>
               </div>
             </div>
@@ -430,14 +430,14 @@ export function CustomerCOIModule() {
           <div className="rounded-2xl border border-border bg-card p-3.5 sm:p-4 space-y-3 shadow-2xs">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
               <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <FileCheck2 className="size-4 text-primary shrink-0" /> Certificate Holder Details
+                <FileCheck2 className="size-4 text-primary shrink-0" /> {language === "es" ? "Detalles del Titular del Certificado" : "Certificate Holder Details"}
               </span>
               <InvisibleAIPill label="Contract Extracted" confidence="100%" />
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">
-                Client / General Contractor Legal Name *
+                {language === "es" ? "Nombre Legal del Cliente / Contratista General *" : "Client / General Contractor Legal Name *"}
               </label>
               <Input
                 value={holderName}
@@ -460,7 +460,7 @@ export function CustomerCOIModule() {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                <MapPin className="size-3 text-muted-foreground shrink-0" /> Holder Official Mailing Address
+                <MapPin className="size-3 text-muted-foreground shrink-0" /> {language === "es" ? "Dirección Postal Oficial del Titular" : "Holder Official Mailing Address"}
               </label>
               <Input
                 value={holderAddress}
@@ -474,7 +474,7 @@ export function CustomerCOIModule() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">
-                  Attention Person
+                  {language === "es" ? "Persona de Atención" : "Attention Person"}
                 </label>
                 <Input
                   value={holderContactName}
@@ -487,7 +487,7 @@ export function CustomerCOIModule() {
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-foreground flex items-center gap-1">
-                  <Mail className="size-3 text-primary shrink-0" /> Requested Certificate Delivery Email *
+                  <Mail className="size-3 text-primary shrink-0" /> {language === "es" ? "Correo Solicitado de Entrega *" : "Requested Certificate Delivery Email *"}
                 </label>
                 <Input
                   type="email"
@@ -655,7 +655,7 @@ export function CustomerCOIModule() {
 
             <div className="space-y-1.5 pt-1">
               <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-                <label>Special Contract Wording or Instructions</label>
+                <label>{language === "es" ? "Texto Especial de Contrato o Instrucciones" : "Special Contract Wording or Instructions"}</label>
                 <span className="text-[10px] text-muted-foreground font-mono">{specialWording.length}/600</span>
               </div>
               <Textarea
@@ -685,12 +685,12 @@ export function CustomerCOIModule() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  <span>Routing to Service Inbox...</span>
+                  <span>{language === "es" ? "Enviando al Buzón de Servicio..." : "Routing to Service Inbox..."}</span>
                 </>
               ) : (
                 <>
                   <Send className="size-4" />
-                  <span>Route Request to Service Inbox</span>
+                  <span>{language === "es" ? "Enviar Solicitud al Buzón de Servicio" : "Route Request to Service Inbox"}</span>
                 </>
               )}
             </Button>
@@ -741,9 +741,11 @@ export function CustomerCOIModule() {
           ) : history.length === 0 ? (
             <div className="p-8 text-center space-y-2 border border-dashed rounded-3xl border-border">
               <FileText className="size-8 mx-auto text-muted-foreground opacity-50" />
-              <p className="text-xs font-bold text-foreground">No COI Requests Recorded Yet</p>
+              <p className="text-xs font-bold text-foreground">{language === "es" ? "Sin Solicitudes COI Registradas" : "No COI Requests Recorded Yet"}</p>
               <p className="text-[11px] text-muted-foreground">
-                Tap "New Outgoing Request" above to request an ACORD 25 certificate for this jobsite.
+                {language === "es"
+                  ? 'Toca "Enviar Solicitud" arriba para pedir un certificado ACORD 25 para esta obra.'
+                  : 'Tap "New Outgoing Request" above to request an ACORD 25 certificate for this jobsite.'}
               </p>
             </div>
           ) : (

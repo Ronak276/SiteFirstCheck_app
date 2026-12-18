@@ -62,7 +62,7 @@ export function CompanyContactsModule() {
           <div className="p-3 rounded-2xl bg-muted/30 border border-border/60 flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="font-bold text-foreground truncate">{companyName}</p>
-              <p className="text-[11px] text-muted-foreground truncate">Management / Office: {bossEmail}</p>
+              <p className="text-[11px] text-muted-foreground truncate">{language === "es" ? "Gerencia / Oficina:" : "Management / Office:"} {bossEmail}</p>
             </div>
             <a
               href={`mailto:${bossEmail}`}
@@ -76,7 +76,7 @@ export function CompanyContactsModule() {
           <div className="p-3 rounded-2xl bg-muted/30 border border-border/60 flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="font-bold text-foreground truncate">{foremanName}</p>
-              <p className="text-[11px] text-muted-foreground truncate">Site Foreman • {foremanEmail}</p>
+              <p className="text-[11px] text-muted-foreground truncate">{language === "es" ? "Capataz de Obra" : "Site Foreman"} • {foremanEmail}</p>
             </div>
             <a
               href={`mailto:${foremanEmail}`}
@@ -107,7 +107,7 @@ export function CompanyContactsModule() {
               <div className="min-w-0">
                 <p className="font-bold text-foreground truncate">{activeJob.superintendent}</p>
                 <p className="text-[11px] text-muted-foreground truncate">
-                  Jobsite Superintendent • {activeJob.superPhone || "On-site"}
+                  {language === "es" ? "Superintendente de Obra" : "Jobsite Superintendent"} • {activeJob.superPhone || (language === "es" ? "En obra" : "On-site")}
                 </p>
               </div>
               {activeJob.superPhone && (
@@ -162,7 +162,7 @@ export function CompanyContactsModule() {
             <ShieldCheck className="size-4" />
             <span>{language === "es" ? "Corredor de Seguros" : "Insurance Broker"}</span>
           </div>
-          <Badge className="bg-primary text-white text-[9px] font-bold">Broker of Record</Badge>
+          <Badge className="bg-primary text-white text-[9px] font-bold">{language === "es" ? "Corredor Registrado" : "Broker of Record"}</Badge>
         </div>
 
         <div className="p-3 rounded-2xl bg-card border border-border/70 flex items-center justify-between gap-2">
@@ -188,7 +188,7 @@ export function CompanyContactsModule() {
             className="h-9 rounded-xl text-[11px] font-bold gap-1.5 cursor-pointer"
           >
             <Calendar className="size-3.5 text-primary" />
-            <span>Schedule Meeting</span>
+            <span>{language === "es" ? "Agendar Reunión" : "Schedule Meeting"}</span>
           </Button>
           <Button
             type="button"

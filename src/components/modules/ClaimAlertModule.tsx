@@ -543,11 +543,11 @@ export function ClaimAlertModule() {
               <ShieldAlert className="size-4.5" />
             </div>
             <Badge className="bg-rose-600 text-white text-[9.5px] font-bold px-2.5 py-0.5 shadow-2xs whitespace-nowrap shrink-0">
-              Immediate Notice (FNOL)
+              {language === "es" ? "Aviso Inmediato (FNOL)" : "Immediate Notice (FNOL)"}
             </Badge>
           </div>
           <span className="text-[10.5px] font-mono text-muted-foreground font-semibold shrink-0">
-            Job #{activeJob.jobNumber || "SITE"}
+            {language === "es" ? "Obra" : "Job"} #{activeJob.jobNumber || "SITE"}
           </span>
         </div>
 
@@ -556,7 +556,9 @@ export function ClaimAlertModule() {
             {language === "es" ? "Notificar al Corredor de un Posible Reclamo" : "Notify Broker of a Possible Claim"}
           </h2>
           <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-            Immediate incident reporting &amp; evidence broadcast to Management and Admin Claims Triage.
+            {language === "es"
+              ? "Reporte inmediato de incidentes y envío de evidencia a Gerencia y Administración de Reclamos."
+              : "Immediate incident reporting & evidence broadcast to Management and Admin Claims Triage."}
           </p>
         </div>
 
@@ -579,7 +581,7 @@ export function ClaimAlertModule() {
             1
           </span>
           <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Incident & Claim Category
+            {language === "es" ? "Categoría de Incidente y Reclamo" : "Incident & Claim Category"}
           </h3>
         </div>
 
@@ -594,7 +596,7 @@ export function ClaimAlertModule() {
             }`}
           >
             <UserX className="size-5 shrink-0" />
-            <span className="text-xs font-bold">Workers' Comp</span>
+            <span className="text-xs font-bold">{language === "es" ? "Compensación Laboral" : "Workers' Comp"}</span>
           </button>
 
           <button
@@ -607,7 +609,7 @@ export function ClaimAlertModule() {
             }`}
           >
             <Car className="size-5 shrink-0" />
-            <span className="text-xs font-bold">Auto Collision</span>
+            <span className="text-xs font-bold">{language === "es" ? "Colisión Vehicular" : "Auto Collision"}</span>
           </button>
 
           <button
@@ -620,7 +622,7 @@ export function ClaimAlertModule() {
             }`}
           >
             <Building className="size-5 shrink-0" />
-            <span className="text-xs font-bold">General Liability</span>
+            <span className="text-xs font-bold">{language === "es" ? "Responsabilidad General" : "General Liability"}</span>
           </button>
 
           <button
@@ -633,7 +635,7 @@ export function ClaimAlertModule() {
             }`}
           >
             <Wrench className="size-5 shrink-0" />
-            <span className="text-xs font-bold">Equipment Loss</span>
+            <span className="text-xs font-bold">{language === "es" ? "Pérdida de Equipo" : "Equipment Loss"}</span>
           </button>
         </div>
       </div>
@@ -682,7 +684,7 @@ export function ClaimAlertModule() {
             2
           </span>
           <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Incident Description & Location
+            {language === "es" ? "Descripción y Ubicación del Incidente" : "Incident Description & Location"}
           </h3>
         </div>
 
@@ -691,7 +693,7 @@ export function ClaimAlertModule() {
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
                 <Calendar className="size-3 text-muted-foreground" />
-                <span>Date:</span>
+                <span>{language === "es" ? "Fecha:" : "Date:"}</span>
               </label>
               <Input
                 type="date"
@@ -708,7 +710,7 @@ export function ClaimAlertModule() {
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
                 <Clock className="size-3 text-muted-foreground" />
-                <span>Time:</span>
+                <span>{language === "es" ? "Hora:" : "Time:"}</span>
               </label>
               <Input
                 type="time"
@@ -733,7 +735,7 @@ export function ClaimAlertModule() {
         <div className="space-y-1">
           <label className="text-xs font-semibold text-muted-foreground block mb-1.5 flex items-center gap-1">
             <MapPin className="size-3 text-muted-foreground" />
-            <span>Specific Jobsite Location / Area *</span>
+            <span>{language === "es" ? "Área / Ubicación Específica en Obra *" : "Specific Jobsite Location / Area *"}</span>
           </label>
           <Input
             value={incidentLocation}
@@ -757,7 +759,7 @@ export function ClaimAlertModule() {
         <div className="space-y-1">
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-xs font-semibold text-muted-foreground">
-              Incident Summary &amp; Factual Narrative *
+              {language === "es" ? "Resumen del Incidente y Narrativa *" : "Incident Summary & Factual Narrative *"}
             </label>
             <div className="flex items-center gap-2">
               <span className="text-[10px] text-muted-foreground font-mono">
@@ -771,7 +773,7 @@ export function ClaimAlertModule() {
                 className="h-6 text-[10.5px] font-bold text-primary hover:bg-primary/10 gap-1 rounded-lg px-2"
               >
                 <Mic className="size-3" />
-                <span>Voice Dictate</span>
+                <span>{language === "es" ? "Dictar por Voz" : "Voice Dictate"}</span>
               </Button>
             </div>
           </div>
@@ -1204,7 +1206,7 @@ export function ClaimAlertModule() {
           <div className="flex items-center gap-2">
             <Gavel className="size-4 text-amber-700 dark:text-amber-400" />
             <h3 className="text-xs font-black uppercase tracking-wider text-amber-950 dark:text-amber-200">
-              4. Mandatory Legal Affirmations
+              {language === "es" ? "4. Afirmaciones Legales Obligatorias" : "4. Mandatory Legal Affirmations"}
             </h3>
           </div>
 
@@ -1263,11 +1265,13 @@ export function ClaimAlertModule() {
         <div className="flex items-center gap-2">
           <Shield className="size-4 text-primary shrink-0" />
           <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">
-            What Happens When You Notify Your Broker
+            {language === "es" ? "Qué Ocurre al Notificar a tu Corredor" : "What Happens When You Notify Your Broker"}
           </h4>
         </div>
         <p className="text-[11px] text-muted-foreground leading-relaxed">
-          This form sends your incident notes and photos to <strong>John Grace</strong>, your insurance broker at Reliable Risk Management. Submitting this form <strong>does not file a claim, notify the insurance carrier, or fulfill any reporting requirements</strong>. Follow all company procedures without waiting on the broker.
+          {language === "es"
+            ? "Este formulario envía sus notas y fotos a John Grace, su corredor en Reliable Risk Management. Enviar esto NO presenta un reclamo ni notifica a la aseguradora. Siga todos los procedimientos de la empresa."
+            : <>This form sends your incident notes and photos to <strong>John Grace</strong>, your insurance broker at Reliable Risk Management. Submitting this form <strong>does not file a claim, notify the insurance carrier, or fulfill any reporting requirements</strong>. Follow all company procedures without waiting on the broker.</>}
         </p>
 
         <label className="flex items-start gap-2 pt-1 cursor-pointer">
@@ -1278,7 +1282,9 @@ export function ClaimAlertModule() {
             className="rounded size-4 text-primary accent-primary cursor-pointer shrink-0 mt-0.5"
           />
           <span className="text-[11px] font-bold text-foreground leading-snug">
-            I understand that this form sends an incident notification to my broker only.
+            {language === "es"
+              ? "Entiendo que este formulario envía una notificación solo a mi corredor."
+              : "I understand that this form sends an incident notification to my broker only."}
           </span>
         </label>
       </div>
@@ -1319,11 +1325,11 @@ export function ClaimAlertModule() {
           className="w-full h-12 text-sm font-black bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
         >
           {isSubmitting ? (
-            <span>Sending to Broker...</span>
+            <span>{language === "es" ? "Enviando al Corredor..." : "Sending to Broker..."}</span>
           ) : (
             <>
               <Send className="size-4" />
-              <span>Send to Broker</span>
+              <span>{language === "es" ? "Enviar al Corredor" : "Send to Broker"}</span>
             </>
           )}
         </Button>
