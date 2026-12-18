@@ -1638,9 +1638,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
     const handleOnline = () => {
+      const wasOffline = !lastNavOnline
       lastNavOnline = true
-      try { localStorage.removeItem("rrm:sim_offline") } catch {}
-      setIsOnline(true)
+      if (wasOffline) {
+        try { localStorage.removeItem("rrm:sim_offline") } catch {}
+        setIsOnline(true)
+      }
     }
     const handleOffline = () => {
       lastNavOnline = false
