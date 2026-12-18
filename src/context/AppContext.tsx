@@ -283,17 +283,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [crew, setCrew] = useState<Worker[]>([])
   const [activeCrewIds, setActiveCrewIds] = useState<string[]>([])
 
-  // Dark Mode State
+  // Dark Mode State (kept in sync with ThemeProvider's "theme" storageKey)
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      const savedTheme = localStorage.getItem("theme") || localStorage.getItem("service-safety:theme")
+      if (savedTheme === "dark") return true
+      if (savedTheme === "light") return false
+    } catch {}
     return document.documentElement.classList.contains("dark")
   })
 
   useEffect(() => {
     if (isDarkMode) {
+      document.documentElement.classList.remove("light")
       document.documentElement.classList.add("dark")
     } else {
       document.documentElement.classList.remove("dark")
+      document.documentElement.classList.add("light")
     }
+    try {
+      const val = isDarkMode ? "dark" : "light"
+      localStorage.setItem("theme", val)
+      localStorage.setItem("service-safety:theme", val)
+    } catch {}
   }, [isDarkMode])
 
   useEffect(() => {
