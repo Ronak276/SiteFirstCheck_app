@@ -365,6 +365,16 @@ export function VoiceInputModal() {
     }
 
     // 2. Hardware Microphone Stream & Direct PCM Audio Sample Capture
+    if (typeof window !== "undefined" && !window.isSecureContext && !speechActive) {
+      isRecordingRef.current = false
+      setIsRecording(false)
+      setVoiceError(
+        language === "es"
+          ? "El micrófono requiere HTTPS (o localhost). Escribe tus notas abajo."
+          : "Microphone requires HTTPS (or localhost). You can type your notes below."
+      )
+      return
+    }
     if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -434,15 +444,21 @@ export function VoiceInputModal() {
           animFrameRef.current = requestAnimationFrame(updateWaves)
         }
         updateWaves()
-      } catch (err) {
+      } catch (err: any) {
         console.warn("[VoiceInputModal] Microphone capture error:", err)
-        if (!speechActive) {
+        const errName = String(err?.name || "")
+        const fatalMic = errName === "NotFoundError" || errName === "NotAllowedError" || errName === "PermissionDeniedError"
+        if (!speechActive || fatalMic) {
           isRecordingRef.current = false
           setIsRecording(false)
           setVoiceError(
-            language === "es"
-              ? "No se pudo acceder al micrófono. Verifica los permisos o escribe tus notas abajo."
-              : "Could not access the microphone. Check browser permissions or type your notes below."
+            errName === "NotFoundError"
+              ? (language === "es"
+                ? "No se detectó micrófono disponible. Escribe tus notas abajo."
+                : "No working microphone detected. Type your notes below.")
+              : (language === "es"
+                ? "No se pudo acceder al micrófono. Verifica los permisos o escribe tus notas abajo."
+                : "Could not access the microphone. Check browser permissions or type your notes below.")
           )
         }
       }
