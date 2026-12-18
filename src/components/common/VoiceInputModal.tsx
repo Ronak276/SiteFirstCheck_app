@@ -243,118 +243,8 @@ export function VoiceInputModal() {
       typeof navigator !== "undefined" &&
       /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
 
-    let speechActive = false
-
-    // 1. Web Speech Recognition API
-    if (SpeechRecognition) {
-      try {
-        const recog = new SpeechRecognition()
-        recog.continuous = true
-        recog.interimResults = true
-        recog.maxAlternatives = 1
-        const navLang = typeof navigator !== "undefined" ? (navigator.language || "").toLowerCase() : ""
-        recog.lang =
-          language === "es"
-            ? navLang.startsWith("es-") ? navigator.language : "es-ES"
-            : navLang.startsWith("en-") ? navigator.language : navLang.startsWith("hi") ? "en-IN" : "en-US"
-
-        recog.onresult = (event: any) => {
-          let finalPart = ""
-          let interimPart = ""
-          let prevFinal = ""
-          for (let i = 0; i < event.results.length; i++) {
-            const res = event.results[i]
-            const chunk = String(res?.[0]?.transcript || "").trim()
-            if (!chunk) continue
-            if (res?.isFinal) {
-              // Guard against Android Chrome emitting duplicate consecutive final segments
-              if (chunk !== prevFinal) {
-                finalPart += chunk + " "
-                prevFinal = chunk
-              }
-            } else {
-              interimPart += chunk + " "
-            }
-          }
-
-          sessionFinalRef.current = finalPart.trim()
-          const combined = [
-            committedTranscriptRef.current.trim(),
-            sessionFinalRef.current,
-            interimPart.trim(),
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .trim()
-
-          setTranscript(combined)
-          setVoiceError("")
-        }
-
-        recog.onerror = (e: any) => {
-          const code = String(e?.error || "")
-          if (code === "no-speech" || code === "aborted") return
-
-          console.debug("[VoiceInputModal] Speech recognition event:", code)
-          if (code === "not-allowed" || code === "service-not-allowed") {
-            isRecordingRef.current = false
-            setIsRecording(false)
-            setVoiceError(
-              language === "es"
-                ? "Permiso de micrófono o dictado denegado. Habilita el micrófono o escribe tus notas abajo."
-                : "Microphone or speech recognition permission denied. Allow mic access or type your notes below."
-            )
-          } else if (code === "audio-capture") {
-            isRecordingRef.current = false
-            setIsRecording(false)
-            setVoiceError(
-              language === "es"
-                ? "No se detectó micrófono disponible. Verifica el audio o escribe tus notas abajo."
-                : "No working microphone detected. Check your mic or type your notes below."
-            )
-          } else if (code === "network") {
-            setVoiceError(
-              language === "es"
-                ? "El servicio de reconocimiento de voz requiere conexión a internet."
-                : "Speech-to-text service needs an active network connection."
-            )
-          }
-        }
-
-        recog.onend = () => {
-          // Commit finalized speech from this segment before restarting so pauses never erase earlier words
-          if (sessionFinalRef.current) {
-            committedTranscriptRef.current = [
-              committedTranscriptRef.current.trim(),
-              sessionFinalRef.current,
-            ]
-              .filter(Boolean)
-              .join(" ")
-              .trim()
-            sessionFinalRef.current = ""
-            setTranscript(committedTranscriptRef.current)
-          }
-
-          if (isRecordingRef.current) {
-            try {
-              recog.start()
-            } catch {}
-          }
-        }
-
-        recog.start()
-        recognitionRef.current = recog
-        speechActive = true
-      } catch (err) {
-        console.warn("[VoiceInputModal] Speech recognition notice:", err)
-      }
-    } else if (!geminiService.isAvailable()) {
-      setVoiceError(
-        language === "es"
-          ? "El dictado por voz no es compatible en este navegador. Usa Chrome/Edge o escribe tus notas abajo."
-          : "Live speech-to-text is unavailable in this browser. Use Chrome/Edge or type your notes below."
-      )
-    }
+    // Direct hardware microphone recording (pure voice audio, no speech-to-text conversion)
+    const speechActive = false
 
     // On mobile browsers, avoid opening a simultaneous exclusive getUserMedia stream when
     // SpeechRecognition is active (Android/iOS WebViews often drop SpeechRecognition audio otherwise).
@@ -465,11 +355,11 @@ export function VoiceInputModal() {
           setVoiceError(
             errName === "NotFoundError"
               ? (language === "es"
-                ? "No se detectó micrófono disponible. Escribe tus notas abajo."
-                : "No working microphone detected. Type your notes below.")
+                ? "No se detectó micrófono disponible. Puedes escribir tus notas en el formulario."
+                : "No working microphone detected. You can type your notes in the form.")
               : (language === "es"
-                ? "No se pudo acceder al micrófono. Verifica los permisos o escribe tus notas abajo."
-                : "Could not access the microphone. Check browser permissions or type your notes below.")
+                ? "No se pudo acceder al micrófono. Verifica los permisos o escribe en el formulario."
+                : "Could not access the microphone. Check browser permissions or type in the form.")
           )
         }
       }
@@ -529,7 +419,10 @@ export function VoiceInputModal() {
       setRecordedAudioUri(realAudioUrl)
       stopAudioAndRecognition()
     } else {
-      committedTranscriptRef.current = transcript.trim()
+      setRecordedAudioUri("")
+      setIsPlayingPreview(false)
+      setTimerSeconds(0)
+      timerSecondsRef.current = 0
       startRecordingSession()
     }
   }
@@ -543,27 +436,11 @@ export function VoiceInputModal() {
 
     stopAudioAndRecognition()
 
-    let finalTranscript = transcript.trim()
-
-    // Fallback: if SpeechRecognition yielded no text but WAV audio was recorded, transcribe via Gemini
-    if (!finalTranscript && finalAudio && geminiService.isAvailable()) {
-      setIsTranscribing(true)
-      try {
-        const aiText = await geminiService.transcribeAudio(finalAudio, language)
-        if (aiText) {
-          finalTranscript = aiText.trim()
-          setTranscript(finalTranscript)
-        }
-      } finally {
-        setIsTranscribing(false)
-      }
-    }
-
-    if (!finalTranscript && !finalAudio) {
+    if (!finalAudio) {
       setVoiceError(
         language === "es"
-          ? "No se capturó voz ni texto. Habla cerca del micrófono o escribe tus notas antes de aplicar."
-          : "No speech or text was captured. Please speak clearly or type your notes before applying."
+          ? "No se grabó audio. Verifica el permiso del micrófono e inténtalo de nuevo."
+          : "No voice audio was recorded. Please check microphone permission and try again."
       )
       return
     }
@@ -571,7 +448,7 @@ export function VoiceInputModal() {
     playTone("success")
 
     if (onSpeechResultCallback) {
-      onSpeechResultCallback(finalTranscript, finalAudio, timerSecondsRef.current || 1)
+      onSpeechResultCallback("", finalAudio, timerSecondsRef.current || 1)
     }
     closeVoiceModal?.()
   }
@@ -610,12 +487,12 @@ export function VoiceInputModal() {
           </div>
           <div>
             <SheetTitle className="text-base font-black text-foreground tracking-tight leading-snug">
-              Field Voice-to-Text Entry
+              {language === "es" ? "Nota de Voz" : "Voice Note Recording"}
             </SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground mt-0.5">
-              Speak naturally for:{" "}
+              {language === "es" ? "Grabar nota de voz para: " : "Record voice note for: "}
               <span className="font-semibold text-foreground">
-                {voiceContextField || "Inspection Note"}
+                {voiceContextField || (language === "es" ? "Nota de Inspección" : "Inspection Note")}
               </span>
             </SheetDescription>
           </div>
@@ -697,26 +574,16 @@ export function VoiceInputModal() {
           />
         )}
 
-        {/* Transcribed Text Box */}
-        <div className="w-full rounded-2xl border border-border/80 bg-muted/20 p-3.5 shadow-2xs focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all">
-          <textarea
-            value={transcript}
-            onChange={(e) => {
-              const next = e.target.value
-              setTranscript(next)
-              committedTranscriptRef.current = next
-              sessionFinalRef.current = ""
-              if (voiceError && next.trim()) setVoiceError("")
-            }}
-            placeholder={
-              language === "es"
-                ? "Escuchando tu voz (o escribe aquí)..."
-                : "Listening to your voice audio (or type here)..."
-            }
-            rows={3}
-            className="w-full bg-transparent resize-none border-0 p-0 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground placeholder:italic focus:outline-none focus:ring-0"
-          />
-        </div>
+        {/* Pure Voice Status Hint (no voice-to-text conversion) */}
+        <p className="text-[11px] text-muted-foreground text-center leading-relaxed px-2">
+          {isRecording
+            ? (language === "es"
+              ? "Grabando audio de voz... Toca el micrófono para detener y escuchar."
+              : "Recording voice audio... Tap the mic to stop and preview.")
+            : (language === "es"
+              ? "Audio grabado listo. Toca Aplicar para adjuntar tu nota de voz."
+              : "Voice audio ready. Tap Apply to attach your voice note.")}
+        </p>
 
         {voiceError && (
           <div

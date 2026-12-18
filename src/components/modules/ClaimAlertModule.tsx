@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
 import {
   ArrowLeft,
   Car,
@@ -114,6 +115,8 @@ export function ClaimAlertModule() {
     activeJob ? `${activeJob.name} - Work Zone / Gate 2` : "Main Work Zone"
   )
   const [description, setDescription] = React.useState("")
+  const [descriptionAudioUri, setDescriptionAudioUri] = React.useState("")
+  const [descriptionAudioDuration, setDescriptionAudioDuration] = React.useState<number | undefined>(undefined)
 
   // Category-Specific Dynamic State
   const formatClinicSummary = (uc?: { name?: string; address?: string }) =>
@@ -204,8 +207,21 @@ export function ClaimAlertModule() {
   }, [activeJob?.id, activeJob?.urgentCare?.name, activeJob?.urgentCare?.address, activeJob?.urgentCare?.phone])
 
   const handleVoiceDescription = () => {
-    openVoiceModal("Claim Incident Summary", (transcript) => {
-      setDescription((prev) => (prev ? `${prev} ${transcript}` : transcript))
+    openVoiceModal("Claim Incident Summary", (transcript, audioUri, duration) => {
+      if (audioUri) {
+        setDescriptionAudioUri(audioUri)
+        setDescriptionAudioDuration(duration)
+        if (!description.trim()) {
+          setDescription(language === "es" ? "[Nota de voz adjunta]" : "[Voice Note Attached]")
+        }
+        showToast(
+          language === "es" ? "Nota de voz adjunta" : "Voice Note Attached",
+          language === "es" ? "Audio del incidente adjunto al reclamo." : "Incident voice recording attached.",
+          "success"
+        )
+      } else if (transcript) {
+        setDescription((prev) => (prev ? `${prev} ${transcript}` : transcript))
+      }
     })
   }
 
@@ -794,6 +810,19 @@ export function ClaimAlertModule() {
             <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
               {getVisibleFieldError("description")}
             </p>
+          )}
+          {descriptionAudioUri && (
+            <div className="pt-1.5">
+              <VoiceAudioPlayer
+                audioUri={descriptionAudioUri}
+                duration={descriptionAudioDuration}
+                label={language === "es" ? "Nota de Voz del Incidente" : "Incident Voice Note"}
+                onRemove={() => {
+                  setDescriptionAudioUri("")
+                  setDescriptionAudioDuration(undefined)
+                }}
+              />
+            </div>
           )}
         </div>
 

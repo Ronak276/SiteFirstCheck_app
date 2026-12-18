@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
+import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
 import type { SubmissionRecord } from "@/types"
 import { submissionsService } from "@/services/submissionsService"
 import { checklistV4Service } from "@/services/checklistV4Service"
@@ -81,7 +82,11 @@ export function NearMissModule() {
   const [severity, setSeverity] = React.useState<"low" | "medium" | "high" | "critical">("medium")
   const [resolvedInField, setResolvedInField] = React.useState(true)
   const [description, setDescription] = React.useState("")
+  const [descAudioUri, setDescAudioUri] = React.useState("")
+  const [descAudioDuration, setDescAudioDuration] = React.useState<number | undefined>(undefined)
   const [correctiveAction, setCorrectiveAction] = React.useState("")
+  const [actionAudioUri, setActionAudioUri] = React.useState("")
+  const [actionAudioDuration, setActionAudioDuration] = React.useState<number | undefined>(undefined)
 
   // Real Photographic Evidence Upload States
   const [beforePhotoUrl, setBeforePhotoUrl] = React.useState<string | null>(null)
@@ -214,11 +219,35 @@ export function NearMissModule() {
   }
 
   const handleVoiceDesc = () => {
-    openVoiceModal("Hazard Observation Narrative", (text) => setDescription(text))
+    openVoiceModal("Hazard Observation Narrative", (text, audioUri, duration) => {
+      if (audioUri) {
+        setDescAudioUri(audioUri)
+        setDescAudioDuration(duration)
+        showToast(
+          language === "es" ? "Nota de voz adjunta" : "Voice Note Attached",
+          language === "es" ? "Audio de observación adjunto al reporte." : "Observation voice recording attached to report.",
+          "success"
+        )
+      } else if (text) {
+        setDescription(text)
+      }
+    })
   }
 
   const handleVoiceAction = () => {
-    openVoiceModal("Corrective Action Taken", (text) => setCorrectiveAction(text))
+    openVoiceModal("Corrective Action Taken", (text, audioUri, duration) => {
+      if (audioUri) {
+        setActionAudioUri(audioUri)
+        setActionAudioDuration(duration)
+        showToast(
+          language === "es" ? "Nota de voz adjunta" : "Voice Note Attached",
+          language === "es" ? "Audio de acción correctiva adjunto." : "Corrective action voice recording attached.",
+          "success"
+        )
+      } else if (text) {
+        setCorrectiveAction(text)
+      }
+    })
   }
 
   const handleLoadSample = () => {
@@ -252,25 +281,25 @@ export function NearMissModule() {
       return
     }
 
-    if (!description.trim()) {
+    if (!description.trim() && !descAudioUri) {
       showToast(
         hazardCategory === "Other / Unsure" ? "Hazard Description Required" : "Description Required",
         hazardCategory === "Other / Unsure"
-          ? "Please describe the hazard when selecting Other / Unsure."
-          : "Please enter a description of the observed near-miss.",
+          ? "Please describe the hazard or attach a voice note."
+          : "Please enter a description or attach a voice note.",
         "warning"
       )
       return
     }
 
-    if (description.trim().length < 10) {
-      showToast("Description Too Brief", "Please provide at least 10 characters describing the observed hazard/near-miss.", "warning")
+    if (description.trim() && description.trim().length < 10 && !descAudioUri) {
+      showToast("Description Too Brief", "Please provide at least 10 characters or attach a voice note.", "warning")
       return
     }
 
     if (resolvedInField) {
-      if (!correctiveAction.trim() || correctiveAction.trim().length < 8) {
-        showToast("Corrective Action Required", "Since this was marked resolved on-site, please describe the corrective actions taken (at least 8 characters).", "warning")
+      if ((!correctiveAction.trim() || correctiveAction.trim().length < 8) && !actionAudioUri) {
+        showToast("Corrective Action Required", "Since this was marked resolved on-site, please describe the corrective actions taken or attach a voice note.", "warning")
         return
       }
     }
@@ -285,8 +314,14 @@ export function NearMissModule() {
         data: {
           category: hazardCategory,
           severity,
-          description: description.trim(),
-          correctiveAction: resolvedInField ? correctiveAction.trim() : "Pending contractor/boss remediation order",
+          description: description.trim() || (descAudioUri ? (language === "es" ? "[Nota de voz adjunta]" : "[Voice Note Attached]") : ""),
+          descriptionAudioUri: descAudioUri || null,
+          descriptionAudioDuration: descAudioDuration || null,
+          correctiveAction: resolvedInField
+            ? correctiveAction.trim() || (actionAudioUri ? (language === "es" ? "[Nota de voz adjunta]" : "[Voice Note Attached]") : "")
+            : "Pending contractor/boss remediation order",
+          correctiveActionAudioUri: resolvedInField ? (actionAudioUri || null) : null,
+          correctiveActionAudioDuration: resolvedInField ? (actionAudioDuration || null) : null,
           hasBeforePhoto: Boolean(beforePhotoUrl),
           beforePhotoUrl: beforePhotoUrl || null,
           beforePhotoMeta: beforePhotoMeta || null,
@@ -995,13 +1030,25 @@ export function NearMissModule() {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder={
                     hazardCategory === "Other / Unsure"
-                      ? "Describe the hazard, where it occurred, and what was observed..."
-                      : "Describe what occurred, exact location/gate, and what unsafe condition was observed..."
+                      ? (language === "es" ? "Describe el riesgo, dónde ocurrió y qué observaste..." : "Describe the hazard, where it occurred, and what was observed...")
+                      : (language === "es" ? "Escribe aquí o adjunta una nota de voz..." : "Describe what occurred, exact location/gate, or attach a voice note...")
                   }
-                  required
                   className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
                   rows={2.5}
                 />
+                {descAudioUri && (
+                  <div className="mt-2">
+                    <VoiceAudioPlayer
+                      audioUri={descAudioUri}
+                      duration={descAudioDuration}
+                      label={language === "es" ? "Nota de Voz (Observación)" : "Observation Voice Note"}
+                      onRemove={() => {
+                        setDescAudioUri("")
+                        setDescAudioDuration(undefined)
+                      }}
+                    />
+                  </div>
+                )}
               </div>
 
               {resolvedInField ? (
@@ -1030,10 +1077,23 @@ export function NearMissModule() {
                     value={correctiveAction}
                     maxLength={600}
                     onChange={(e) => setCorrectiveAction(e.target.value)}
-                    placeholder="Describe how the hazard was repaired or eliminated to protect the crew..."
+                    placeholder={language === "es" ? "Escribe aquí o adjunta una nota de voz..." : "Describe how the hazard was repaired or attach a voice note..."}
                     className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
                     rows={2.5}
                   />
+                  {actionAudioUri && (
+                    <div className="mt-2">
+                      <VoiceAudioPlayer
+                        audioUri={actionAudioUri}
+                        duration={actionAudioDuration}
+                        label={language === "es" ? "Nota de Voz (Acción Correctiva)" : "Corrective Action Voice Note"}
+                        onRemove={() => {
+                          setActionAudioUri("")
+                          setActionAudioDuration(undefined)
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-3 space-y-1">
@@ -1054,7 +1114,7 @@ export function NearMissModule() {
             <Button
               type="button"
               onClick={handleSubmit}
-              disabled={isSubmitting || !description.trim()}
+              disabled={isSubmitting || (!description.trim() && !descAudioUri)}
               className="w-full h-12 text-xs font-black bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md gap-2 rounded-2xl active:scale-98 transition-all cursor-pointer"
             >
               <Send className="size-4" />
@@ -1171,6 +1231,20 @@ export function NearMissModule() {
                   <p className="text-xs text-foreground/90 leading-relaxed bg-muted/40 p-2.5 rounded-xl border border-border/50">
                     {item.data?.description || item.title}
                   </p>
+                  {item.data?.descriptionAudioUri && (
+                    <VoiceAudioPlayer
+                      audioUri={item.data.descriptionAudioUri}
+                      duration={item.data.descriptionAudioDuration}
+                      label={language === "es" ? "Nota de Voz (Observación)" : "Observation Voice Note"}
+                    />
+                  )}
+                  {item.data?.correctiveActionAudioUri && (
+                    <VoiceAudioPlayer
+                      audioUri={item.data.correctiveActionAudioUri}
+                      duration={item.data.correctiveActionAudioDuration}
+                      label={language === "es" ? "Nota de Voz (Acción Correctiva)" : "Corrective Action Voice Note"}
+                    />
+                  )}
 
                   {/* Super Admin Closeout & Certification Banner */}
                   {item.data?.resolutionStatus === "closed_by_admin" && (
@@ -1356,6 +1430,13 @@ export function NearMissModule() {
                 <p className="text-xs text-foreground/80 leading-relaxed bg-muted/30 p-2 rounded-xl">
                   {item.data?.description}
                 </p>
+                {item.data?.descriptionAudioUri && (
+                  <VoiceAudioPlayer
+                    audioUri={item.data.descriptionAudioUri}
+                    duration={item.data.descriptionAudioDuration}
+                    label={language === "es" ? "Nota de Voz (Observación)" : "Observation Voice Note"}
+                  />
+                )}
 
                 {/* Super Admin Closeout & Certification Banner */}
                 {item.data?.resolutionStatus === "closed_by_admin" && (
@@ -1465,6 +1546,24 @@ export function NearMissModule() {
                 <p className="p-2.5 rounded-xl bg-muted/60 text-foreground font-medium leading-relaxed">
                   {selectedNearMiss.data?.description}
                 </p>
+                {selectedNearMiss.data?.descriptionAudioUri && (
+                  <div className="pt-1.5">
+                    <VoiceAudioPlayer
+                      audioUri={selectedNearMiss.data.descriptionAudioUri}
+                      duration={selectedNearMiss.data.descriptionAudioDuration}
+                      label={language === "es" ? "Nota de Voz (Observación)" : "Observation Voice Note"}
+                    />
+                  </div>
+                )}
+                {selectedNearMiss.data?.correctiveActionAudioUri && (
+                  <div className="pt-1.5">
+                    <VoiceAudioPlayer
+                      audioUri={selectedNearMiss.data.correctiveActionAudioUri}
+                      duration={selectedNearMiss.data.correctiveActionAudioDuration}
+                      label={language === "es" ? "Nota de Voz (Acción Correctiva)" : "Corrective Action Voice Note"}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Photo Evidence in Boss Directive Modal */}

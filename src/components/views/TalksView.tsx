@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { SignaturePad } from "@/components/common/SignaturePad"
+import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
 import {
   BookOpen,
   Calendar,
@@ -65,6 +66,8 @@ export function TalksView() {
   const [signatureData, setSignatureData] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [customNotes, setCustomNotes] = React.useState("")
+  const [voiceAudioUri, setVoiceAudioUri] = React.useState("")
+  const [voiceAudioDuration, setVoiceAudioDuration] = React.useState<number | undefined>(undefined)
   const [showQRModal, setShowQRModal] = React.useState(false)
   const [showAllPool, setShowAllPool] = React.useState(false)
   const [isQuickAddOpen, setIsQuickAddOpen] = React.useState(false)
@@ -544,9 +547,19 @@ export function TalksView() {
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    openVoiceModal("Attendance", (transcript) =>
-                      setCustomNotes((prev) => `${prev}\nVoice attendees: ${transcript}`)
-                    )
+                    openVoiceModal("Attendance", (transcript, audioUri, duration) => {
+                      if (audioUri) {
+                        setVoiceAudioUri(audioUri)
+                        setVoiceAudioDuration(duration)
+                        showToast(
+                          isEs ? "Nota de voz adjunta" : "Voice Note Attached",
+                          isEs ? "Audio de asistencia adjunto." : "Attendance voice recording attached.",
+                          "success"
+                        )
+                      } else if (transcript) {
+                        setCustomNotes((prev) => `${prev}\nVoice attendees: ${transcript}`)
+                      }
+                    })
                   }
                   className="text-xs font-bold gap-1.5 text-primary border-primary/30 h-9 rounded-xl"
                 >
@@ -562,6 +575,18 @@ export function TalksView() {
                   <QrCode className="size-3.5" /> {isEs ? "Registro QR" : "QR Sign-In"}
                 </Button>
               </div>
+
+              {voiceAudioUri && (
+                <VoiceAudioPlayer
+                  audioUri={voiceAudioUri}
+                  duration={voiceAudioDuration}
+                  label={isEs ? "Nota de Voz de Asistencia" : "Attendance Voice Note"}
+                  onRemove={() => {
+                    setVoiceAudioUri("")
+                    setVoiceAudioDuration(undefined)
+                  }}
+                />
+              )}
 
               <div className="space-y-2 pt-2">
                 <label className="text-xs font-bold text-muted-foreground block">

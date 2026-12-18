@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
+import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
 import { generateComplianceReportHTML, openReportPrintPreview } from "@/lib/pdfGenerator"
 import {
   ArrowLeft,
@@ -73,6 +74,8 @@ export function ToolboxTalkModule() {
   const [signatureData, setSignatureData] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [customNotes, setCustomNotes] = React.useState("")
+  const [notesAudioUri, setNotesAudioUri] = React.useState("")
+  const [notesAudioDuration, setNotesAudioDuration] = React.useState<number | undefined>(undefined)
   const [selectedAttendeeIds, setSelectedAttendeeIds] = React.useState<string[]>([])
   const [activeTab, setActiveTab] = React.useState<"details" | "attendance" | "sign">("details")
   const [resumedDraftId, setResumedDraftId] = React.useState<string | null>(null)
@@ -314,7 +317,17 @@ export function ToolboxTalkModule() {
       language === "es"
         ? "Notas y Preguntas de la Reunión"
         : "Meeting Discussion Notes / Questions Raised",
-      (transcript) => {
+      (transcript, audioUri, duration) => {
+        if (audioUri) {
+          setNotesAudioUri(audioUri)
+          setNotesAudioDuration(duration)
+          showToast(
+            language === "es" ? "Nota de voz adjunta" : "Voice Note Attached",
+            language === "es" ? "Audio de la reunión adjunto." : "Meeting voice recording attached.",
+            "success"
+          )
+          return
+        }
         const clean = transcript.trim()
         if (!clean) return
         setCustomNotes((prev) => (prev.trim() ? `${prev.trim()}\n${clean}` : clean))
@@ -1069,6 +1082,19 @@ export function ToolboxTalkModule() {
                         onChange={(e) => setCustomNotes(e.target.value)}
                         className="text-xs rounded-xl"
                       />
+                      {notesAudioUri && (
+                        <div className="pt-2">
+                          <VoiceAudioPlayer
+                            audioUri={notesAudioUri}
+                            duration={notesAudioDuration}
+                            label={language === "es" ? "Nota de Voz de la Reunión" : "Meeting Voice Note"}
+                            onRemove={() => {
+                              setNotesAudioUri("")
+                              setNotesAudioDuration(undefined)
+                            }}
+                          />
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
