@@ -621,9 +621,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsDarkMode((prev) => (typeof enable === "boolean" ? enable : !prev))
   }
 
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator !== "undefined" ? navigator.onLine : true
-  )
+  const [isOnline, setIsOnline] = useState<boolean>(() => {
+    try {
+      if (localStorage.getItem("rrm:sim_offline") === "1") return false
+    } catch {}
+    return typeof navigator !== "undefined" ? navigator.onLine : true
+  })
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>(() => {
     if (isSupabaseConfigured) return []
     try {
@@ -1298,6 +1301,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toggleOnlineStatus = () => {
     setIsOnline((prev) => {
       const next = !prev
+      try {
+        if (next) localStorage.removeItem("rrm:sim_offline")
+        else localStorage.setItem("rrm:sim_offline", "1")
+      } catch {}
       if (next) {
         showToast("Connected Online", "Cloud sync active. Uploading pending records...", "success")
         setTimeout(() => syncAllPending(), 800)
@@ -1529,7 +1536,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } else if (isDraft) {
       showToast("Draft Saved", `${newRecord.title} saved to local storage`, "info")
     } else {
-      showToast("Queued Offline", `${newRecord.title} queued for cloud upload`, "warning")
+      showToast(
+        language === "es" ? "Guardado sin conexión" : "Saved Offline (Pending Sync)",
+        language === "es"
+          ? `${newRecord.title} se guardó en este dispositivo y se enviará automáticamente al volver el internet.`
+          : `${newRecord.title} is saved on this device. It will upload automatically when internet returns (see Sync tab).`,
+        "warning"
+      )
     }
 
     return { ...newRecord, emailDispatched }
@@ -1617,9 +1630,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated) return
-    const update = () => setIsOnline(navigator.onLine)
+    let lastNavOnline = navigator.onLine
+    const syncFromNavigator = () => {
+      if (navigator.onLine !== lastNavOnline) {
+        lastNavOnline = navigator.onLine
+        setIsOnline(lastNavOnline)
+      }
+    }
+    const handleOnline = () => {
+      lastNavOnline = true
+      try { localStorage.removeItem("rrm:sim_offline") } catch {}
+      setIsOnline(true)
+    }
+    const handleOffline = () => {
+      lastNavOnline = false
+      setIsOnline(false)
+    }
+    window.addEventListener("online", handleOnline)
+    window.addEventListener("offline", handleOffline)
+    window.addEventListener("focus", syncFromNavigator)
+    document.addEventListener("visibilitychange", syncFromNavigator)
+    const netTimer = window.setInterval(syncFromNavigator, 1500)
+    return () => {
+      window.removeEventListener("online", handleOnline)
+      window.removeEventListener("offline", handleOffline)
+      window.removeEventListener("focus", syncFromNavigator)
+      document.removeEventListener("visibilitychange", syncFromNavigator)
+      window.clearInterval(netTimer)
+    }
+  }, [isAuthenticated])
+
+  useEffect(() => {
+    if (!supervisor || !isAuthenticated) return
     const refresh = async () => {
-      if (!navigator.onLine || !supervisor) return
+      if (!navigator.onLine) return
       const profile = await authService.getUserProfile(liveUser.current)
       if (
         !profile ||
@@ -1633,28 +1677,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         showToast("Access changed", "Sign in again to verify assigned sites.", "warning")
       }
     }
-    update()
-    window.addEventListener("online", update)
-    window.addEventListener("offline", update)
-    window.addEventListener("focus", update)
-    document.addEventListener("visibilitychange", update)
-    const netTimer = window.setInterval(() => {
-      setIsOnline((prev) => (prev !== navigator.onLine ? navigator.onLine : prev))
-    }, 1500)
-    if (supervisor) {
-      window.addEventListener("focus", refresh)
-      window.addEventListener("online", refresh)
-    }
+    window.addEventListener("focus", refresh)
+    window.addEventListener("online", refresh)
     return () => {
-      window.removeEventListener("online", update)
-      window.removeEventListener("offline", update)
-      window.removeEventListener("focus", update)
-      document.removeEventListener("visibilitychange", update)
-      window.clearInterval(netTimer)
-      if (supervisor) {
-        window.removeEventListener("focus", refresh)
-        window.removeEventListener("online", refresh)
-      }
+      window.removeEventListener("focus", refresh)
+      window.removeEventListener("online", refresh)
     }
   }, [supervisor, isAuthenticated, jobsites, companyId])
 
