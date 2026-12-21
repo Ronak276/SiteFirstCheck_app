@@ -1,3 +1,4 @@
+
 import * as React from "react"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
@@ -6,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { ticketService } from "@/services/ticketService"
+import { validateDescriptiveText } from "@/lib/utils"
 import { downloadEquipmentInspectionPdf } from "@/lib/equipmentInspectionPdfGenerator"
 import {
   ArrowLeft,
@@ -178,6 +180,15 @@ export function EquipmentInspectionModule() {
     return ""
   }
 
+  const getDefectNoteError = (notes: string): string | null =>
+    validateDescriptiveText(
+      notes,
+      language === "es" ? "la descripción del defecto" : "Defect Description",
+      language === "es" ? "es" : "en",
+      3,
+      true
+    )
+
   const handleSubmit = async () => {
     const meterError = validateHoursMiles(currentHoursMiles)
     setHoursMilesError(meterError)
@@ -186,11 +197,14 @@ export function EquipmentInspectionModule() {
       return
     }
 
-    const missingDefectNotes = items.find((i) => i.status === "fail" && (!i.notes || !i.notes.trim()))
-    if (missingDefectNotes) {
+    const invalidDefectItem = items.find(
+      (i) => i.status === "fail" && Boolean(getDefectNoteError(i.notes || ""))
+    )
+    if (invalidDefectItem) {
+      const defectErr = getDefectNoteError(invalidDefectItem.notes || "") || "Invalid Defect Description."
       showToast(
-        "Defect Note Required",
-        `Please describe the mechanical defect for "${missingDefectNotes.label}" before submitting.`,
+        language === "es" ? "Descripción del Defecto Inválida" : "Invalid Defect Description",
+        `${invalidDefectItem.label}: ${defectErr}`,
         "warning"
       )
       return
@@ -508,13 +522,26 @@ export function EquipmentInspectionModule() {
                       <span>{language === "es" ? "Descripción del Defecto" : "Defect Description"} <span className="text-rose-500">*</span>:</span>
                       <span className="font-mono text-muted-foreground">{item.notes?.length || 0}/250</span>
                     </div>
-                    <Input
-                      placeholder={language === "es" ? "Describe el defecto mecánico y mantenimiento requerido..." : "Describe mechanical defect and maintenance action required..."}
-                      value={item.notes}
-                      maxLength={250}
-                      onChange={(e) => handleNotesChange(item.id, e.target.value)}
-                      className="text-xs bg-background rounded-xl"
-                    />
+                    {(() => {
+                      const defectNoteErr = item.notes?.trim() ? getDefectNoteError(item.notes) : null
+                      return (
+                        <>
+                          <Input
+                            placeholder={language === "es" ? "Describe el defecto mecánico y mantenimiento requerido..." : "Describe mechanical defect and maintenance action required..."}
+                            value={item.notes}
+                            maxLength={250}
+                            aria-invalid={Boolean(defectNoteErr)}
+                            onChange={(e) => handleNotesChange(item.id, e.target.value)}
+                            className={`text-xs bg-background rounded-xl ${defectNoteErr ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                          />
+                          {defectNoteErr && (
+                            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                              {defectNoteErr}
+                            </p>
+                          )}
+                        </>
+                      )
+                    })()}
                   </div>
 
                   {/* Defect Photo Zone */}

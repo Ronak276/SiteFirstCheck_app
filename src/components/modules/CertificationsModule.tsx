@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
+import { validateDescriptiveText } from "@/lib/utils"
 import { geminiService } from "@/services/geminiService"
 import {
   ArrowLeft,
@@ -41,6 +42,7 @@ export function CertificationsModule() {
   const [isScanning, setIsScanning] = React.useState(false)
   const [selectedWorkerId, setSelectedWorkerId] = React.useState(crew[0]?.id || "")
   const [certType, setCertType] = React.useState("")
+  const [certTypeTouched, setCertTypeTouched] = React.useState(false)
   const [certNumber, setCertNumber] = React.useState("")
   const [issueDate, setIssueDate] = React.useState("")
   const [expirationDate, setExpirationDate] = React.useState("")
@@ -55,6 +57,7 @@ export function CertificationsModule() {
     setEditingCertId(null)
     setSelectedWorkerId(crew[0]?.id || "")
     setCertType("")
+    setCertTypeTouched(false)
     setCertNumber("")
     setIssueDate(new Date().toISOString().split("T")[0])
     setExpirationDate("")
@@ -68,6 +71,7 @@ export function CertificationsModule() {
     setEditingCertId(cert.id)
     setSelectedWorkerId(cert.workerId || crew[0]?.id || "")
     setCertType(cert.certType || "")
+    setCertTypeTouched(false)
     setCertNumber(cert.certNumber || "")
     setIssueDate(cert.issueDate || "")
     setExpirationDate(cert.expirationDate || "")
@@ -187,6 +191,14 @@ export function CertificationsModule() {
     fileInputRef.current?.click()
   }
 
+  const handleRemoveScannedImage = () => {
+    setScannedImagePreview(null)
+    setHasScanned(false)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
+    }
+  }
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -222,7 +234,25 @@ export function CertificationsModule() {
     reader.readAsDataURL(file)
   }
 
+  const certTypeValidation = validateDescriptiveText(
+    certType,
+    language === "es" ? "Título de Certificación" : "Certification Title",
+    language === "es" ? "es" : "en",
+    2,
+    true
+  )
+  const showCertTypeError =
+    Boolean(certTypeValidation) && (certTypeTouched || certType.trim().length > 0)
+  const dateOrderError =
+    issueDate && expirationDate && issueDate >= expirationDate
+      ? language === "es"
+        ? "La fecha de emisión debe ser anterior a la fecha de vencimiento."
+        : "Issue Date must be earlier than the Expiration Date."
+      : null
+
   const handleSaveCert = () => {
+    setCertTypeTouched(true)
+    if (certTypeValidation || dateOrderError) return
     const worker = crew.find((w) => w.id === selectedWorkerId)
     if (!worker) return
 
@@ -242,6 +272,7 @@ export function CertificationsModule() {
     setHasScanned(false)
     setScannedImagePreview(null)
     setCertType("")
+    setCertTypeTouched(false)
     setCertNumber("")
     setIssueDate("")
     setExpirationDate("")
@@ -536,15 +567,34 @@ export function CertificationsModule() {
                           alt="Scanned Certificate"
                           className="w-full h-full object-cover"
                         />
+                        <button
+                          type="button"
+                          onClick={handleRemoveScannedImage}
+                          aria-label={language === "es" ? "Eliminar imagen" : "Remove image"}
+                          className="absolute top-1.5 right-1.5 rounded-full p-1 bg-black/70 hover:bg-destructive text-white transition-colors cursor-pointer"
+                        >
+                          <X className="size-3.5" />
+                        </button>
                       </div>
                     )}
-                    <div className="flex items-center justify-between text-xs text-emerald-600 font-semibold bg-background p-2.5 rounded-xl border border-emerald-500/20">
-                      <span className="flex items-center gap-1.5">
-                        <CheckCircle2 className="size-4" /> {language === "es" ? "Credencial Escaneada y Extraída" : "Card Scanned & Extracted"}
+                    <div className="flex items-center justify-between gap-2 text-xs text-emerald-600 font-semibold bg-background p-2.5 rounded-xl border border-emerald-500/20">
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <CheckCircle2 className="size-4 shrink-0" /> {language === "es" ? "Credencial Escaneada y Extraída" : "Card Scanned & Extracted"}
                       </span>
-                      <Button variant="ghost" size="xs" onClick={triggerFileInput} className="h-7 text-xs cursor-pointer">
-                        {language === "es" ? "Reescanear" : "Rescan"}
-                      </Button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button type="button" variant="ghost" size="xs" onClick={triggerFileInput} className="h-7 text-xs cursor-pointer">
+                          {language === "es" ? "Reescanear" : "Rescan"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          onClick={handleRemoveScannedImage}
+                          className="h-7 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                        >
+                          {language === "es" ? "Eliminar" : "Remove"}
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -588,13 +638,25 @@ export function CertificationsModule() {
 
               <div>
                 <label className="text-muted-foreground font-semibold block mb-1 text-[11px]">
-                  {language === "es" ? "Título de Certificación:" : "Certification Title:"}
+                  {language === "es" ? "Título de Certificación: *" : "Certification Title: *"}
                 </label>
                 <Input
                   value={certType}
-                  onChange={(e) => setCertType(e.target.value)}
-                  className="text-xs h-10 rounded-xl font-medium"
+                  maxLength={120}
+                  aria-invalid={showCertTypeError}
+                  onChange={(e) => {
+                    setCertType(e.target.value)
+                    if (!certTypeTouched) setCertTypeTouched(true)
+                  }}
+                  onBlur={() => setCertTypeTouched(true)}
+                  placeholder="e.g. OSHA 30-Hour Construction"
+                  className={`text-xs h-10 rounded-xl font-medium ${showCertTypeError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 />
+                {showCertTypeError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                    {certTypeValidation}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -608,29 +670,38 @@ export function CertificationsModule() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-muted-foreground font-semibold block mb-1 text-[11px]">
-                    {language === "es" ? "Fecha de Emisión:" : "Issue Date:"}
-                  </label>
-                  <Input
-                    type="date"
-                    value={issueDate}
-                    onChange={(e) => setIssueDate(e.target.value)}
-                    className="text-xs h-10 rounded-xl"
-                  />
+              <div className="space-y-1">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="text-muted-foreground font-semibold block mb-1 text-[11px]">
+                      {language === "es" ? "Fecha de Emisión:" : "Issue Date:"}
+                    </label>
+                    <Input
+                      type="date"
+                      value={issueDate}
+                      aria-invalid={Boolean(dateOrderError)}
+                      onChange={(e) => setIssueDate(e.target.value)}
+                      className={`text-xs h-10 rounded-xl ${dateOrderError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-muted-foreground font-semibold block mb-1 text-[11px]">
+                      {language === "es" ? "Fecha de Vencimiento:" : "Expiration Date:"}
+                    </label>
+                    <Input
+                      type="date"
+                      value={expirationDate}
+                      aria-invalid={Boolean(dateOrderError)}
+                      onChange={(e) => setExpirationDate(e.target.value)}
+                      className={`text-xs h-10 rounded-xl font-semibold ${dateOrderError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="text-muted-foreground font-semibold block mb-1 text-[11px]">
-                    {language === "es" ? "Fecha de Vencimiento:" : "Expiration Date:"}
-                  </label>
-                  <Input
-                    type="date"
-                    value={expirationDate}
-                    onChange={(e) => setExpirationDate(e.target.value)}
-                    className="text-xs h-10 rounded-xl font-semibold"
-                  />
-                </div>
+                {dateOrderError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                    {dateOrderError}
+                  </p>
+                )}
               </div>
 
               <div>
