@@ -22,6 +22,7 @@ import { LossControlModule } from "@/components/modules/LossControlModule"
 import { ScheduleMeetingModule } from "@/components/modules/ScheduleMeetingModule"
 import { ReferralModule } from "@/components/modules/ReferralModule"
 import { NearMissModule } from "@/components/modules/NearMissModule"
+import { JHAModule } from "@/components/modules/JHAModule"
 import { CertificationsModule } from "@/components/modules/CertificationsModule"
 import { EquipmentInspectionModule } from "@/components/modules/EquipmentInspectionModule"
 import { EmergencyInfoModule } from "@/components/modules/EmergencyInfoModule"
@@ -230,6 +231,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <NearMissModule />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modules/jha"
+              element={
+                <ProtectedRoute>
+                  <JHAModule />
                 </ProtectedRoute>
               }
             />

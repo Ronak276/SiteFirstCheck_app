@@ -1380,7 +1380,7 @@ export function JHAModule() {
             <div className="flex justify-center py-1">
               <div className="p-3.5 bg-white rounded-3xl shadow-sm border border-slate-200">
                 <img
-                  src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://rrm-safety.app/jha-sign/apex-tower-8841"
+                  src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://sitefirstcheck.app/jha-sign/apex-tower-8841"
                   alt="Crew JHA QR Code"
                   className="size-38 rounded-xl"
                 />

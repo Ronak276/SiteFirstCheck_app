@@ -13,6 +13,7 @@ import {
   type SubCoiExpiryInfo,
 } from "@/lib/subcontractorCoiUtils"
 import {
+  validateDescriptiveText,
   validateEmailAddress,
   validateLegalEntityName,
   validatePersonName,
@@ -105,6 +106,7 @@ export function SubcontractorCOIModule() {
   const [subPhone, setSubPhone] = React.useState("")
   const [subPhoneError, setSubPhoneError] = React.useState("")
   const [trade, setTrade] = React.useState("")
+  const [tradeTouched, setTradeTouched] = React.useState(false)
 
   // Office Staff COI Upload / Policy Fields (Boss Role)
   const [carrierName, setCarrierName] = React.useState("")
@@ -483,6 +485,15 @@ export function SubcontractorCOIModule() {
   const subContactValidation = validatePersonName(subContact, "Contact Person")
   const showSubContactError =
     Boolean(subContactValidation) && (subContactTouched || subContact.trim().length > 0)
+  const tradeValidation = validateDescriptiveText(
+    trade,
+    language === "es" ? "Oficio / Alcance de Trabajo" : "Trade / Scope of Work",
+    language === "es" ? "es" : "en",
+    2,
+    false
+  )
+  const showTradeError =
+    Boolean(tradeValidation) && (tradeTouched || trade.trim().length > 0)
   const subEmailFormatError = validateEmailAddress(
     subEmail,
     "Subcontractor Email",
@@ -497,6 +508,7 @@ export function SubcontractorCOIModule() {
     if (!isBoss) return
     setSubNameTouched(true)
     setSubContactTouched(true)
+    setTradeTouched(true)
     setSubEmailTouched(true)
 
     if (subNameValidation) {
@@ -505,6 +517,10 @@ export function SubcontractorCOIModule() {
     }
     if (subContactValidation) {
       showToast("Invalid Contact Person", subContactValidation, "warning")
+      return
+    }
+    if (tradeValidation) {
+      showToast("Invalid Trade / Scope of Work", tradeValidation, "warning")
       return
     }
     const uploadEmailErr = validateEmailAddress(subEmail, "Subcontractor Email", "en", false)
@@ -620,6 +636,7 @@ export function SubcontractorCOIModule() {
   const handleRequestSubmit = async () => {
     setSubNameTouched(true)
     setSubContactTouched(true)
+    setTradeTouched(true)
     setSubEmailTouched(true)
     if (subNameValidation) {
       showToast("Invalid Legal Name", subNameValidation, "warning")
@@ -627,6 +644,10 @@ export function SubcontractorCOIModule() {
     }
     if (subContactValidation) {
       showToast("Invalid Contact Person", subContactValidation, "warning")
+      return
+    }
+    if (tradeValidation) {
+      showToast("Invalid Trade / Scope of Work", tradeValidation, "warning")
       return
     }
     const requestEmailErr = validateEmailAddress(subEmail, "Subcontractor Email", "en", true)
@@ -1315,10 +1336,21 @@ export function SubcontractorCOIModule() {
                   </label>
                   <Input
                     value={trade}
-                    onChange={(e) => setTrade(e.target.value)}
-                    className="text-xs h-10 rounded-2xl border-border/80"
+                    maxLength={120}
+                    aria-invalid={showTradeError}
+                    onChange={(e) => {
+                      setTrade(e.target.value)
+                      if (!tradeTouched) setTradeTouched(true)
+                    }}
+                    onBlur={() => setTradeTouched(true)}
+                    className={`text-xs h-10 rounded-2xl border-border/80 ${showTradeError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                     placeholder="e.g. Core Drilling / Scaffolding"
                   />
+                  {showTradeError && (
+                    <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                      {tradeValidation}
+                    </p>
+                  )}
                 </div>
               </div>
 

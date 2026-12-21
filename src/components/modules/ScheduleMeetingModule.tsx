@@ -205,7 +205,7 @@ export function ScheduleMeetingModule() {
 
   const validateNotes = (value: string): string => {
     const label = isEs ? "la agenda o notas" : "Agenda / Notes"
-    return validateDescriptiveText(value, label, language, 3, false) || ""
+    return validateDescriptiveText(value, label, language, 3, true) || ""
   }
 
   const handleSubmit = async () => {
@@ -630,7 +630,7 @@ export function ScheduleMeetingModule() {
 
           <div>
             <label className="text-xs font-semibold text-muted-foreground block mb-1">
-              {isEs ? "Preguntas / Agenda para el Broker:" : "Agenda / Notes for Broker:"}
+              {isEs ? "Preguntas / Agenda para el Broker: *" : "Agenda / Notes for Broker: *"}
             </label>
             <Textarea
               value={notes}
@@ -639,6 +639,7 @@ export function ScheduleMeetingModule() {
                 setNotes(nextNotes)
                 setNotesError(validateNotes(nextNotes))
               }}
+              onBlur={() => setNotesError(validateNotes(notes))}
               aria-invalid={Boolean(notesError)}
               placeholder={
                 isEs

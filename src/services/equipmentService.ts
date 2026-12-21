@@ -2,6 +2,18 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import type { EquipmentFleetItem } from "@/types"
 import { MOCK_EQUIPMENT_FLEET } from "@/data/mockData"
 
+/** Generate a UUID compatible with both TEXT and UUID primary key columns in Supabase. */
+function generateRecordId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === "x" ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
 export interface AddEquipmentPayload {
   unitNumber: string
   year: string
@@ -213,6 +225,7 @@ export const equipmentService = {
       // 4. Create high-priority Support Ticket for RRM Back-Office
       try {
         await supabase.from("support_tickets").insert({
+          id: generateRecordId(),
           ticket_number: `TKT-EQ-${Math.floor(1000 + Math.random() * 9000)}`,
           subject: `Urgent Equipment Endorsement: ${fullMakeModel} (VIN: ${payload.vinOrSerial})`,
           description: `Site Foreman ${payload.foremanName} submitted equipment endorsement request at ${payload.jobSiteName}. Replacement value: $${payload.estimatedValue.toLocaleString()} USD. Mandatory Exhibit A8 non-binding disclaimer verified.`,

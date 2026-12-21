@@ -1,4 +1,5 @@
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
@@ -466,10 +467,16 @@ export function CertificationsModule() {
         )}
       </div>
 
-      {/* Add New Certification Card Modal - Clean Bottom Sheet (No blank space) */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full sm:max-w-lg bg-card rounded-t-3xl sm:rounded-3xl border-t sm:border border-border/80 p-4 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-300 max-h-[85vh] flex flex-col mb-0">
+      {/* Add New Certification Card Modal - Portaled to document.body so it sits cleanly above header/tabbar */}
+      {showAddModal && typeof document !== "undefined" && createPortal(
+        <div
+          onClick={() => setShowAddModal(false)}
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-lg bg-card rounded-t-3xl sm:rounded-3xl border-t sm:border border-border/80 p-4 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-300 max-h-[88dvh] flex flex-col overflow-hidden mb-0"
+          >
             {/* Top Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-border/70 shrink-0">
               <div className="flex items-center gap-3">
@@ -500,7 +507,7 @@ export function CertificationsModule() {
             </div>
 
             {/* Form Body - Native scroll only if needed, zero dead gap */}
-            <div className="flex-1 overflow-y-auto pr-1 space-y-3.5 py-3">
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3.5 py-3">
               {/* Hidden File Input for Real Device Camera & Photo Upload */}
               <input
                 ref={fileInputRef}
@@ -656,13 +663,20 @@ export function CertificationsModule() {
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* View Certificate Modal / Bottom Sheet */}
-      {viewingCert && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full sm:max-w-lg bg-card rounded-t-3xl sm:rounded-3xl border-t sm:border border-border/80 p-4 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-300 max-h-[90vh] flex flex-col mb-0">
+      {viewingCert && typeof document !== "undefined" && createPortal(
+        <div
+          onClick={() => setViewingCert(null)}
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-lg bg-card rounded-t-3xl sm:rounded-3xl border-t sm:border border-border/80 p-4 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-300 max-h-[90dvh] flex flex-col overflow-hidden mb-0"
+          >
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-border/70 shrink-0">
               <div className="flex items-center gap-3">
@@ -830,7 +844,8 @@ export function CertificationsModule() {
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

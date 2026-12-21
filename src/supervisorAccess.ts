@@ -1,6 +1,7 @@
 export const supervisorModules = [
   ["daily-checklist", "Daily checklist"],
   ["toolbox-talk", "Toolbox Talk"],
+  ["jha", "Job Hazard Analysis (JHA)"],
   ["worker-attendance", "Attendance"],
   ["near-miss", "Near miss"],
   ["equipment-inspection", "Equipment inspection"],

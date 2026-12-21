@@ -183,7 +183,7 @@ export async function sendClaimAlertSms(payload: ClaimSmsPayload): Promise<Claim
   const jobSiteName = payload.jobSiteName || "Jobsite"
   const companyName = payload.companyName || "Company"
   const submitterName = payload.foremanName || "Field User"
-  const message = `[RRM CLAIM ALERT] ${claimLabel} claim submitted for ${jobSiteName} (${companyName}) by ${submitterName}.`
+  const message = `[SITEFIRSTCHECK CLAIM ALERT] ${claimLabel} claim submitted for ${jobSiteName} (${companyName}) by ${submitterName}.`
 
   try {
     const { data, error } = await supabase.functions.invoke("send-sms", {
