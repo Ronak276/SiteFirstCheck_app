@@ -103,7 +103,16 @@ export function ProfileSettingsScreen() {
 
   const handleToggleTheme = () => {
     toggleDarkMode()
-    showToast(isDarkMode ? "Light Mode Active" : "Dark Mode Active", isDarkMode ? "Switched to clean daytime theme" : "Switched to high-contrast night theme", "info")
+    const isEs = language === "es"
+    showToast(
+      isDarkMode
+        ? (isEs ? "Modo Claro Activo" : "Light Mode Active")
+        : (isEs ? "Modo Oscuro Activo" : "Dark Mode Active"),
+      isDarkMode
+        ? (isEs ? "Cambiado al tema diurno limpio" : "Switched to clean daytime theme")
+        : (isEs ? "Cambiado al tema nocturno de alto contraste" : "Switched to high-contrast night theme"),
+      "info"
+    )
   }
 
   const handleSelectLanguage = (newLang: "en" | "es") => {
@@ -316,10 +325,14 @@ export function ProfileSettingsScreen() {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-foreground leading-tight">
-                {isDarkMode ? "Dark Mode" : "Light Mode"}
+                {isDarkMode
+                  ? (language === "es" ? "Modo Oscuro" : "Dark Mode")
+                  : (language === "es" ? "Modo Claro" : "Light Mode")}
               </p>
               <p className="text-[10.5px] text-muted-foreground truncate">
-                {isDarkMode ? "Low-glare night work" : "High-contrast daylight"}
+                {isDarkMode
+                  ? (language === "es" ? "Trabajo nocturno con bajo reflejo" : "Low-glare night work")
+                  : (language === "es" ? "Luz diurna de alto contraste" : "High-contrast daylight")}
               </p>
             </div>
           </div>

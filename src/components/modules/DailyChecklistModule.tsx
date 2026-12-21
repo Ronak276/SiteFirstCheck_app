@@ -837,21 +837,27 @@ export function DailyChecklistModule() {
                   <Clock className="size-5" />
                 </div>
                 <h4 className="text-xs font-black leading-snug text-sky-950 dark:text-sky-100">
-                  Pending Admin Review &amp; Sign-Off
+                  {isEs ? "Revisión y Firma de Admin Pendiente" : "Pending Admin Review & Sign-Off"}
                 </h4>
               </div>
               <Badge className="bg-sky-600 hover:bg-sky-600 text-white font-bold text-[9.5px] shrink-0 whitespace-nowrap px-2.5 py-0.5">
-                IN QUEUE
+                {isEs ? "EN COLA" : "IN QUEUE"}
               </Badge>
             </div>
 
             <p className="text-[11px] leading-relaxed text-sky-800/90 dark:text-sky-200/90 font-medium">
-              Your completed checklist is queued in the compliance portal. Admin feedback and approval will appear here automatically.
+              {isEs
+                ? "Su lista de verificación completada está en cola en el portal de cumplimiento. Los comentarios y la aprobación del administrador aparecerán aquí automáticamente."
+                : "Your completed checklist is queued in the compliance portal. Admin feedback and approval will appear here automatically."}
             </p>
 
             <div className="flex items-start gap-2 text-[10.5px] leading-snug text-sky-700 dark:text-sky-300 font-medium pt-2 border-t border-sky-500/20">
               <Radio className="size-3.5 text-sky-600 dark:text-sky-400 animate-pulse shrink-0 mt-0.5" />
-              <span>Live Cloud Sync Active — automatically refreshes on admin review</span>
+              <span>
+                {isEs
+                  ? "Sincronización en la nube activa — se actualiza automáticamente al revisar"
+                  : "Live Cloud Sync Active — automatically refreshes on admin review"}
+              </span>
             </div>
           </div>
         )}
@@ -866,14 +872,18 @@ export function DailyChecklistModule() {
           </div>
 
           <div className="p-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-center">
-            <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block">Passed</span>
+            <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block">
+              {isEs ? "Aprobado" : "Passed"}
+            </span>
             <span className="text-base font-black text-emerald-700 dark:text-emerald-400 mt-0.5 block">
               {subPassedCount}
             </span>
           </div>
 
           <div className="p-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-center">
-            <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase block">Deficient</span>
+            <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase block">
+              {isEs ? "Deficiente" : "Deficient"}
+            </span>
             <span className="text-base font-black text-rose-700 dark:text-rose-400 mt-0.5 block">
               {subFailedCount}
             </span>
@@ -896,7 +906,7 @@ export function DailyChecklistModule() {
             className="flex-1 h-10 rounded-2xl text-xs font-bold gap-1.5 border-border/80 hover:bg-muted cursor-pointer shadow-2xs"
           >
             <Download className="size-3.5 text-primary" />
-            Download PDF Report
+            {isEs ? "Descargar Reporte PDF" : "Download PDF Report"}
           </Button>
 
           <Button
@@ -906,7 +916,7 @@ export function DailyChecklistModule() {
             className="flex-1 h-10 rounded-2xl text-xs font-bold gap-1.5 border-border/80 hover:bg-muted cursor-pointer shadow-2xs"
           >
             <Printer className="size-3.5 text-muted-foreground" />
-            Print / Share
+            {isEs ? "Imprimir / Compartir" : "Print / Share"}
           </Button>
         </div>
 
@@ -916,14 +926,16 @@ export function DailyChecklistModule() {
             <div className="flex items-center justify-between">
               <div>
                 <h5 className="text-xs font-bold text-foreground">
-                  Certified Foreman Signature
+                  {isEs ? "Firma Certificada del Capataz" : "Certified Foreman Signature"}
                 </h5>
                 <p className="text-[10.5px] text-muted-foreground">
-                  Inspected and attested by {todaySubmission.foremanName || foremanName}
+                  {isEs
+                    ? `Inspeccionado y certificado por ${todaySubmission.foremanName || foremanName}`
+                    : `Inspected and attested by ${todaySubmission.foremanName || foremanName}`}
                 </p>
               </div>
               <Badge variant="outline" className="text-[9px] font-mono">
-                TIMESTAMPED
+                {isEs ? "CON MARCA DE HORA" : "TIMESTAMPED"}
               </Badge>
             </div>
 
@@ -937,7 +949,7 @@ export function DailyChecklistModule() {
               </div>
             ) : (
               <div className="p-3 rounded-2xl bg-muted/20 text-center text-xs text-muted-foreground italic">
-                Digital signature on file
+                {isEs ? "Firma digital registrada" : "Digital signature on file"}
               </div>
             )}
           </CardContent>
@@ -947,7 +959,8 @@ export function DailyChecklistModule() {
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2 pt-1">
             <h4 className="text-xs font-bold text-foreground">
-              Inspection Items ({submittedItems.length})
+              {isEs ? `Elementos de Inspección (${submittedItems.length})` : `Inspection Items (${submittedItems.length})`}
+
             </h4>
 
             {/* Filter Pills */}
@@ -958,7 +971,7 @@ export function DailyChecklistModule() {
                 className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${viewFilter === "all" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
                   }`}
               >
-                All ({submittedItems.length})
+                {isEs ? "Todos" : "All"} ({submittedItems.length})
               </button>
 
               <button
@@ -967,7 +980,7 @@ export function DailyChecklistModule() {
                 className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${viewFilter === "fail" ? "bg-rose-500 text-white shadow-2xs" : "text-rose-600 dark:text-rose-400"
                   }`}
               >
-                Fail ({subFailedCount})
+                {isEs ? "Fallas" : "Fail"} ({subFailedCount})
               </button>
 
               <button
@@ -976,7 +989,7 @@ export function DailyChecklistModule() {
                 className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${viewFilter === "pass" ? "bg-emerald-600 text-white shadow-2xs" : "text-emerald-700 dark:text-emerald-400"
                   }`}
               >
-                Pass ({subPassedCount})
+                {isEs ? "Aprob." : "Pass"} ({subPassedCount})
               </button>
 
               <button
