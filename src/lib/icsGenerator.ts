@@ -124,13 +124,32 @@ export function createMeetingIcsBase64(input: MeetingIcsInput): string {
  */
 export function downloadMeetingIcs(input: MeetingIcsInput, filename?: string): void {
   const icsText = generateMeetingIcsContent(input)
+  const resolvedFilename = filename || `SiteFirstCheck_Meeting_${input.date}.ics`
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : ""
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (typeof navigator !== "undefined" &&
+      navigator.platform === "MacIntel" &&
+      navigator.maxTouchPoints > 1)
+
+  if (isIOS) {
+    // iOS Safari ignores blob <a download>; a text/calendar data URI opens the native Calendar prompt.
+    const dataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsText)}`
+    window.location.assign(dataUri)
+    return
+  }
+
   const blob = new Blob([icsText], { type: "text/calendar;charset=utf-8" })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement("a")
   anchor.href = url
-  anchor.download = filename || `SiteFirstCheck_Meeting_${input.date}.ics`
+  anchor.download = resolvedFilename
+  anchor.rel = "noopener"
+  anchor.style.display = "none"
   document.body.appendChild(anchor)
   anchor.click()
-  document.body.removeChild(anchor)
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => {
+    anchor.remove()
+    URL.revokeObjectURL(url)
+  }, 10000)
 }
