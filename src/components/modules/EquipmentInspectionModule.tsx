@@ -1,5 +1,6 @@
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
@@ -647,12 +648,15 @@ export function EquipmentInspectionModule() {
       </div>
 
       {/* Photo Enlarge Lightbox Modal */}
-      {viewingPhoto && (
+      {viewingPhoto && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
           onClick={() => setViewingPhoto(null)}
         >
-          <div className="relative max-w-lg w-full max-h-[85vh] bg-card rounded-3xl overflow-hidden p-2 space-y-2">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-lg w-full max-h-[85dvh] bg-card rounded-3xl overflow-hidden p-2 space-y-2"
+          >
             <div className="flex items-center justify-between px-3 pt-2">
               <span className="text-xs font-bold text-foreground">Defect Photographic Evidence</span>
               <button
@@ -669,13 +673,14 @@ export function EquipmentInspectionModule() {
               className="w-full max-h-[70vh] object-contain rounded-2xl bg-black"
             />
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Lockout / Tagout Post-Submission Modal */}
-      {lockoutReport && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in zoom-in-95 duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-card border-2 border-rose-600 p-6 space-y-4 text-center shadow-2xl">
+      {lockoutReport && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in zoom-in-95 duration-200">
+          <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-card border-2 border-rose-600 p-6 space-y-4 text-center shadow-2xl">
             <div className="size-16 rounded-3xl bg-rose-500/15 text-rose-600 mx-auto flex items-center justify-center border-2 border-rose-500/30">
               <Lock className="size-8 animate-bounce" />
             </div>
@@ -740,7 +745,8 @@ export function EquipmentInspectionModule() {
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
