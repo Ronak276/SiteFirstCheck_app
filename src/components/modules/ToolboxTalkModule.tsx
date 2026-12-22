@@ -9,6 +9,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { validateDescriptiveText } from "@/lib/utils"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
 import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
@@ -366,6 +367,23 @@ export function ToolboxTalkModule() {
 
   const handleCompleteAndSend = async () => {
     if (!selectedTopic) return
+    const notesErr = customNotes.trim()
+      ? validateDescriptiveText(
+          customNotes,
+          language === "es" ? "las notas de discusión" : "Discussion Notes",
+          language === "es" ? "es" : "en",
+          3,
+          false
+        )
+      : null
+    if (notesErr) {
+      showToast(
+        language === "es" ? "Notas Inválidas" : "Invalid Discussion Notes",
+        notesErr,
+        "warning"
+      )
+      return
+    }
     setIsSubmitting(true)
 
     try {
@@ -1075,13 +1093,35 @@ export function ToolboxTalkModule() {
                       <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
                         Meeting Discussion Notes / Questions Raised:
                       </label>
-                      <Textarea
-                        rows={3}
-                        placeholder="e.g., Crew discussed correct 4:1 ladder lean ratio and tying off tops."
-                        value={customNotes}
-                        onChange={(e) => setCustomNotes(e.target.value)}
-                        className="text-xs rounded-xl"
-                      />
+                      {(() => {
+                        const notesInlineErr = customNotes.trim()
+                          ? validateDescriptiveText(
+                              customNotes,
+                              language === "es" ? "las notas de discusión" : "Discussion Notes",
+                              language === "es" ? "es" : "en",
+                              3,
+                              false
+                            )
+                          : null
+                        return (
+                          <>
+                            <Textarea
+                              rows={3}
+                              maxLength={600}
+                              placeholder="e.g., Crew discussed correct 4:1 ladder lean ratio and tying off tops."
+                              value={customNotes}
+                              aria-invalid={Boolean(notesInlineErr)}
+                              onChange={(e) => setCustomNotes(e.target.value)}
+                              className={`text-xs rounded-xl ${notesInlineErr ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
+                            />
+                            {notesInlineErr && (
+                              <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                                {notesInlineErr}
+                              </p>
+                            )}
+                          </>
+                        )
+                      })()}
                       {notesAudioUri && (
                         <div className="pt-2">
                           <VoiceAudioPlayer

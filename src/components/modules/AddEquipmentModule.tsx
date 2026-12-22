@@ -3,6 +3,7 @@ import { useApp } from "@/context/AppContext"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { validateDescriptiveText } from "@/lib/utils"
 import { equipmentService, submissionsService } from "@/services"
 import {
   ArrowLeft,
@@ -217,6 +218,31 @@ export function AddEquipmentModule() {
   }, [year, maxValidYear])
   const showYearError = Boolean(yearValidation) && (yearTouched || year.trim().length > 0)
 
+  const makeValidation = React.useMemo(
+    () => validateDescriptiveText(make, language === "es" ? "la Marca" : "Make", language === "es" ? "es" : "en", 2, true),
+    [make, language]
+  )
+  const vinValidation = React.useMemo(() => {
+    const trimmed = vinSerial.trim()
+    if (!trimmed) return language === "es" ? "Ingrese el código de serie o VIN." : "Please enter the Serial / PIN / VIN code."
+    if (!/^[A-Za-z0-9\s-]+$/.test(trimmed)) {
+      return language === "es"
+        ? "El código VIN / Serie solo puede contener letras, números y guiones."
+        : "Serial / VIN code can only contain letters, numbers, and hyphens."
+    }
+    return null
+  }, [vinSerial, language])
+  const valueValidation = React.useMemo(() => {
+    const trimmed = estimatedValue.trim()
+    if (!trimmed) return language === "es" ? "Ingrese el valor estimado." : "Please enter the estimated replacement value."
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmed) || Number(trimmed) <= 0) {
+      return language === "es"
+        ? "Ingrese un monto numérico válido."
+        : "Please enter a valid numeric amount."
+    }
+    return null
+  }, [estimatedValue, language])
+
   const ensurePlateEvidence = (): boolean => {
     if (platePhotoUri) {
       setPlateEvidenceError("")
@@ -245,6 +271,12 @@ export function AddEquipmentModule() {
       setYearTouched(true)
       setCurrentStep(2)
       showToast("Invalid Equipment Year", yearValidation, "warning")
+      return
+    }
+    const step2Err = makeValidation || vinValidation || valueValidation
+    if (step2Err) {
+      setCurrentStep(2)
+      showToast(language === "es" ? "Datos Inválidos" : "Invalid Equipment Details", step2Err, "warning")
       return
     }
     if (!isDisclaimerChecked) {
@@ -741,8 +773,10 @@ export function AddEquipmentModule() {
                     </label>
                     <Input
                       value={make}
+                      maxLength={80}
+                      aria-invalid={Boolean(makeValidation)}
                       onChange={(e) => setMake(e.target.value)}
-                      className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                      className={`text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors ${makeValidation ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                       placeholder="Caterpillar"
                     />
                   </div>
@@ -752,6 +786,7 @@ export function AddEquipmentModule() {
                     </label>
                     <Input
                       value={model}
+                      maxLength={80}
                       onChange={(e) => setModel(e.target.value)}
                       className="text-xs font-medium h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
                       placeholder="289D3"
@@ -761,6 +796,11 @@ export function AddEquipmentModule() {
                 {showYearError && (
                   <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
                     {yearValidation}
+                  </p>
+                )}
+                {makeValidation && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                    {makeValidation}
                   </p>
                 )}
               </div>
@@ -773,12 +813,19 @@ export function AddEquipmentModule() {
                 <div className="relative">
                   <Input
                     value={vinSerial}
+                    maxLength={40}
+                    aria-invalid={Boolean(vinValidation)}
                     onChange={(e) => setVinSerial(e.target.value)}
-                    className="text-xs font-mono font-bold uppercase tracking-wider h-11 pr-9 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                    className={`text-xs font-mono font-bold uppercase tracking-wider h-11 pr-9 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors ${vinValidation ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                     placeholder="e.g. CAT0289DJ830219"
                   />
                   <FileCheck className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-emerald-600 pointer-events-none" />
                 </div>
+                {vinValidation && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                    {vinValidation}
+                  </p>
+                )}
               </div>
 
               {/* Estimated Value */}
@@ -792,14 +839,21 @@ export function AddEquipmentModule() {
                   </span>
                   <Input
                     value={estimatedValue}
+                    inputMode="decimal"
+                    aria-invalid={Boolean(valueValidation)}
                     onChange={(e) => setEstimatedValue(e.target.value)}
-                    className="text-xs font-bold pl-7 pr-12 h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors"
+                    className={`text-xs font-bold pl-7 pr-12 h-11 rounded-2xl bg-muted/20 border-border/80 focus:bg-background transition-colors ${valueValidation ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                     placeholder="85000"
                   />
                   <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10.5px] font-mono font-bold text-muted-foreground">
                     USD
                   </span>
                 </div>
+                {valueValidation && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                    {valueValidation}
+                  </p>
+                )}
               </div>
 
               {/* Ownership Pills Segmented Control */}

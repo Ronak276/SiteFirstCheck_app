@@ -14,6 +14,7 @@ import {
   parseAssignedTrades,
 } from "@/data/checklistV4Constants"
 import { checklistV4Service } from "@/services/checklistV4Service"
+import { validateDescriptiveText } from "@/lib/utils"
 import type {
   ChecklistItem,
   JobsiteSetupItemState,
@@ -199,9 +200,16 @@ export function JobsiteSetupModule() {
 
   const handleCompleteItem = async (row: SetupRowView) => {
     if (!activeJob?.id) return
+    const notes = noteInputByItem[row.template.id] || ""
+    const noteErr = notes.trim()
+      ? validateDescriptiveText(notes, "Verification Notes", "en", 3, false)
+      : null
+    if (noteErr) {
+      showToast("Invalid Notes", noteErr, "warning")
+      return
+    }
     setBusyItemId(row.template.id)
     try {
-      const notes = noteInputByItem[row.template.id] || ""
       const res = await checklistV4Service.completeSetupItem({
         jobsiteId: activeJob.id,
         templateItem: row.template,
@@ -268,6 +276,13 @@ export function JobsiteSetupModule() {
 
   const handleConfirmReopen = async () => {
     if (!activeJob?.id || reopenSelectedIds.length === 0) return
+    const reopenErr = reopenNotes.trim()
+      ? validateDescriptiveText(reopenNotes, "Change Details / Notes", "en", 3, false)
+      : null
+    if (reopenErr) {
+      showToast("Invalid Notes", reopenErr, "warning")
+      return
+    }
     setIsReopening(true)
     try {
       const selectedRows = activeTradeRows.filter((r) =>
@@ -627,17 +642,36 @@ export function JobsiteSetupModule() {
                 )}
 
                 {expandedNoteItemId === template.id && !isCompleted && (
-                  <Input
-                    value={noteInputByItem[template.id] || ""}
-                    onChange={(e) =>
-                      setNoteInputByItem((prev) => ({
-                        ...prev,
-                        [template.id]: e.target.value,
-                      }))
-                    }
-                    placeholder="Optional verification notes (e.g., Permit #, staging area)..."
-                    className="h-9 text-xs rounded-xl"
-                  />
+                  <div className="space-y-1">
+                    {(() => {
+                      const val = noteInputByItem[template.id] || ""
+                      const err = val.trim()
+                        ? validateDescriptiveText(val, "Verification Notes", "en", 3, false)
+                        : null
+                      return (
+                        <>
+                          <Input
+                            value={val}
+                            maxLength={250}
+                            aria-invalid={Boolean(err)}
+                            onChange={(e) =>
+                              setNoteInputByItem((prev) => ({
+                                ...prev,
+                                [template.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Optional verification notes (e.g., Permit #, staging area)..."
+                            className={`h-9 text-xs rounded-xl ${err ? "border-destructive" : ""}`}
+                          />
+                          {err && (
+                            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                              {err}
+                            </p>
+                          )}
+                        </>
+                      )
+                    })()}
+                  </div>
                 )}
 
                 <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50">
@@ -756,12 +790,28 @@ export function JobsiteSetupModule() {
             <label className="text-xs font-bold text-foreground block">
               Change Details / Notes
             </label>
-            <Input
-              value={reopenNotes}
-              onChange={(e) => setReopenNotes(e.target.value)}
-              placeholder="e.g. Crew shifted to Phase 2 East Deck / new crane arriving"
-              className="text-xs h-9 rounded-xl"
-            />
+            {(() => {
+              const reopenInlineErr = reopenNotes.trim()
+                ? validateDescriptiveText(reopenNotes, "Change Details / Notes", "en", 3, false)
+                : null
+              return (
+                <>
+                  <Input
+                    value={reopenNotes}
+                    maxLength={250}
+                    aria-invalid={Boolean(reopenInlineErr)}
+                    onChange={(e) => setReopenNotes(e.target.value)}
+                    placeholder="e.g. Crew shifted to Phase 2 East Deck / new crane arriving"
+                    className={`text-xs h-9 rounded-xl ${reopenInlineErr ? "border-destructive" : ""}`}
+                  />
+                  {reopenInlineErr && (
+                    <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                      {reopenInlineErr}
+                    </p>
+                  )}
+                </>
+              )
+            })()}
           </div>
 
           <div className="space-y-1.5">

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
+import { validateDescriptiveText } from "@/lib/utils"
 import { VoiceAudioPlayer } from "@/components/common/VoiceAudioPlayer"
 import type { SubmissionRecord } from "@/types"
 import { submissionsService } from "@/services/submissionsService"
@@ -281,25 +282,33 @@ export function NearMissModule() {
       return
     }
 
-    if (!description.trim() && !descAudioUri) {
+    const lang: "en" | "es" = language === "es" ? "es" : "en"
+    const descErr = validateDescriptiveText(
+      description,
+      language === "es" ? "la descripción" : "Observation Description",
+      lang,
+      10,
+      !descAudioUri
+    )
+    if (descErr) {
       showToast(
-        hazardCategory === "Other / Unsure" ? "Hazard Description Required" : "Description Required",
-        hazardCategory === "Other / Unsure"
-          ? "Please describe the hazard or attach a voice note."
-          : "Please enter a description or attach a voice note.",
+        hazardCategory === "Other / Unsure" ? "Hazard Description Invalid" : "Description Invalid",
+        descErr,
         "warning"
       )
       return
     }
 
-    if (description.trim() && description.trim().length < 10 && !descAudioUri) {
-      showToast("Description Too Brief", "Please provide at least 10 characters or attach a voice note.", "warning")
-      return
-    }
-
     if (resolvedInField) {
-      if ((!correctiveAction.trim() || correctiveAction.trim().length < 8) && !actionAudioUri) {
-        showToast("Corrective Action Required", "Since this was marked resolved on-site, please describe the corrective actions taken or attach a voice note.", "warning")
+      const actionErr = validateDescriptiveText(
+        correctiveAction,
+        language === "es" ? "la acción correctiva" : "Corrective Action",
+        lang,
+        8,
+        !actionAudioUri
+      )
+      if (actionErr) {
+        showToast("Corrective Action Invalid", actionErr, "warning")
         return
       }
     }
@@ -1024,18 +1033,41 @@ export function NearMissModule() {
                     </Button>
                   </div>
                 </div>
-                <Textarea
-                  value={description}
-                  maxLength={600}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={
-                    hazardCategory === "Other / Unsure"
-                      ? (language === "es" ? "Describe el riesgo, dónde ocurrió y qué observaste..." : "Describe the hazard, where it occurred, and what was observed...")
-                      : (language === "es" ? "Escribe aquí o adjunta una nota de voz..." : "Describe what occurred, exact location/gate, or attach a voice note...")
-                  }
-                  className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
-                  rows={2.5}
-                />
+                {(() => {
+                  const descInlineErr = description.trim()
+                    ? validateDescriptiveText(
+                        description,
+                        language === "es" ? "la descripción" : "Observation Description",
+                        language === "es" ? "es" : "en",
+                        10,
+                        false
+                      )
+                    : null
+                  return (
+                    <>
+                      <Textarea
+                        value={description}
+                        maxLength={600}
+                        aria-invalid={Boolean(descInlineErr)}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder={
+                          hazardCategory === "Other / Unsure"
+                            ? (language === "es" ? "Describe el riesgo, dónde ocurrió y qué observaste..." : "Describe the hazard, where it occurred, and what was observed...")
+                            : (language === "es" ? "Escribe aquí o adjunta una nota de voz..." : "Describe what occurred, exact location/gate, or attach a voice note...")
+                        }
+                        className={`text-xs font-medium rounded-2xl min-h-[72px] resize-none leading-relaxed ${
+                          descInlineErr ? "border-destructive focus-visible:ring-destructive/30" : "border-border/80"
+                        }`}
+                        rows={2.5}
+                      />
+                      {descInlineErr && (
+                        <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                          {descInlineErr}
+                        </p>
+                      )}
+                    </>
+                  )
+                })()}
                 {descAudioUri && (
                   <div className="mt-2">
                     <VoiceAudioPlayer
@@ -1073,14 +1105,37 @@ export function NearMissModule() {
                       </Button>
                     </div>
                   </div>
-                  <Textarea
-                    value={correctiveAction}
-                    maxLength={600}
-                    onChange={(e) => setCorrectiveAction(e.target.value)}
-                    placeholder={language === "es" ? "Escribe aquí o adjunta una nota de voz..." : "Describe how the hazard was repaired or attach a voice note..."}
-                    className="text-xs font-medium rounded-2xl border-border/80 min-h-[72px] resize-none leading-relaxed"
-                    rows={2.5}
-                  />
+                  {(() => {
+                    const actionInlineErr = correctiveAction.trim()
+                      ? validateDescriptiveText(
+                          correctiveAction,
+                          language === "es" ? "la acción correctiva" : "Corrective Action",
+                          language === "es" ? "es" : "en",
+                          8,
+                          false
+                        )
+                      : null
+                    return (
+                      <>
+                        <Textarea
+                          value={correctiveAction}
+                          maxLength={600}
+                          aria-invalid={Boolean(actionInlineErr)}
+                          onChange={(e) => setCorrectiveAction(e.target.value)}
+                          placeholder={language === "es" ? "Escribe aquí o adjunta una nota de voz..." : "Describe how the hazard was repaired or attach a voice note..."}
+                          className={`text-xs font-medium rounded-2xl min-h-[72px] resize-none leading-relaxed ${
+                            actionInlineErr ? "border-destructive focus-visible:ring-destructive/30" : "border-border/80"
+                          }`}
+                          rows={2.5}
+                        />
+                        {actionInlineErr && (
+                          <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                            {actionInlineErr}
+                          </p>
+                        )}
+                      </>
+                    )
+                  })()}
                   {actionAudioUri && (
                     <div className="mt-2">
                       <VoiceAudioPlayer

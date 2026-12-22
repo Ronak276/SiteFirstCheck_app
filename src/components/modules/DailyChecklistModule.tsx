@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { validateDescriptiveText } from "@/lib/utils"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { submissionsService } from "@/services/submissionsService"
 import { downloadComplianceReportPDF, openReportPrintPreview } from "@/lib/pdfGenerator"
@@ -389,6 +390,42 @@ export function DailyChecklistModule() {
   }
 
   const handleSaveDraft = async () => {
+    const lang: "en" | "es" = isEs ? "es" : "en"
+    const areaErr = validateDescriptiveText(
+      inspectingArea,
+      isEs ? "la Zona de Trabajo" : "Work Zone / Inspection Location",
+      lang,
+      3,
+      false
+    )
+    if (areaErr) {
+      showToast(isEs ? "Ubicación Inválida" : "Invalid Inspection Location", areaErr, "warning")
+      return
+    }
+    const invalidNoteItem = items.find((item) =>
+      Boolean(
+        item.notes?.trim() &&
+          validateDescriptiveText(
+            item.notes,
+            isEs ? "las notas de deficiencia" : "Deficiency Notes",
+            lang,
+            3,
+            false
+          )
+      )
+    )
+    if (invalidNoteItem) {
+      const noteErr = validateDescriptiveText(
+        invalidNoteItem.notes || "",
+        isEs ? "las notas de deficiencia" : "Deficiency Notes",
+        lang,
+        3,
+        false
+      )
+      showToast(isEs ? "Nota Inválida" : "Invalid Deficiency Note", noteErr || "Invalid notes.", "warning")
+      return
+    }
+
     setIsSubmitting(true)
     const coordsStr = gpsLocation?.coordsString || "34.0689° N, 118.4452° W (±4m)"
     const attachedPhotos: string[] = []
@@ -466,6 +503,42 @@ export function DailyChecklistModule() {
   const handleCompleteAndSend = async () => {
     if (!signatureData) {
       showToast("Signature Required", "Please provide foreman signature before submitting audit.", "warning")
+      return
+    }
+
+    const lang: "en" | "es" = isEs ? "es" : "en"
+    const areaErr = validateDescriptiveText(
+      inspectingArea,
+      isEs ? "la Zona de Trabajo" : "Work Zone / Inspection Location",
+      lang,
+      3,
+      false
+    )
+    if (areaErr) {
+      showToast(isEs ? "Ubicación Inválida" : "Invalid Inspection Location", areaErr, "warning")
+      return
+    }
+    const invalidNoteItem = items.find((item) =>
+      Boolean(
+        item.notes?.trim() &&
+          validateDescriptiveText(
+            item.notes,
+            isEs ? "las notas de deficiencia" : "Deficiency Notes",
+            lang,
+            3,
+            false
+          )
+      )
+    )
+    if (invalidNoteItem) {
+      const noteErr = validateDescriptiveText(
+        invalidNoteItem.notes || "",
+        isEs ? "las notas de deficiencia" : "Deficiency Notes",
+        lang,
+        3,
+        false
+      )
+      showToast(isEs ? "Nota Inválida" : "Invalid Deficiency Note", noteErr || "Invalid notes.", "warning")
       return
     }
 
@@ -1249,29 +1322,52 @@ export function DailyChecklistModule() {
           <label>{isEs ? "Zona de Trabajo / Ubicación de Inspección" : "Work Zone / Inspection Location"}</label>
           <span className="text-[10px] text-muted-foreground font-mono">{inspectingArea.length}/100</span>
         </div>
-        <div className="relative">
-          <Input
-            ref={inspectingAreaInputRef}
-            value={inspectingArea}
-            maxLength={100}
-            onChange={(e) => dispatch(setInspectingArea(e.target.value))}
-            placeholder={isEs ? "Ej. Área de Colado Nivel 3, Ejes C-G" : "e.g. Level 3 Pour Area, Grid Lines C-G"}
-            className={`rounded-2xl text-xs h-10 border-border/80 shadow-2xs ${inspectingArea ? "pr-9" : ""}`}
-          />
-          {inspectingArea && (
-            <button
-              type="button"
-              onClick={() => {
-                dispatch(setInspectingArea(""))
-                inspectingAreaInputRef.current?.focus()
-              }}
-              aria-label={language === "es" ? "Limpiar ubicación" : "Clear work zone"}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            >
-              <X className="size-4" />
-            </button>
-          )}
-        </div>
+        {(() => {
+          const areaInlineErr = inspectingArea.trim()
+            ? validateDescriptiveText(
+                inspectingArea,
+                isEs ? "la Zona de Trabajo" : "Work Zone / Inspection Location",
+                isEs ? "es" : "en",
+                3,
+                false
+              )
+            : null
+          return (
+            <>
+              <div className="relative">
+                <Input
+                  ref={inspectingAreaInputRef}
+                  value={inspectingArea}
+                  maxLength={100}
+                  aria-invalid={Boolean(areaInlineErr)}
+                  onChange={(e) => dispatch(setInspectingArea(e.target.value))}
+                  placeholder={isEs ? "Ej. Área de Colado Nivel 3, Ejes C-G" : "e.g. Level 3 Pour Area, Grid Lines C-G"}
+                  className={`rounded-2xl text-xs h-10 shadow-2xs ${inspectingArea ? "pr-9" : ""} ${
+                    areaInlineErr ? "border-destructive focus-visible:ring-destructive/30" : "border-border/80"
+                  }`}
+                />
+                {inspectingArea && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dispatch(setInspectingArea(""))
+                      inspectingAreaInputRef.current?.focus()
+                    }}
+                    aria-label={language === "es" ? "Limpiar ubicación" : "Clear work zone"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  >
+                    <X className="size-4" />
+                  </button>
+                )}
+              </div>
+              {areaInlineErr && (
+                <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                  {areaInlineErr}
+                </p>
+              )}
+            </>
+          )
+        })()}
       </div>
 
       {/* Scoreboard & Pass All Shortcut */}
@@ -1446,25 +1542,46 @@ export function DailyChecklistModule() {
                 {/* Deficiency Notes & Photo Evidence (Shown if Failed or has notes) */}
                 {(isFailed || item.notes || item.photoUri) && (
                   <div className="space-y-2 pt-1 border-t border-border/50 animate-in fade-in duration-150">
-                    <div className="flex items-center gap-1.5">
-                      <Input
-                        value={item.notes || ""}
-                        maxLength={250}
-                        onChange={(e) => handleNotesChange(item.id, e.target.value)}
-                        placeholder={isEs ? "Agregar notas de deficiencia o acción correctiva..." : "Add deficiency notes or remediation action..."}
-                        className="text-xs h-8 rounded-xl flex-1 border-border/70"
-                      />
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="outline"
-                        onClick={() => handleVoiceNote(item.id)}
-                        className="size-8 rounded-xl shrink-0 cursor-pointer"
-                        title="Dictate note via voice"
-                      >
-                        <Mic className="size-3.5 text-primary" />
-                      </Button>
-                    </div>
+                    {(() => {
+                      const noteInlineErr = item.notes?.trim()
+                        ? validateDescriptiveText(
+                            item.notes,
+                            isEs ? "las notas de deficiencia" : "Deficiency Notes",
+                            isEs ? "es" : "en",
+                            3,
+                            false
+                          )
+                        : null
+                      return (
+                        <>
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              value={item.notes || ""}
+                              maxLength={250}
+                              aria-invalid={Boolean(noteInlineErr)}
+                              onChange={(e) => handleNotesChange(item.id, e.target.value)}
+                              placeholder={isEs ? "Agregar notas de deficiencia o acción correctiva..." : "Add deficiency notes or remediation action..."}
+                              className={`text-xs h-8 rounded-xl flex-1 ${noteInlineErr ? "border-destructive focus-visible:ring-destructive/30" : "border-border/70"}`}
+                            />
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              onClick={() => handleVoiceNote(item.id)}
+                              className="size-8 rounded-xl shrink-0 cursor-pointer"
+                              title="Dictate note via voice"
+                            >
+                              <Mic className="size-3.5 text-primary" />
+                            </Button>
+                          </div>
+                          {noteInlineErr && (
+                            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                              {noteInlineErr}
+                            </p>
+                          )}
+                        </>
+                      )
+                    })()}
 
                     {/* Photo Upload / Preview */}
                     <div className="flex items-center gap-2">

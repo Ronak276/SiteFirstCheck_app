@@ -7,6 +7,11 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
+  validateDescriptiveText,
+  validateLegalEntityName,
+  validatePhoneNumber,
+} from "@/lib/utils"
+import {
   ArrowLeft,
   Building2,
   MapPin,
@@ -53,8 +58,36 @@ export function MyJobsitesModule() {
 
   const handleSaveClinic = async (site: (typeof jobsites)[number]) => {
     if (!canManageClinic) return
-    if (!clinicName.trim()) {
-      showToast("Clinic Name Required", "Please enter the occupational clinic name.", "error")
+    const lang: "en" | "es" = language === "es" ? "es" : "en"
+    const nameErr = validateLegalEntityName(
+      clinicName,
+      language === "es" ? "Nombre de la Clínica" : "Clinic Name"
+    )
+    if (nameErr) {
+      showToast(language === "es" ? "Nombre Inválido" : "Invalid Clinic Name", nameErr, "warning")
+      return
+    }
+    const addrErr = clinicAddress.trim()
+      ? validateDescriptiveText(
+          clinicAddress,
+          language === "es" ? "la Dirección" : "Clinic Address",
+          lang,
+          3,
+          false
+        )
+      : null
+    if (addrErr) {
+      showToast(language === "es" ? "Dirección Inválida" : "Invalid Address", addrErr, "warning")
+      return
+    }
+    const phoneErr = validatePhoneNumber(
+      clinicPhone,
+      language === "es" ? "Teléfono" : "Clinic Phone",
+      lang,
+      false
+    )
+    if (phoneErr) {
+      showToast(language === "es" ? "Teléfono Inválido" : "Invalid Phone Number", phoneErr, "warning")
       return
     }
     setIsSavingClinic(true)
@@ -234,24 +267,76 @@ export function MyJobsitesModule() {
 
                 {editingClinicSiteId === site.id && canManageClinic ? (
                   <div className="rounded-2xl bg-muted/40 border border-border/60 p-3 space-y-2">
-                    <Input
-                      value={clinicName}
-                      onChange={(e) => setClinicName(e.target.value)}
-                      placeholder="Clinic name (e.g. Concentra Urgent Care)"
-                      className="h-9 text-xs bg-background"
-                    />
-                    <Input
-                      value={clinicAddress}
-                      onChange={(e) => setClinicAddress(e.target.value)}
-                      placeholder="Clinic street address"
-                      className="h-9 text-xs bg-background"
-                    />
-                    <Input
-                      value={clinicPhone}
-                      onChange={(e) => setClinicPhone(e.target.value)}
-                      placeholder="Clinic phone number"
-                      className="h-9 text-xs bg-background"
-                    />
+                    {(() => {
+                      const lang: "en" | "es" = language === "es" ? "es" : "en"
+                      const nameInlineErr = clinicName.trim()
+                        ? validateLegalEntityName(
+                            clinicName,
+                            language === "es" ? "Nombre de la Clínica" : "Clinic Name"
+                          )
+                        : null
+                      const addrInlineErr = clinicAddress.trim()
+                        ? validateDescriptiveText(
+                            clinicAddress,
+                            language === "es" ? "la Dirección" : "Clinic Address",
+                            lang,
+                            3,
+                            false
+                          )
+                        : null
+                      const phoneInlineErr = clinicPhone.trim()
+                        ? validatePhoneNumber(
+                            clinicPhone,
+                            language === "es" ? "Teléfono" : "Clinic Phone",
+                            lang,
+                            false
+                          )
+                        : null
+                      return (
+                        <>
+                          <Input
+                            value={clinicName}
+                            maxLength={120}
+                            aria-invalid={Boolean(nameInlineErr)}
+                            onChange={(e) => setClinicName(e.target.value)}
+                            placeholder="Clinic name (e.g. Concentra Urgent Care)"
+                            className={`h-9 text-xs bg-background ${nameInlineErr ? "border-destructive" : ""}`}
+                          />
+                          {nameInlineErr && (
+                            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                              {nameInlineErr}
+                            </p>
+                          )}
+                          <Input
+                            value={clinicAddress}
+                            maxLength={160}
+                            aria-invalid={Boolean(addrInlineErr)}
+                            onChange={(e) => setClinicAddress(e.target.value)}
+                            placeholder="Clinic street address"
+                            className={`h-9 text-xs bg-background ${addrInlineErr ? "border-destructive" : ""}`}
+                          />
+                          {addrInlineErr && (
+                            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                              {addrInlineErr}
+                            </p>
+                          )}
+                          <Input
+                            type="tel"
+                            value={clinicPhone}
+                            maxLength={20}
+                            aria-invalid={Boolean(phoneInlineErr)}
+                            onChange={(e) => setClinicPhone(e.target.value)}
+                            placeholder="Clinic phone number"
+                            className={`h-9 text-xs bg-background ${phoneInlineErr ? "border-destructive" : ""}`}
+                          />
+                          {phoneInlineErr && (
+                            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                              {phoneInlineErr}
+                            </p>
+                          )}
+                        </>
+                      )
+                    })()}
                     <div className="flex items-center gap-2 pt-1">
                       <Button
                         type="button"

@@ -3,6 +3,7 @@ import { useApp } from "@/context/AppContext"
 import { useSupport } from "@/context/SupportContext"
 import { BottomSheet } from "@/components/common/BottomSheet"
 import { Button } from "@/components/ui/button"
+import { validateDescriptiveText } from "@/lib/utils"
 import {
   Smartphone,
   AlertTriangle,
@@ -16,16 +17,40 @@ import {
 import type { TicketCategory, TicketPriority } from "@/types/ticket"
 
 export function CreateTicketSheet() {
-  const { activeJob, foremanName, language } = useApp()
+  const { activeJob, foremanName, showToast, language } = useApp()
   const { activeSheet, closeSupportSheet, createTicket, openListSheet } = useSupport()
 
   const isOpen = activeSheet === "create"
+  const isEs = language === "es"
+  const lang: "en" | "es" = isEs ? "es" : "en"
 
   const [category, setCategory] = React.useState<TicketCategory>("app_sync")
   const [priority, setPriority] = React.useState<TicketPriority>("medium")
   const [subject, setSubject] = React.useState("")
+  const [subjectTouched, setSubjectTouched] = React.useState(false)
   const [description, setDescription] = React.useState("")
+  const [descriptionTouched, setDescriptionTouched] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+
+  const subjectError = validateDescriptiveText(
+    subject,
+    isEs ? "el Resumen Breve" : "Brief Subject",
+    lang,
+    3,
+    true
+  )
+  const showSubjectError =
+    Boolean(subjectError) && (subjectTouched || subject.trim().length > 0)
+
+  const descriptionError = validateDescriptiveText(
+    description,
+    isEs ? "los Detalles del Problema" : "Problem Details",
+    lang,
+    5,
+    true
+  )
+  const showDescriptionError =
+    Boolean(descriptionError) && (descriptionTouched || description.trim().length > 0)
 
   const quickPills: { id: TicketCategory; label: string; icon: any; defaultSubject: string }[] = [
     {
@@ -63,7 +88,13 @@ export function CreateTicketSheet() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!subject.trim() || !description.trim()) return
+    setSubjectTouched(true)
+    setDescriptionTouched(true)
+    const firstErr = subjectError || descriptionError
+    if (firstErr) {
+      showToast(isEs ? "Campos Inválidos" : "Validation Error", firstErr, "warning")
+      return
+    }
 
     setIsSubmitting(true)
     try {
@@ -77,7 +108,9 @@ export function CreateTicketSheet() {
       if (created) {
         // Reset form
         setSubject("")
+        setSubjectTouched(false)
         setDescription("")
+        setDescriptionTouched(false)
         setCategory("app_sync")
         setPriority("medium")
         // Switch to ticket list view
@@ -184,39 +217,65 @@ export function CreateTicketSheet() {
         {/* Subject Summary */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold text-foreground block">
-            {language === "es" ? "Resumen Breve" : "Brief Subject"}
+            {language === "es" ? "Resumen Breve *" : "Brief Subject *"}
           </label>
           <input
             type="text"
             required
+            maxLength={120}
             value={subject}
-            onChange={(e) => setSubject(e.target.value)}
+            aria-invalid={showSubjectError}
+            onChange={(e) => {
+              setSubject(e.target.value)
+              if (!subjectTouched) setSubjectTouched(true)
+            }}
+            onBlur={() => setSubjectTouched(true)}
             placeholder={
               language === "es"
                 ? "Ej. Fallo al subir fotos de inspección"
                 : "e.g. Offline sync failing on iPad"
             }
-            className="w-full h-11 px-3.5 rounded-2xl bg-card border border-border/80 text-xs font-medium focus:outline-hidden focus:border-primary text-foreground"
+            className={`w-full h-11 px-3.5 rounded-2xl bg-card border text-xs font-medium focus:outline-hidden text-foreground ${
+              showSubjectError ? "border-destructive focus:border-destructive" : "border-border/80 focus:border-primary"
+            }`}
           />
+          {showSubjectError && (
+            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+              {subjectError}
+            </p>
+          )}
         </div>
 
         {/* Detailed Description */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold text-foreground block">
-            {language === "es" ? "Detalles del Problema" : "Problem Details / What Happened"}
+            {language === "es" ? "Detalles del Problema *" : "Problem Details / What Happened *"}
           </label>
           <textarea
             required
             rows={3}
+            maxLength={600}
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            aria-invalid={showDescriptionError}
+            onChange={(e) => {
+              setDescription(e.target.value)
+              if (!descriptionTouched) setDescriptionTouched(true)
+            }}
+            onBlur={() => setDescriptionTouched(true)}
             placeholder={
               language === "es"
                 ? "Describe qué botón presionaste o qué mensaje de error apareció..."
                 : "Describe what happened, error message, or site conditions..."
             }
-            className="w-full p-3.5 rounded-2xl bg-card border border-border/80 text-xs font-medium focus:outline-hidden focus:border-primary text-foreground resize-none"
+            className={`w-full p-3.5 rounded-2xl bg-card border text-xs font-medium focus:outline-hidden text-foreground resize-none ${
+              showDescriptionError ? "border-destructive focus:border-destructive" : "border-border/80 focus:border-primary"
+            }`}
           />
+          {showDescriptionError && (
+            <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+              {descriptionError}
+            </p>
+          )}
         </div>
 
         {/* Submit Action */}

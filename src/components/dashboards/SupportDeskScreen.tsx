@@ -5,6 +5,7 @@ import { useSupport } from "@/context/SupportContext"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { validateDescriptiveText } from "@/lib/utils"
 import {
   ArrowLeft,
   Plus,
@@ -30,7 +31,9 @@ import type { TicketCategory, TicketPriority, SupportTicket } from "@/types/tick
 export function SupportDeskScreen() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { role, foremanName, activeJob, language, companyName } = useApp()
+  const { role, foremanName, activeJob, language, companyName, showToast } = useApp()
+  const isEs = language === "es"
+  const lang: "en" | "es" = isEs ? "es" : "en"
   const {
     tickets,
     isLoadingTickets,
@@ -56,8 +59,30 @@ export function SupportDeskScreen() {
   const [category, setCategory] = React.useState<TicketCategory>("app_sync")
   const [priority, setPriority] = React.useState<TicketPriority>("medium")
   const [subject, setSubject] = React.useState("")
+  const [subjectTouched, setSubjectTouched] = React.useState(false)
   const [description, setDescription] = React.useState("")
+  const [descriptionTouched, setDescriptionTouched] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+
+  const subjectError = validateDescriptiveText(
+    subject,
+    isEs ? "el Asunto" : "Subject / Headline",
+    lang,
+    3,
+    true
+  )
+  const showSubjectError =
+    Boolean(subjectError) && (subjectTouched || subject.trim().length > 0)
+
+  const descriptionError = validateDescriptiveText(
+    description,
+    isEs ? "la Descripción Detallada" : "Detailed Description",
+    lang,
+    5,
+    true
+  )
+  const showDescriptionError =
+    Boolean(descriptionError) && (descriptionTouched || description.trim().length > 0)
 
   // Chat message input
   const [inputMsg, setInputMsg] = React.useState("")
@@ -120,7 +145,13 @@ export function SupportDeskScreen() {
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!subject.trim() || !description.trim()) return
+    setSubjectTouched(true)
+    setDescriptionTouched(true)
+    const firstErr = subjectError || descriptionError
+    if (firstErr) {
+      showToast(isEs ? "Campos Inválidos" : "Validation Error", firstErr, "warning")
+      return
+    }
 
     setIsSubmitting(true)
     try {
@@ -133,7 +164,9 @@ export function SupportDeskScreen() {
 
       if (created) {
         setSubject("")
+        setSubjectTouched(false)
         setDescription("")
+        setDescriptionTouched(false)
         setActiveTicket(created)
         setSelectedTicket(created)
         setActiveView("chat")
@@ -439,33 +472,59 @@ export function SupportDeskScreen() {
 
           {/* Subject Input */}
           <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Subject / Headline</label>
+            <label className="text-xs font-bold text-foreground">Subject / Headline *</label>
             <input
               type="text"
               required
+              maxLength={120}
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
+              aria-invalid={showSubjectError}
+              onChange={(e) => {
+                setSubject(e.target.value)
+                if (!subjectTouched) setSubjectTouched(true)
+              }}
+              onBlur={() => setSubjectTouched(true)}
               placeholder="e.g. Scaffolding inspection sign-off blocked"
-              className="w-full h-11 px-3.5 rounded-2xl bg-card border border-border/80 text-xs font-medium text-foreground focus:outline-hidden focus:border-primary"
+              className={`w-full h-11 px-3.5 rounded-2xl bg-card border text-xs font-medium text-foreground focus:outline-hidden ${
+                showSubjectError ? "border-destructive focus:border-destructive" : "border-border/80 focus:border-primary"
+              }`}
             />
+            {showSubjectError && (
+              <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                {subjectError}
+              </p>
+            )}
           </div>
 
           {/* Description */}
           <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Detailed Description</label>
+            <label className="text-xs font-bold text-foreground">Detailed Description *</label>
             <textarea
               required
               rows={4}
+              maxLength={600}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              aria-invalid={showDescriptionError}
+              onChange={(e) => {
+                setDescription(e.target.value)
+                if (!descriptionTouched) setDescriptionTouched(true)
+              }}
+              onBlur={() => setDescriptionTouched(true)}
               placeholder="Describe the issue, location on site, or error message..."
-              className="w-full p-3.5 rounded-2xl bg-card border border-border/80 text-xs font-medium text-foreground focus:outline-hidden focus:border-primary resize-none"
+              className={`w-full p-3.5 rounded-2xl bg-card border text-xs font-medium text-foreground focus:outline-hidden resize-none ${
+                showDescriptionError ? "border-destructive focus:border-destructive" : "border-border/80 focus:border-primary"
+              }`}
             />
+            {showDescriptionError && (
+              <p role="alert" className="text-[11px] font-medium text-destructive px-0.5">
+                {descriptionError}
+              </p>
+            )}
           </div>
 
           <Button
             type="submit"
-            disabled={isSubmitting || !subject.trim() || !description.trim()}
+            disabled={isSubmitting}
             className="w-full h-12 rounded-2xl text-xs sm:text-sm font-bold bg-primary hover:bg-primary/90 text-white shadow-md gap-2 cursor-pointer disabled:opacity-50"
           >
             {isSubmitting ? (

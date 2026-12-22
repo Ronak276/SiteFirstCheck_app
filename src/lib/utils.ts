@@ -1,7 +1,8 @@
 export { cn } from "cn"
 
 const LEGAL_ENTITY_ALLOWED_REGEX = /^[A-Za-z0-9\u00C0-\u024F\s.,&'()/-]+$/
-const DESCRIPTIVE_TEXT_ALLOWED_REGEX = /^[A-Za-z0-9\u00C0-\u024F\s.,&'():?/-]+$/
+const DESCRIPTIVE_TEXT_ALLOWED_REGEX = /^[A-Za-z0-9\u00C0-\u024F\s.,&'():?/@#$%!-]+$/
+const CONSECUTIVE_SYMBOLS_REGEX = /[@#$%^&*!~`<>|\\]{2,}/
 const PERSON_NAME_ALLOWED_REGEX = /^[A-Za-z\u00C0-\u024F\s.'-]+$/
 const HAS_LETTER_REGEX = /[A-Za-z\u00C0-\u024F]/
 
@@ -20,10 +21,10 @@ export function validateDescriptiveText(
       ? `Por favor ingrese ${fieldLabel}.`
       : `Please enter ${fieldLabel}.`
   }
-  if (!DESCRIPTIVE_TEXT_ALLOWED_REGEX.test(trimmed)) {
+  if (!DESCRIPTIVE_TEXT_ALLOWED_REGEX.test(trimmed) || CONSECUTIVE_SYMBOLS_REGEX.test(trimmed)) {
     return language === "es"
-      ? `${fieldLabel} no puede contener caracteres especiales como @, #, $, % o ^.`
-      : `${fieldLabel} cannot contain special characters such as @, #, $, %, or ^.`
+      ? `${fieldLabel} contiene caracteres especiales inválidos o repetidos (ej. @#$%).`
+      : `${fieldLabel} contains invalid or repeated special characters (e.g., @#$%).`
   }
   if (!HAS_LETTER_REGEX.test(trimmed)) {
     return language === "es"

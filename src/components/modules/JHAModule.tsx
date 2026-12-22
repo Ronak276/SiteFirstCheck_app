@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { validateDescriptiveText } from "@/lib/utils"
 import { SignaturePad } from "@/components/common/SignaturePad"
 import { InvisibleAIPill } from "@/components/common/InvisibleAIPill"
 import { downloadJhaPdf, getJhaPdfDataUri } from "@/lib/jhaPdfGenerator"
@@ -175,6 +176,19 @@ export function JHAModule() {
   }) => {
     const trimmed = rawValue.trim()
     if (!trimmed) return
+
+    const textErr = validateDescriptiveText(
+      trimmed,
+      label,
+      language === "es" ? "es" : "en",
+      2,
+      true
+    )
+    if (textErr) {
+      setError(textErr)
+      showToast(`Invalid ${label}`, textErr, "warning")
+      return
+    }
 
     if (trimmed.length > 160) {
       const msg = `Please keep ${label.toLowerCase()} description under 160 characters.`
