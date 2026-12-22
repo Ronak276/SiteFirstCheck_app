@@ -6,6 +6,13 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  validateDescriptiveText,
+  validateEmailAddress,
+  validateLegalEntityName,
+  validatePersonName,
+  validatePhoneNumber,
+} from "@/lib/utils"
+import {
   ArrowLeft,
   Gift,
   Send,
@@ -17,19 +24,101 @@ export function ReferralModule() {
     foremanName,
     brokerEmail,
     addSubmission,
+    showToast,
     language,
   } = useApp()
 
+  const isEs = language === "es"
+  const lang: "en" | "es" = isEs ? "es" : "en"
+
   const [refCompany, setRefCompany] = React.useState("")
+  const [refCompanyTouched, setRefCompanyTouched] = React.useState(false)
   const [refContact, setRefContact] = React.useState("")
+  const [refContactTouched, setRefContactTouched] = React.useState(false)
   const [refPhone, setRefPhone] = React.useState("")
+  const [refPhoneTouched, setRefPhoneTouched] = React.useState(false)
   const [refEmail, setRefEmail] = React.useState("")
+  const [refEmailTouched, setRefEmailTouched] = React.useState(false)
   const [refTrade, setRefTrade] = React.useState("")
+  const [refTradeTouched, setRefTradeTouched] = React.useState(false)
   const [shirtSizes, setShirtSizes] = React.useState("L (4), XL (6), 2XL (2)")
   const [notes, setNotes] = React.useState("Great framing contractor working across our site, looking for better risk management.")
+  const [notesTouched, setNotesTouched] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
+  const companyError = validateLegalEntityName(
+    refCompany,
+    isEs ? "Nombre de la Empresa" : "Company Name"
+  )
+  const showCompanyError =
+    Boolean(companyError) && (refCompanyTouched || refCompany.trim().length > 0)
+
+  const contactError = validatePersonName(
+    refContact,
+    isEs ? "Contacto / Dueño" : "Contact Person / Owner",
+    lang,
+    false
+  )
+  const showContactError =
+    Boolean(contactError) && (refContactTouched || refContact.trim().length > 0)
+
+  const tradeError = validateDescriptiveText(
+    refTrade,
+    isEs ? "Oficio Principal" : "Primary Trade",
+    lang,
+    2,
+    false
+  )
+  const showTradeError =
+    Boolean(tradeError) && (refTradeTouched || refTrade.trim().length > 0)
+
+  const phoneError = validatePhoneNumber(
+    refPhone,
+    isEs ? "Teléfono" : "Phone Number",
+    lang,
+    true
+  )
+  const showPhoneError =
+    Boolean(phoneError) && (refPhoneTouched || refPhone.trim().length > 0)
+
+  const emailError = validateEmailAddress(
+    refEmail,
+    isEs ? "Correo Electrónico" : "Email Address",
+    lang,
+    false
+  )
+  const showEmailError =
+    Boolean(emailError) && (refEmailTouched || refEmail.trim().length > 0)
+
+  const notesError = validateDescriptiveText(
+    notes,
+    isEs ? "Notas" : "Notes / Introduction Details",
+    lang,
+    3,
+    false
+  )
+  const showNotesError =
+    Boolean(notesError) && (notesTouched || notes.trim().length > 0)
+
   const handleSubmit = async () => {
+    setRefCompanyTouched(true)
+    setRefContactTouched(true)
+    setRefTradeTouched(true)
+    setRefPhoneTouched(true)
+    setRefEmailTouched(true)
+    setNotesTouched(true)
+
+    const firstError =
+      companyError || contactError || tradeError || phoneError || emailError || notesError
+    if (firstError) {
+      showToast(
+        isEs ? "Campos Inválidos" : "Validation Error",
+        firstError,
+        "warning"
+      )
+      return
+    }
+
     setIsSubmitting(true)
     await addSubmission({
       moduleType: "referral",
@@ -96,14 +185,25 @@ export function ReferralModule() {
           <CardContent className="space-y-3 pt-0 text-xs">
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                {language === "es" ? "Nombre de la Empresa:" : "Company Name:"}
+                {language === "es" ? "Nombre de la Empresa: *" : "Company Name: *"}
               </label>
               <Input
                 value={refCompany}
-                onChange={(e) => setRefCompany(e.target.value)}
-                className="text-xs"
+                maxLength={120}
+                aria-invalid={showCompanyError}
+                onChange={(e) => {
+                  setRefCompany(e.target.value)
+                  if (!refCompanyTouched) setRefCompanyTouched(true)
+                }}
+                onBlur={() => setRefCompanyTouched(true)}
+                className={`text-xs ${showCompanyError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 placeholder="e.g. Apex Framing & Drywall LLC"
               />
+              {showCompanyError && (
+                <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                  {companyError}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -113,10 +213,21 @@ export function ReferralModule() {
                 </label>
                 <Input
                   value={refContact}
-                  onChange={(e) => setRefContact(e.target.value)}
-                  className="text-xs"
+                  maxLength={80}
+                  aria-invalid={showContactError}
+                  onChange={(e) => {
+                    setRefContact(e.target.value)
+                    if (!refContactTouched) setRefContactTouched(true)
+                  }}
+                  onBlur={() => setRefContactTouched(true)}
+                  className={`text-xs ${showContactError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                   placeholder="e.g. Jason Miller"
                 />
+                {showContactError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                    {contactError}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
@@ -124,24 +235,48 @@ export function ReferralModule() {
                 </label>
                 <Input
                   value={refTrade}
-                  onChange={(e) => setRefTrade(e.target.value)}
-                  className="text-xs"
+                  maxLength={100}
+                  aria-invalid={showTradeError}
+                  onChange={(e) => {
+                    setRefTrade(e.target.value)
+                    if (!refTradeTouched) setRefTradeTouched(true)
+                  }}
+                  onBlur={() => setRefTradeTouched(true)}
+                  className={`text-xs ${showTradeError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                   placeholder="e.g. Framing, Roofing, Electrical"
                 />
+                {showTradeError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                    {tradeError}
+                  </p>
+                )}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  {language === "es" ? "Teléfono:" : "Phone Number:"}
+                  {language === "es" ? "Teléfono: *" : "Phone Number: *"}
                 </label>
                 <Input
+                  type="tel"
+                  inputMode="tel"
                   value={refPhone}
-                  onChange={(e) => setRefPhone(e.target.value)}
-                  className="text-xs"
+                  maxLength={20}
+                  aria-invalid={showPhoneError}
+                  onChange={(e) => {
+                    setRefPhone(e.target.value)
+                    if (!refPhoneTouched) setRefPhoneTouched(true)
+                  }}
+                  onBlur={() => setRefPhoneTouched(true)}
+                  className={`text-xs ${showPhoneError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                   placeholder="(555) 000-0000"
                 />
+                {showPhoneError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                    {phoneError}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground block mb-1">
@@ -150,10 +285,21 @@ export function ReferralModule() {
                 <Input
                   type="email"
                   value={refEmail}
-                  onChange={(e) => setRefEmail(e.target.value)}
-                  className="text-xs"
+                  maxLength={120}
+                  aria-invalid={showEmailError}
+                  onChange={(e) => {
+                    setRefEmail(e.target.value)
+                    if (!refEmailTouched) setRefEmailTouched(true)
+                  }}
+                  onBlur={() => setRefEmailTouched(true)}
+                  className={`text-xs ${showEmailError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                   placeholder="jason@apexframing.com"
                 />
+                {showEmailError && (
+                  <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                    {emailError}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -175,10 +321,21 @@ export function ReferralModule() {
               </label>
               <Textarea
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="text-xs"
+                maxLength={500}
+                aria-invalid={showNotesError}
+                onChange={(e) => {
+                  setNotes(e.target.value)
+                  if (!notesTouched) setNotesTouched(true)
+                }}
+                onBlur={() => setNotesTouched(true)}
+                className={`text-xs ${showNotesError ? "border-destructive focus-visible:ring-destructive/30" : ""}`}
                 rows={2}
               />
+              {showNotesError && (
+                <p role="alert" className="text-[11px] font-medium text-destructive mt-1 px-0.5">
+                  {notesError}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -187,7 +344,7 @@ export function ReferralModule() {
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={isSubmitting || !refCompany || !refPhone}
+            disabled={isSubmitting}
             className="w-full text-xs font-bold gap-2 shadow-lg h-11"
           >
             <Send className="size-4" />

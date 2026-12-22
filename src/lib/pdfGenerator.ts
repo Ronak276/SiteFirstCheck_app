@@ -99,11 +99,14 @@ export function buildCompliancePdfDoc(
     submission.data?.foremanName ||
     "Rohan"
 
-  const createdAt = "created_at" in submission ? submission.created_at : null
-  const recorded = [submission.timestamp, createdAt]
+  const createdAt =
+    ("createdAt" in submission ? submission.createdAt : null) ||
+    ("created_at" in submission ? submission.created_at : null)
+  const recorded = [createdAt, submission.timestamp]
     .map(value => String(value ?? "").trim())
     .find(value => value && !/^(undefined|null|invalid date)$/i.test(value))
-  const date = recorded ? new Date(recorded) : null
+  const hasExplicitYear = Boolean(recorded && /\b\d{4}\b/.test(recorded))
+  const date = recorded && hasExplicitYear ? new Date(recorded) : null
   const timestampDisplay = date && Number.isFinite(date.getTime()) && !/^\d{4}-\d{2}-\d{2}$/.test(recorded!)
     ? date.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
     : recorded || "Not recorded"
