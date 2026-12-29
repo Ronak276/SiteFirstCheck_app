@@ -66,8 +66,8 @@ export function generateMeetingIcsContent(input: MeetingIcsInput): string {
   const duration = input.durationMinutes ?? 30
   const end = new Date(start.getTime() + duration * 60_000)
 
-  const organizerName = input.organizerName || "John Grace (Reliable Risk Management)"
-  const organizerEmail = input.organizerEmail || "service@reliableriskmgmt.com"
+  const organizerName = input.organizerName || BROKER_NAME
+  const organizerEmail = input.organizerEmail || BROKER_EMAIL
 
   const resolvedLocation =
     input.format === "virtual"
@@ -152,4 +152,5 @@ export function downloadMeetingIcs(input: MeetingIcsInput, filename?: string): v
     anchor.remove()
     URL.revokeObjectURL(url)
   }, 10000)
-}
+}import { BROKER_NAME, BROKER_EMAIL } from "@/config/broker"
+

@@ -297,7 +297,7 @@ export function ProfileSettingsSheet() {
         {/* App Info Footer */}
         <div className="pt-2 text-center text-[10.5px] text-muted-foreground border-t border-border/40 space-y-0.5">
           <p className="font-semibold text-foreground">SiteFirstCheck Field Hub</p>
-          <p>Broker: John Grace at Reliable Risk Management</p>
+          <p>Broker: John Grace</p>
         </div>
       </div>
     </Sheet>

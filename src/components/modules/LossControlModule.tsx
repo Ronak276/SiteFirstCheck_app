@@ -157,7 +157,7 @@ export function LossControlModule() {
         focusArea: focusArea.trim(),
         jobScope: jobScope.trim(),
       },
-      recipients: ["losscontrol@reliableriskmgmt.com", brokerEmail],
+      recipients: [brokerEmail],
     })
     setIsSubmitting(false)
     closeModule()
@@ -191,8 +191,8 @@ export function LossControlModule() {
           </h2>
           <p className="text-xs text-muted-foreground font-medium leading-relaxed">
             {language === "es"
-              ? "Solicite una auditoría técnica en obra coordinada con John Grace en Reliable Risk Management para reducir riesgos."
-              : "Have a safety risk specialist coordinated through John Grace at Reliable Risk Management walk your site to verify OSHA compliance."}
+              ? "Solicite una auditoría técnica en obra coordinada con John Grace, su corredor de seguros, para reducir riesgos."
+              : "Have a safety risk specialist coordinated through John Grace, your insurance broker, walk your site to verify OSHA compliance."}
           </p>
         </div>
       </div>

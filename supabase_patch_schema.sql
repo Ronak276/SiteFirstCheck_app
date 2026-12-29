@@ -11,7 +11,7 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS toolbox_preferred_day TEXT,
   ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
 
--- 2b. Toolbox topics extra columns (aligned with RRM_Dashboard schema)
+-- 2b. Toolbox topics extra columns (aligned with admin dashboard schema)
 ALTER TABLE public.toolbox_topics
   ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active',
   ADD COLUMN IF NOT EXISTS trade TEXT NOT NULL DEFAULT 'General Contractor',

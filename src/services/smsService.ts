@@ -1,7 +1,7 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 
-const SENT_SMS_STORAGE_KEY = "rrm_sent_claim_sms_ids"
-export const CLAIM_SMS_UPDATED_EVENT = "rrm:claim-sms-updated"
+const SENT_SMS_STORAGE_KEY = "sfc_sent_claim_sms_ids"
+export const CLAIM_SMS_UPDATED_EVENT = "sfc:claim-sms-updated"
 
 const smsStatusBySubmissionId = new Map<string, ClaimSmsResult>()
 

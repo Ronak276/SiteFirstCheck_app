@@ -318,7 +318,7 @@ export function AddEquipmentModule() {
 
       showToast(
         "Endorsement Request Queued",
-        role==="superintendent" ? "Request recorded for review. Submission does not bind coverage." : "Submitted to John Grace at Reliable Risk Management. Coverage status: Under Review (Exhibit A8 verified).",
+        role==="superintendent" ? "Request recorded for review. Submission does not bind coverage." : "Submitted to John Grace, your insurance broker. Coverage status: Under Review (Exhibit A8 verified).",
         "success"
       )
 
@@ -988,7 +988,7 @@ export function AddEquipmentModule() {
                 <p className="text-[11px] text-amber-900/90 dark:text-amber-300 leading-relaxed font-medium">
                   {language === "es"
                     ? "Las regulaciones prohíben la cobertura automática. Enviar este formulario envía una solicitud de endoso para revisión. La cobertura NO está activa hasta recibir confirmación oficial."
-                    : <>Commercial insurance regulations strictly prohibit automatic binding. Submitting this form transmits an endorsement request to John Grace at Reliable Risk Management for underwriter review. Coverage is <span className="font-bold underline uppercase">NOT bound</span> until official carrier confirmation is issued.</>}
+                    : <>Commercial insurance regulations strictly prohibit automatic binding. Submitting this form transmits an endorsement request to John Grace, your insurance broker, for underwriter review. Coverage is <span className="font-bold underline uppercase">NOT bound</span> until official carrier confirmation is issued.</>}
                 </p>
               </div>
             </div>
@@ -1033,7 +1033,7 @@ export function AddEquipmentModule() {
 
             <p className="text-center text-[10.5px] text-muted-foreground flex items-center justify-center gap-1 font-medium">
               <Lock className="size-3 text-emerald-600" />
-              <span>Transmits endorsement ticket to John Grace at Reliable Risk Management (Status: Under Review)</span>
+              <span>Transmits endorsement ticket to John Grace, your insurance broker (Status: Under Review)</span>
             </p>
 
             <div className="pt-1">

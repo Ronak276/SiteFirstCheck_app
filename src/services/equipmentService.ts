@@ -1,3 +1,4 @@
+import { BROKER_EMAIL } from "@/config/broker"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import type { EquipmentFleetItem } from "@/types"
 import { MOCK_EQUIPMENT_FLEET } from "@/data/mockData"
@@ -217,12 +218,12 @@ export const equipmentService = {
           platePhotoUri: payload.platePhotoUri,
           deliveryPhotoUri: payload.deliveryPhotoUri,
         },
-        recipients: ["service@reliableriskmgmt.com"],
+        recipients: [BROKER_EMAIL],
         created_at: timestamp,
       })
 
       if(strict && submissionError) return {ok:false,error:"Equipment saved but request failed. Contact the office before resubmitting."}
-      // 4. Create high-priority Support Ticket for RRM Back-Office
+      // 4. Create high-priority Support Ticket for the back office
       try {
         await supabase.from("support_tickets").insert({
           id: generateRecordId(),

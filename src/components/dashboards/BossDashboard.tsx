@@ -1664,7 +1664,7 @@ export function BossDashboard() {
                             "Commercial inland marine floater schedule endorsement active. Certificate of insurance and fleet policy updated."}
                         </p>
                         <div className="pt-1.5 border-t border-emerald-500/20 text-[10px] text-muted-foreground font-mono flex items-center justify-between">
-                          <span>Confirmed by: {item.reviewedBy || "Super Admin (John Grace at Reliable Risk Management)"}</span>
+                          <span>Confirmed by: {item.reviewedBy || "Super Admin"}</span>
                           <span className="text-emerald-700 font-bold">Policy Bound</span>
                         </div>
                       </div>
@@ -1682,7 +1682,7 @@ export function BossDashboard() {
                           </span>
                         </div>
                         <p className="text-[11.5px] text-amber-900/90 dark:text-amber-300 leading-relaxed font-medium">
-                          Endorsement request has been submitted to John Grace at Reliable Risk Management. Under Exhibit A8 compliance, coverage is NOT yet bound until official underwriter confirmation is issued.
+                          Endorsement request has been submitted to John Grace, your insurance broker. Under Exhibit A8 compliance, coverage is NOT yet bound until official underwriter confirmation is issued.
                         </p>
                       </div>
                     )}
@@ -1695,7 +1695,7 @@ export function BossDashboard() {
                         </div>
                         <p className="text-[11.5px] text-foreground leading-relaxed">
                           {item.endorsementNotes ||
-                            "Request could not be endorsed. Please contact John Grace at Reliable Risk Management."}
+                            "Request could not be endorsed. Please contact John Grace, your insurance broker."}
                         </p>
                       </div>
                     )}

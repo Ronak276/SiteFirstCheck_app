@@ -533,7 +533,7 @@ export function ProfileSettingsScreen() {
         <div className="pt-2 text-center text-xs text-muted-foreground space-y-0.5">
           <p className="text-[11px] font-semibold text-foreground/80">SiteFirstCheck Field Hub v1.2.4 • Client #SFC-9941</p>
           <p className="text-[10px] text-muted-foreground/70 font-mono">
-            Broker: John Grace at Reliable Risk Management • {brokerEmail}
+            Broker: John Grace • {brokerEmail}
           </p>
         </div>
       )}

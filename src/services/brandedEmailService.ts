@@ -1,3 +1,4 @@
+import { BROKER_NAME, BROKER_EMAIL } from "@/config/broker"
 import { buildCompliancePdfDoc } from "@/lib/pdfGenerator"
 import { buildDvirPdfFromSubmission } from "@/lib/equipmentInspectionPdfGenerator"
 import { createMeetingIcsBase64 } from "@/lib/icsGenerator"
@@ -247,7 +248,7 @@ export function generateBrandedAuditEmailHTML(
           <!-- Footer -->
           <tr>
             <td style="padding: 20px 32px; background-color: #0f172a; color: #94a3b8; font-size: 10px; text-align: center; line-height: 1.5;">
-              <div>SiteFirstCheck Safety Cloud • Broker: John Grace at Reliable Risk Management</div>
+              <div>SiteFirstCheck Safety Cloud • Broker: John Grace</div>
               <div style="margin-top: 4px; color: #64748b;">This transmission contains confidential safety compliance documentation. Retain for insurance policy auditing & OSHA 1904/1926 records.</div>
             </td>
           </tr>
@@ -324,7 +325,7 @@ export function generateMeetingEmailHTML(
           <tr>
             <td style="padding: 24px 32px;">
               <div style="background-color: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px;">
-                <div style="font-size: 12px; font-weight: 700; color: #9a3412;">Consultation Scheduled with John Grace at Reliable Risk Management</div>
+                <div style="font-size: 12px; font-weight: 700; color: #9a3412;">Consultation Scheduled with John Grace</div>
                 <div style="font-size: 11px; color: #c2410c; margin-top: 2px;">A standard calendar invitation (.ics) is attached to add this event directly to your calendar.</div>
               </div>
               <h2 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 800; color: #0f172a;">${reasonLabel}</h2>
@@ -344,7 +345,7 @@ export function generateMeetingEmailHTML(
           </tr>
           <tr>
             <td style="padding: 18px 32px; background-color: #0f172a; color: #94a3b8; font-size: 10px; text-align: center;">
-              SiteFirstCheck Safety Cloud • Broker: John Grace at Reliable Risk Management
+              SiteFirstCheck Safety Cloud • Broker: John Grace
             </td>
           </tr>
         </table>
@@ -483,7 +484,7 @@ export async function sendBrandedAuditEmail(
 
     const recipients = submission.recipients && submission.recipients.length > 0
       ? submission.recipients
-      : ["service@reliableriskmgmt.com"]
+      : [BROKER_EMAIL]
 
     if (submission.moduleType === "schedule_meeting") {
       const dateStr = submission.data?.date || new Date().toISOString().split("T")[0]
@@ -505,7 +506,7 @@ export async function sendBrandedAuditEmail(
         location: [submission.jobSiteName, jobAddress].filter(Boolean).join(" - "),
         meetingLink,
         description: `Company: ${submission.companyName}\nRequested by: ${submission.foremanName}\nJobsite: ${submission.jobSiteName}\nNotes: ${submission.data?.notes || "None"}`,
-        organizerName: "John Grace at Reliable Risk Management",
+        organizerName: BROKER_NAME,
         organizerEmail: recipients[0],
         attendeeName: submission.foremanName,
         attendeeEmail: submission.foremanEmail || undefined,
@@ -514,7 +515,7 @@ export async function sendBrandedAuditEmail(
       const ccList = Array.from(
         new Set(
           [
-            "service@reliableriskmgmt.com",
+            BROKER_EMAIL,
             submission.foremanEmail && submission.foremanEmail.includes("@")
               ? submission.foremanEmail
               : "",
@@ -547,7 +548,7 @@ export async function sendBrandedAuditEmail(
     const ccRecipients =
       submission.moduleType === "claim_alert"
         ? undefined
-        : ["service@reliableriskmgmt.com"].filter((e) => !recipients.includes(e))
+        : [BROKER_EMAIL].filter((e) => !recipients.includes(e))
 
     return await postEmailRequest(
       {
@@ -627,7 +628,7 @@ export async function sendSubcontractorCoiExpiryAlert(
     </tr>
     <tr>
       <td style="padding:16px 28px;background:#0f172a;color:#94a3b8;font-size:10px;text-align:center;">
-        SiteFirstCheck • Broker: John Grace at Reliable Risk Management
+        SiteFirstCheck • Broker: John Grace
       </td>
     </tr>
   </table>

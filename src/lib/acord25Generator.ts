@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf"
 import type { CoiRequestRecord } from "@/types"
-import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
+import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/brandLogoBase64"
 
 /**
  * Builds an official, standard ACORD 25 Certificate of Liability Insurance document
@@ -42,7 +42,7 @@ export function buildAcord25PdfDoc(request: CoiRequestRecord): jsPDF {
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7)
   doc.setTextColor(100, 116, 139)
-  doc.text("PRODUCER LICENSED BY CALIFORNIA DEPARTMENT OF INSURANCE • LICENSE #0L88912", 104, 50)
+  doc.text("DRAFT • NOT VALID AS PROOF OF INSURANCE • PRODUCER DETAILS PENDING", 104, 50)
 
   // Date top-right
   const certDate = request.issuedAt
@@ -80,12 +80,11 @@ export function buildAcord25PdfDoc(request: CoiRequestRecord): jsPDF {
   doc.text("PRODUCER / BROKER OF RECORD", 40, yBox1 + 12)
   doc.setFontSize(7.5)
   doc.setTextColor(15, 23, 42)
-  doc.text("John Grace at Reliable Risk Management", 40, yBox1 + 24)
+  doc.text("Producer details pending", 40, yBox1 + 24)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7)
   doc.setTextColor(71, 85, 105)
-  doc.text("1000 Wilshire Blvd, Suite 2100, Los Angeles, CA 90017", 40, yBox1 + 35)
-  doc.text("Phone: (213) 555-0199 • Email: certificates@reliable-risk.com", 40, yBox1 + 46)
+  doc.text("Name, license and contact to be confirmed", 40, yBox1 + 35)
 
   // Box B: INSURED
   const yBox2 = yBox1 + 62

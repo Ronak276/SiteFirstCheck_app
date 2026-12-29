@@ -195,8 +195,8 @@ export function ScheduleMeetingModule() {
       format,
       location: [record.jobSiteName, record.data?.jobAddress].filter(Boolean).join(" - "),
       meetingLink: record.data?.meetingLink ? String(record.data.meetingLink) : undefined,
-      description: `Broker: John Grace at Reliable Risk Management\nJobsite: ${record.jobSiteName}\nNotes: ${record.data?.notes || "None"}`,
-      organizerName: "John Grace at Reliable Risk Management",
+      description: `Broker: John Grace\nJobsite: ${record.jobSiteName}\nNotes: ${record.data?.notes || "None"}`,
+      organizerName: "John Grace",
       organizerEmail: brokerEmail,
       attendeeName: record.foremanName,
       attendeeEmail: record.foremanEmail || undefined,
@@ -394,8 +394,8 @@ export function ScheduleMeetingModule() {
           </h2>
           <p className="text-xs text-muted-foreground font-medium leading-relaxed">
             {isEs
-              ? "Coordine una sesión en vivo con John Grace en Reliable Risk Management y reciba su invitación de calendario (.ics)."
-              : "Book a live slot with John Grace at Reliable Risk Management and receive a real calendar invite (.ics)."}
+              ? "Coordine una sesión en vivo con John Grace, su corredor de seguros, y reciba su invitación de calendario (.ics)."
+              : "Book a live slot with John Grace, your insurance broker, and receive a real calendar invite (.ics)."}
           </p>
         </div>
 

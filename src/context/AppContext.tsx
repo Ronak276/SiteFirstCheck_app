@@ -1,3 +1,4 @@
+import { BROKER_NAME, BROKER_AGENCY, BROKER_DISPLAY, BROKER_EMAIL } from "@/config/broker"
 import React, { useContext, useState, useEffect } from "react"
 import { AppContext } from "./appContextInstance"
 import { useNavigate, useLocation } from "react-router-dom"
@@ -278,10 +279,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }
   const [bossEmail] = useState("mvance.boss@titanconcrete-ca.com")
-  const brokerName = "John Grace"
-  const brokerAgency = "Reliable Risk Management"
-  const brokerDisplay = "John Grace at Reliable Risk Management"
-  const [brokerEmail] = useState("service@reliableriskmgmt.com")
+  const brokerName = BROKER_NAME
+  const brokerAgency = BROKER_AGENCY
+  const brokerDisplay = BROKER_DISPLAY
+  const [brokerEmail] = useState(BROKER_EMAIL)
 
   // Authentication State
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false)
@@ -440,7 +441,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } catch { /* Storage may be disabled. */ }
         setToolboxPreferredDayState(preferred || new Date().toLocaleDateString("en-US", { weekday: "long" }))
         if (profile.role === "superintendent") {
-          const key = "rrm:supervisor:" + user.id + ":" + profile.companyId
+          const key = "sfc:supervisor:" + user.id + ":" + profile.companyId
           const [sites, roster, fleet, records] = await Promise.all([
             jobsitesService.fetchAll(), supabase.rpc("supervisor_crew"),
             equipmentService.fetchFleet(profile.companyName), submissionsService.fetchAll()
@@ -476,7 +477,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const compName = profile?.companyName || ""
         try {
           const emailKey = (user.email || profile?.email || "").trim().toLowerCase()
-          const localKey = `rrm:submissions:${emailKey}:${compName.trim().toLowerCase()}`
+          const localKey = `sfc:submissions:${emailKey}:${compName.trim().toLowerCase()}`
           const scopedRaw = localStorage.getItem(localKey)
           const legacyRaw = localStorage.getItem("service_safety_submissions")
           const parsedScoped = scopedRaw ? JSON.parse(scopedRaw) : []
@@ -647,7 +648,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [isOnline, setIsOnline] = useState<boolean>(() => {
     try {
-      if (localStorage.getItem("rrm:sim_offline") === "1") return false
+      if (localStorage.getItem("sfc:sim_offline") === "1") return false
     } catch { }
     return typeof navigator !== "undefined" ? navigator.onLine : true
   })
@@ -657,7 +658,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const emailKey = (savedSession?.foremanEmail || "").trim().toLowerCase()
       const compKey = (savedSession?.companyName || "").trim().toLowerCase()
       if (!emailKey) return []
-      const scopedKey = `rrm:submissions:${emailKey}:${compKey}`
+      const scopedKey = `sfc:submissions:${emailKey}:${compKey}`
       const raw = localStorage.getItem(scopedKey) || localStorage.getItem("service_safety_submissions")
       if (!raw) return []
       const parsed = JSON.parse(raw)
@@ -695,7 +696,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           (!compKey || !s.companyName || s.companyName.toLowerCase() === compKey)
       )
       if (emailKey) {
-        localStorage.setItem(`rrm:submissions:${emailKey}:${compKey}`, JSON.stringify(localItems))
+        localStorage.setItem(`sfc:submissions:${emailKey}:${compKey}`, JSON.stringify(localItems))
       }
       const stored = JSON.parse(localStorage.getItem("service_safety_submissions") || "[]")
       const others = isSupabaseConfigured && Array.isArray(stored) ? stored.filter(r => r?.foremanEmail?.toLowerCase() !== emailKey) : []
@@ -898,7 +899,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         try {
           const emailKey = email.trim().toLowerCase()
           const compKey = finalCompany.trim().toLowerCase()
-          const raw = localStorage.getItem(`rrm:submissions:${emailKey}:${compKey}`)
+          const raw = localStorage.getItem(`sfc:submissions:${emailKey}:${compKey}`)
           const parsed = raw ? JSON.parse(raw) : []
           setSubmissions(
             Array.isArray(parsed)
@@ -939,7 +940,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const emailKey = email.trim().toLowerCase()
       const compKey = finalCompany.trim().toLowerCase()
-      const raw = localStorage.getItem(`rrm:submissions:${emailKey}:${compKey}`)
+      const raw = localStorage.getItem(`sfc:submissions:${emailKey}:${compKey}`)
       const parsed = raw ? JSON.parse(raw) : []
       setSubmissions(
         Array.isArray(parsed)
@@ -1326,8 +1327,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsOnline((prev) => {
       const next = !prev
       try {
-        if (next) localStorage.removeItem("rrm:sim_offline")
-        else localStorage.setItem("rrm:sim_offline", "1")
+        if (next) localStorage.removeItem("sfc:sim_offline")
+        else localStorage.setItem("sfc:sim_offline", "1")
       } catch { }
       if (next) {
         showToast("Connected Online", "Cloud sync active. Uploading pending records...", "success")
@@ -1665,7 +1666,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const wasOffline = !lastNavOnline
       lastNavOnline = true
       if (wasOffline) {
-        try { localStorage.removeItem("rrm:sim_offline") } catch { }
+        try { localStorage.removeItem("sfc:sim_offline") } catch { }
         setIsOnline(true)
       }
     }

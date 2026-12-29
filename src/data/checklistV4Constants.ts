@@ -7,7 +7,7 @@ import type {
 } from "@/types"
 
 /**
- * Canonical 20 Trades from V4 Jobsite Safety Checklists by Trade (synced with RRM_Dashboard).
+ * Canonical 20 Trades from V4 Jobsite Safety Checklists by Trade (synced with the admin dashboard).
  */
 export const V4_CHECKLIST_TRADES = [
   "General Contractor",
@@ -129,7 +129,7 @@ export const CHECKLIST_TRIGGER_LABELS: Record<
 }
 
 /**
- * Exact operation/event keys aligned with RRM_Dashboard V4 templates.
+ * Exact operation/event keys aligned with the admin dashboard V4 templates.
  */
 export const V4_OPERATION_TRIGGER_OPTIONS: Array<{
   key: string

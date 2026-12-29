@@ -1299,8 +1299,8 @@ export function ClaimAlertModule() {
         </div>
         <p className="text-[11px] text-muted-foreground leading-relaxed">
           {language === "es"
-            ? "Este formulario envía sus notas y fotos a John Grace, su corredor en Reliable Risk Management. Enviar esto NO presenta un reclamo ni notifica a la aseguradora. Siga todos los procedimientos de la empresa."
-            : <>This form sends your incident notes and photos to <strong>John Grace</strong>, your insurance broker at Reliable Risk Management. Submitting this form <strong>does not file a claim, notify the insurance carrier, or fulfill any reporting requirements</strong>. Follow all company procedures without waiting on the broker.</>}
+            ? "Este formulario envía sus notas y fotos a John Grace, su corredor de seguros. Enviar esto NO presenta un reclamo ni notifica a la aseguradora. Siga todos los procedimientos de la empresa."
+            : <>This form sends your incident notes and photos to <strong>John Grace</strong>, your insurance broker. Submitting this form <strong>does not file a claim, notify the insurance carrier, or fulfill any reporting requirements</strong>. Follow all company procedures without waiting on the broker.</>}
         </p>
 
         <label className="flex items-start gap-2 pt-1 cursor-pointer">

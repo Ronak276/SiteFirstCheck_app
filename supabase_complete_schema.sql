@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS public.faqs (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- 7. Toolbox Topics Table (aligned with RRM_Dashboard schema)
+-- 7. Toolbox Topics Table (aligned with admin dashboard schema)
 CREATE TABLE IF NOT EXISTS public.toolbox_topics (
   id TEXT PRIMARY KEY,
   number INTEGER NOT NULL DEFAULT 1,

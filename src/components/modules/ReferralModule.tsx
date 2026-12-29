@@ -132,7 +132,7 @@ export function ReferralModule() {
         crewShirtSizes: shirtSizes,
         notes,
       },
-      recipients: ["referrals@reliableriskmgmt.com", brokerEmail],
+      recipients: [brokerEmail],
     })
     setIsSubmitting(false)
     closeModule()

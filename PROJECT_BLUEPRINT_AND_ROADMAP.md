@@ -4,7 +4,7 @@
 
 ## 1. Executive Summary & Objective
 
-**Service Safety (Reliable Risk Management)** ek mobile-first & web field compliance application hai jo construction sites par field workers, foremen, company owners (contractors), aur risk/insurance brokers ke beech safety documentation aur compliance ka gap khatam karta hai.
+**SiteFirstCheck** ek mobile-first & web field compliance application hai jo construction sites par field workers, foremen, company owners (contractors), aur risk/insurance brokers ke beech safety documentation aur compliance ka gap khatam karta hai.
 
 User Management module banne ke baad, core target yeh hai ki:
 1. **Role-Based Access Control (RBAC):** Har user (Foreman, Boss/Safety Manager, Super Admin) ko kewal wahi screens, tabs aur actions dikhein jo uske role ke liye hain.

@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf"
 import type { SubmissionRecord, JobSite, ChecklistItem, ToolboxTopicSection } from "@/types"
-import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
+import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/brandLogoBase64"
 import { deliverJsPdfDocument, type PdfActionResult } from "@/lib/pdfDelivery"
 import {
   buildDvirPdfFromSubmission,

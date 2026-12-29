@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf"
-import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/rrmLogoBase64"
+import { SITEFIRSTCHECK_LOGO_BASE64 } from "@/lib/brandLogoBase64"
 
 export interface JhaPdfData {
   id?: string
